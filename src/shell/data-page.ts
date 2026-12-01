@@ -1,7 +1,7 @@
 // Where the data lives, how much space it takes, how safe it is in this browser, and backups of everything.
 import { num } from "../shared/fmt";
 import { t } from "./i18n";
-import { pageHead } from "./practice-page";
+import { generalHead } from "./general";
 import { toolName } from "./practice-view";
 import { daysLeft, storageBreakdown, storageUsage } from "./storage-stats";
 import { type Probe, runProbe } from "./storage-probe";
@@ -37,7 +37,7 @@ export const dataPage: ShellPage = (root, ctx) => {
   const lsUsage = storageUsage(w, ctx.tools, ls);
   const lsLeft = daysLeft(w, ctx.tools, Date.now(), STORAGE_LIMIT);
 
-  root.innerHTML = `${pageHead(td.title)}
+  root.innerHTML = `${generalHead("daten")}
     <section class="data-block">
       <h2>${td.storage}</h2>
       <div class="usage-row"><span class="usage-fig" data-usage>${idb ? "–" : `${num(lsUsage * 100, lsUsage < 0.1 ? 1 : 0)} %`}</span>

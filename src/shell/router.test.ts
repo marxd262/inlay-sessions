@@ -9,6 +9,9 @@ describe("router", () => {
     expect(resolve("#/", tools, false)).toEqual({ kind: "shell", route: "home", area: "shell" });
     expect(resolve("#/zeit", tools, false)).toEqual({ kind: "shell", route: "zeit", area: "shell" });
     expect(resolve("#/daten", tools, false)).toEqual({ kind: "shell", route: "daten", area: "shell" });
+    expect(resolve("#/log", tools, false)).toEqual({ kind: "shell", route: "log", area: "shell" });
+    expect(resolve("#/gitarre", tools, false)).toEqual({ kind: "shell", route: "gitarre", area: "shell" });
+    expect(resolve("#/gitarre", tools, true)).toEqual({ kind: "shell", route: "gitarre", area: "shell" });
   });
 
   it("resolves a tool's start and its routes, with the practice area prefixed by the tool id", () => {

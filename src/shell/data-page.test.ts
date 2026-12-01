@@ -19,7 +19,7 @@ describe("data page", () => {
     ctx.whole.shared.practice.log.push({ start: 0, end: 1000, tool: "test.b" });
     const root = document.createElement("div");
     dataPage(root, ctx);
-    expect(root.querySelector("h1")!.textContent).toBe("Daten");
+    expect(root.querySelector("[aria-current='page']")!.textContent).toBe("Daten");
     expect(root.querySelector("[data-usage]")).not.toBeNull();
     expect(root.querySelector("[data-breakdown]")!.textContent).toContain("Test Tool");
     expect(root.querySelector("[data-probe-ls]")).not.toBeNull();

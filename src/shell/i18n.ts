@@ -43,8 +43,13 @@ const de = {
     backupHint: (days: number | null) => (days === null ? "Noch kein Backup" : `Letztes Backup vor ${days} Tagen`),
     backupHintLink: "Daten sichern",
   },
+  general: {
+    title: "Allgemein",
+    tabs: { zeit: "Übungszeit", log: "Log", gitarre: "Gitarre", daten: "Daten" } as Record<string, string>,
+  },
   time: {
     title: "Übungszeit",
+    toLog: "Alle Einträge im Log →",
     stats: { today: "Heute", d7: "7 Tage", d30: "30 Tage", all: "Gesamt" } as Record<string, string>,
     last30: "Letzte 30 Tage",
     byTool: "Nach Werkzeug, gesamt",
@@ -156,8 +161,13 @@ const en: Dict = {
     backupHint: (days) => (days === null ? "No backup yet" : `Last backup ${days} days ago`),
     backupHintLink: "Back up your data",
   },
+  general: {
+    title: "General",
+    tabs: { zeit: "Practice time", log: "Log", gitarre: "Guitar", daten: "Data" },
+  },
   time: {
     title: "Practice time",
+    toLog: "All entries in the log →",
     stats: { today: "Today", d7: "7 days", d30: "30 days", all: "All time" },
     last30: "Last 30 days",
     byTool: "By tool, all time",

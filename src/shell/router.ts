@@ -1,12 +1,12 @@
 import type { Page, Tool } from "./types";
 
-export type ShellRoute = "home" | "zeit" | "daten";
+export type ShellRoute = "home" | "zeit" | "log" | "gitarre" | "daten";
 export type Resolved =
   | { kind: "shell"; route: ShellRoute; area: "shell" }
   | { kind: "tool"; tool: Tool; page: Page; arg?: string; area: string }
   | { kind: "redirect"; to: string };
 
-const SHELL: Record<string, ShellRoute> = { "": "home", zeit: "zeit", daten: "daten" };
+const SHELL: Record<string, ShellRoute> = { "": "home", zeit: "zeit", log: "log", gitarre: "gitarre", daten: "daten" };
 
 /** "#/…" → what to render. standalone: one tool; opening without a route goes straight to it. */
 export function resolve(hash: string, tools: Tool[], standalone: boolean): Resolved {

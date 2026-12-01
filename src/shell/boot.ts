@@ -1,7 +1,9 @@
 // Starts Inlay Sessions: loads the whole state, renders the route, saves (debounced), keeps tabs in sync and runs the
 // practice-time bar. Pages of the shell itself come from shellPages; tools bring their own.
 import { dataPage } from "./data-page";
+import { generalHead } from "./general";
 import { homePage } from "./home";
+import { logPage } from "./log-page";
 import { setLocale, t } from "./i18n";
 import { showNotice } from "./notice";
 import { runLegacyImports } from "./legacy";
@@ -19,7 +21,8 @@ import { loadWhole, serializeWhole, STORAGE_KEY } from "./whole";
 const SAVE_DEBOUNCE_MS = 250;
 const CHANNEL = "inlay-sessions"; // never "notelearner": the old app may run on this origin at the same time
 
-const shellPages: Record<ShellRoute, ShellPage> = { home: homePage, zeit: practicePage, daten: dataPage };
+// gitarre: filled by the guitar page (next step of the frame extension)
+const shellPages: Record<ShellRoute, ShellPage> = { home: homePage, zeit: practicePage, log: logPage, gitarre: (root) => void (root.innerHTML = generalHead("gitarre")), daten: dataPage };
 
 export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: boolean }) {
   const root = document.getElementById("app")!;
