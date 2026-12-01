@@ -5,6 +5,7 @@ import { tone } from "../audio/test-signals";
 import { type AppState, defaultState } from "../core/store";
 import { createDrillPage } from "./drill";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 // these tests play several seconds of audio frame by frame through pitch detection: ~2 s locally, 3× that on CI runners
 vi.setConfig({ testTimeout: 20_000 });
@@ -70,7 +71,7 @@ function mount(patch: (s: AppState) => void = () => {}, d = deps()) {
   state.settings.answerInput = "guitar";
   state.settings.drill.step = 2;
   patch(state);
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const ctx = fakeCtx();
   const root = document.createElement("div");
   document.body.replaceChildren(root);

@@ -43,6 +43,22 @@ describe("data page", () => {
     click.mockRestore();
   });
 
+  // moved from NoteLearner's regression tests
+  it("does not revoke the download URL synchronously", () => {
+    vi.useFakeTimers();
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const root = document.createElement("div");
+    dataPage(root, shellCtx());
+    root.querySelector<HTMLButtonElement>("[data-export]")!.click();
+    expect(revoke).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(revoke).toHaveBeenCalledWith("blob:x");
+    vi.useRealTimers();
+    click.mockRestore();
+  });
+
   it("imports a backup after confirming and replaces everything", async () => {
     const tools = [testTool()];
     const ctx = shellCtx(tools);

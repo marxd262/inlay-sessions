@@ -4,6 +4,7 @@ import { GUITAR_6_STD } from "../core/instrument";
 import { defaultState } from "../core/store";
 import { renderFretboard } from "./fretboard";
 import { homePage } from "./home";
+import { notesApp } from "../core/testutil";
 
 describe("renderFretboard", () => {
   it("draws 6 strings, 13 hit cells per string and marks", () => {
@@ -30,9 +31,9 @@ describe("renderFretboard", () => {
 describe("homePage", () => {
   it("renders 4 tool links and backup controls", () => {
     const root = document.createElement("div");
-    homePage(root, { state: defaultState(), save: vi.fn() });
+    homePage(root, notesApp(defaultState(), { save: vi.fn() }));
     expect([...root.querySelectorAll("a.tool")].map((a) => a.getAttribute("href"))).toEqual([
-      "#/karten", "#/drill", "#/weak", "#/fortschritt",
+      "#/notes/karten", "#/notes/drill", "#/notes/weak", "#/notes/fortschritt",
     ]);
     expect(root.querySelector("[data-stand]")).not.toBeNull();
   });
@@ -50,12 +51,12 @@ describe("home shortcuts", () => {
   it("keys 1–4 open the modes, each card shows its key", () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    const cleanup = homePage(root, { state: defaultState(), save: vi.fn(() => true) });
+    const cleanup = homePage(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
     expect([...root.querySelectorAll(".tool .kbd")].map((k) => k.textContent)).toEqual(["1", "2", "3", "4"]);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
-    expect(location.hash).toBe("#/drill");
+    expect(location.hash).toBe("#/notes/drill");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "4" }));
-    expect(location.hash).toBe("#/fortschritt");
+    expect(location.hash).toBe("#/notes/fortschritt");
     if (typeof cleanup === "function") cleanup();
     location.hash = "";
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));

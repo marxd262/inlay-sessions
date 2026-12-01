@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 function key(k: string, extra: Partial<KeyboardEventInit> = {}) {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...extra }));
@@ -14,7 +15,7 @@ function mount(mode: "learn" | "weak", setup?: (s: ReturnType<typeof defaultStat
   const state = defaultState();
   state.settings.cardTypes = ["pos2name"];
   setup?.(state);
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode)(root, app);

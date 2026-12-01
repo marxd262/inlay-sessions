@@ -92,8 +92,23 @@ describe("shell start page", () => {
     ctx.whole.shared.lastExport = Date.now() - 15 * DAY;
     homePage(root, ctx);
     expect(root.querySelector("[data-backup-hint]")!.getAttribute("href")).toBe("#/daten");
+    expect(root.querySelector(".lede-row .lede")).not.toBeNull(); // moved from NoteLearner: hint and claim share a row
+    expect(root.querySelector(".lede-row [data-backup-hint]")).not.toBeNull();
     ctx.whole.shared.lastExport = Date.now() - 2 * DAY;
     homePage(root, ctx);
     expect(root.querySelector("[data-backup-hint]")).toBeNull();
+  });
+
+  // moved from NoteLearner's eval tests: the warning covers the whole state now
+  it("warns above 80 % localStorage usage, not for a fresh state", () => {
+    const fresh = document.createElement("div");
+    homePage(fresh, shellCtx());
+    expect(fresh.textContent).not.toContain("Speicher fast voll");
+    const ctx = shellCtx();
+    ctx.whole.tools.test = { n: 1, rows: Array.from({ length: 300_000 }, (_, i) => 1764500000000 + i) };
+    const root = document.createElement("div");
+    homePage(root, ctx);
+    expect(root.querySelector(".warn a")!.getAttribute("href")).toBe("#/daten");
+    expect(root.textContent).toContain("Speicher fast voll");
   });
 });

@@ -53,6 +53,7 @@ export class ShellDb {
       db.close();
       throw new Error(`ShellDb: store ${missing} missing – bump DB_VERSION`);
     }
+    for (const t of tools) t.data.idb.forget(); // a new connection knows nothing as stored until it loads
     return new ShellDb(db, tools, stores);
   }
 
@@ -145,6 +146,7 @@ export class ShellDb {
     }
 
     await done(tx);
+    for (const t of this.tools) if (t.id in w.tools) t.data.idb.committed?.();
     this.savedPhases = phases;
     this.savedKv = rowsJson;
     return wrote;

@@ -4,6 +4,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD, pitchClass } from "../core/instrument";
 import { defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 let cleanup: (() => void) | void;
@@ -13,7 +14,7 @@ function mount(types: ("pos2name" | "name2pos" | "zone")[] = ["zone"]) {
   const state = defaultState();
   state.settings.cardTypes = types;
   state.unlocked["gtr6-std"].name2pos = unlockOrder(GUITAR_6_STD).map((_, i) => i); // every zone free
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage("learn")(root, app);

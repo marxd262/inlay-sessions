@@ -12,7 +12,7 @@ import type { GuitarDeps } from "./guitar-test";
 import { getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
 import { outlook } from "../core/outlook";
-import type { Page } from "../main";
+import type { Page } from "../app";
 import { kbd, num, secs } from "../../../shared/fmt";
 import { ICON } from "../../../shared/icons";
 import { currentNaming, label, t } from "./i18n";
@@ -113,7 +113,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     }
 
     root.innerHTML = `
-      <a class="back" href="#/">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
+      <a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
       <h1>${mode === "learn" ? tr.session.titleLearn : tr.session.titleWeak}</h1>
       <div class="head" data-head>
         <div class="head-row">
@@ -632,7 +632,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       if (evalEl.hidden) popup.hide();
       const micError = gi.error();
       if (micError && (phase === "idle" || phase === "paused"))
-        stage.innerHTML = `<div class="sub">${micError} · <a href="#/fortschritt/gitarre">${tr.session.guitarSetup}</a></div>`;
+        stage.innerHTML = `<div class="sub">${micError} · <a href="#/notes/fortschritt/gitarre">${tr.session.guitarSetup}</a></div>`;
       else if (phase === "idle") stage.innerHTML = `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : tr.session.nothingFree}</div>`;
       else if (phase === "paused") stage.innerHTML = `<div class="sub">${tr.session.paused} · ${kbd("Space")} ${tr.session.toResume}</div>`;
       else if (byName(card)) {

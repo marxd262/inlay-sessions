@@ -34,8 +34,10 @@ export type IdbAdapter<S> = {
   kv(state: S): Record<string, unknown>;
   /** null: the tool has no data yet. */
   load(kv: Record<string, unknown>, rows: Record<string, any[]>): S | null;
-  /** Writes only what changed since the last load/write; true if anything was written. */
+  /** Writes only what changed since the last committed write; true if anything was written. */
   write(state: S, w: RowWriter): boolean;
+  /** The transaction of the last write() completed: what it wrote now counts as stored. */
+  committed?(): void;
   /** After a replaceAll: nothing counts as written any more. */
   forget(): void;
 };

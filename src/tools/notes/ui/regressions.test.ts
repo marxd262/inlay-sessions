@@ -2,10 +2,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GUITAR_6_STD } from "../core/instrument";
-import { defaultState, parseImport, type AppState } from "../core/store";
+import { defaultState, normalizeState, type AppState } from "../core/store";
 import { renderFretboard } from "./fretboard";
-import { dataPage } from "./data";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 let cleanup: (() => void) | void;
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("import validation", () => {
   const base = (unlocked: unknown, cards: unknown = {}) =>
-    parseImport(JSON.stringify({ version: 1, settings: {}, unlocked: { "gtr6-std": unlocked }, cards })) as AppState;
+    normalizeState(JSON.parse(JSON.stringify({ version: 1, settings: {}, unlocked: { "gtr6-std": unlocked }, cards }))) as AppState;
   it("drops out-of-range indices and always keeps the start set", () => {
     const s = base({ pos2name: [0, 13, 999, -1], name2pos: [] });
     expect(s.unlocked["gtr6-std"].pos2name).toEqual([...Array(12).keys(), 13]);
@@ -37,7 +37,7 @@ describe("pause during feedback", () => {
     state.settings.cardTypes = ["pos2name"];
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    cleanup = sessionPage("learn")(root, { state, save: vi.fn() });
+    cleanup = sessionPage("learn")(root, notesApp(state, { save: vi.fn() }));
     key(" ");
     const pos = () => {
       const m = root.querySelector("circle.mark.target")!;
@@ -57,7 +57,7 @@ describe("focus leaves controls", () => {
   it("a control in the type picker keeps focus while it is open and loses it when the picker closes", () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    cleanup = sessionPage("learn")(root, { state: defaultState(), save: vi.fn() });
+    cleanup = sessionPage("learn")(root, notesApp(defaultState(), { save: vi.fn() }));
     root.querySelector<HTMLButtonElement>(".multi-btn")!.click();
     const box = root.querySelector<HTMLInputElement>("[data-types] input[value='zone']")!;
     box.focus();
@@ -80,19 +80,5 @@ describe("focus leaves controls", () => {
 describe("hidden attribute", () => {
   it("styles.css enforces [hidden]", () => {
     expect(readFileSync("src/shared/styles.css", "utf8")).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
-  });
-});
-
-describe("export", () => {
-  it("does not revoke the download URL synchronously", () => {
-    vi.useFakeTimers();
-    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
-    const root = document.createElement("div");
-    dataPage(root, { state: defaultState(), save: vi.fn(() => true) });
-    root.querySelector<HTMLButtonElement>("[data-export]")!.click();
-    expect(revoke).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(60_000);
-    expect(revoke).toHaveBeenCalledWith("blob:x");
   });
 });

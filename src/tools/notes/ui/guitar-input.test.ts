@@ -4,6 +4,7 @@ import type { AudioInput } from "../audio/input";
 import { tone } from "../audio/test-signals";
 import { defaultState } from "../core/store";
 import { createGuitarInput } from "./guitar-input";
+import { notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -15,7 +16,7 @@ function setup() {
     filters: {}, baseLatency: null, outputLatency: null, read: (_c, out) => out.set(signal), onEnded: () => {}, close: vi.fn(),
   };
   const deps = { openInput: vi.fn(async () => input), listInputs: vi.fn(async () => []), raf: vi.fn((cb: (t: number) => void) => frames.push(cb)), caf: vi.fn() };
-  const app = { state: defaultState(), save: vi.fn(() => true) };
+  const app = notesApp(defaultState(), { save: vi.fn(() => true) });
   const onState = vi.fn();
   const gi = createGuitarInput({ app, deps, isWanted: () => true, onAnswer: vi.fn(), onState });
   document.body.replaceChildren(gi.row);

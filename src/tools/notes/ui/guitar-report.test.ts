@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AudioInput } from "../audio/input";
 import { defaultState } from "../core/store";
 import { buildReport, createGuitarTestPage } from "./guitar-test";
+import { notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => vi.unstubAllGlobals());
@@ -43,7 +44,7 @@ describe("guitar report", () => {
   function mountPage() {
     const root = document.createElement("div");
     const input = { channels: 2, requestedChannels: 32, sampleRate: 48000, deviceId: "d", deviceLabel: "Line 6 Helix", filters: {}, baseLatency: null, outputLatency: null, read: () => {}, onEnded: () => {}, close: vi.fn() } as unknown as AudioInput;
-    createGuitarTestPage({ openInput: async () => input, listInputs: async () => [], raf: () => 1, caf: () => {} })(root, { state: defaultState(), save: vi.fn(() => true) });
+    createGuitarTestPage({ openInput: async () => input, listInputs: async () => [], raf: () => 1, caf: () => {} })(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
     return root;
   }
 

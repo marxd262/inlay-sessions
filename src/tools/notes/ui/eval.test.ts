@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
 import { homePage } from "./home";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 let cleanup: (() => void) | void;
@@ -14,7 +15,7 @@ afterEach(() => {
 function mount(mode: "learn" | "weak", save: () => boolean = () => true) {
   const state = defaultState();
   state.settings.cardTypes = ["pos2name"];
-  const app = { state, save: vi.fn(save) };
+  const app = notesApp(state, { save: vi.fn(save) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode)(root, app);
@@ -89,21 +90,5 @@ describe("confirm phase", () => {
     key(" ");
     key("d");
     expect(attempts(app)).toBe(2);
-  });
-});
-
-describe("home storage warning", () => {
-  it("warns above 80 % usage", () => {
-    const state = defaultState();
-    const big = Array.from({ length: 220_000 }, (_, i) => ({ ts: 1764500000000 + i * 1000, ms: 1234, correct: true }));
-    state.cards.x = { attempts: big, total: big.length, wrong: 0, firstSeen: 0 };
-    const root = document.createElement("div");
-    homePage(root, { state, save: vi.fn(() => true) });
-    expect(root.textContent).toContain("Speicher fast voll");
-  });
-  it("no warning for a fresh state", () => {
-    const root = document.createElement("div");
-    homePage(root, { state: defaultState(), save: vi.fn(() => true) });
-    expect(root.textContent).not.toContain("Speicher fast voll");
   });
 });

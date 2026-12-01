@@ -1,0 +1,45 @@
+// Inlay Notes: NoteLearner as a tool of Inlay Sessions.
+import type { Tool } from "../../shell/types";
+import { buildCards, type Direction } from "./core/cards";
+import { INSTRUMENTS } from "./core/instrument";
+import { setGuitarScale } from "./core/stats";
+import { type AppState, getUnlocked } from "./core/store";
+import { unlockedCardIds } from "./core/unlock";
+import { notesData } from "./data";
+import { drillPage } from "./ui/drill";
+import { guitarTestPage } from "./ui/guitar-test";
+import { homePage } from "./ui/home";
+import { setLocale, t } from "./ui/i18n";
+import { logoMark } from "./ui/logo";
+import { progressPage } from "./ui/progress";
+import { sessionPage } from "./ui/session";
+
+const AREAS = ["karten", "drill", "weak"];
+const DIRS: Direction[] = ["pos2name", "name2pos"];
+
+/** "42 of 132 cards unlocked", as the Karten card on the Notes start page says it. */
+function unlockSummary(st: AppState): string {
+  const inst = INSTRUMENTS.find((i) => i.id === st.settings.instrumentId) ?? INSTRUMENTS[0];
+  const total = buildCards(inst).filter((c) => c.dir === "pos2name" || c.dir === "name2pos").length;
+  const free = DIRS.reduce((n, d) => n + unlockedCardIds(inst, d, getUnlocked(st, inst)[d]).size, 0);
+  return t().home.meta.karten(free, total);
+}
+
+export const notesTool: Tool<AppState> = {
+  id: "notes",
+  text: () => ({ name: t().toolName, blurb: t().home.tagline, areas: t().tracker.tools }),
+  icon: logoMark(18),
+  routes: {
+    "": homePage,
+    drill: drillPage,
+    karten: sessionPage("learn"),
+    weak: sessionPage("weak"),
+    fortschritt: progressPage,
+    "fortschritt/gitarre": guitarTestPage,
+  },
+  area: (route) => (AREAS.includes(route) ? route : "other"),
+  data: notesData,
+  summary: unlockSummary,
+  setLocale: (lang, naming) => setLocale({ lang, naming }),
+  onState: (st) => setGuitarScale(st.settings.targetMs),
+};

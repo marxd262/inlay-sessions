@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseKey } from "../core/input";
 import { defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string, extra: Partial<KeyboardEventInit> = {}) =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...extra }));
@@ -16,7 +17,7 @@ function mount(setup?: (s: ReturnType<typeof defaultState>) => void) {
   const state = defaultState();
   state.settings.cardTypes = ["pos2name"];
   setup?.(state);
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage("learn")(root, app);
@@ -133,7 +134,7 @@ describe("explicit pauses stop auto tracking", () => {
     const pauseTracking = vi.fn();
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    cleanup = sessionPage("learn")(root, { state, save: vi.fn(() => true), pauseTracking });
+    cleanup = sessionPage("learn")(root, notesApp(state, { save: vi.fn(() => true), pauseTracking }));
     key(" ");
     vi.advanceTimersByTime(1000);
     key(" "); // pause

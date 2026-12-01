@@ -1,6 +1,6 @@
 import { INSTRUMENTS, pitchClass, stringNumber } from "../core/instrument";
 import type { DrillSettings } from "../core/store";
-import type { Page } from "../main";
+import type { Page } from "../app";
 import { Metronome } from "../drill/metronome";
 import { cycleStrings, type DrillItem, stepItems } from "../drill/sequence";
 import { type Beat, COUNT_IN, DrillTimeline } from "../drill/timeline";
@@ -63,7 +63,7 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
     const followMode = () => ds.step === 1 && !ds.step1Metronome && guitar() && gi.isOpen();
 
     root.innerHTML = `
-      <a class="back" href="#/">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
+      <a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
       <h1>${td.title}</h1>
       <div class="bar">
         <span class="inseg" role="group" aria-label="${tr.session.input}" data-input-mode><span class="inseg-label">${tr.session.input}</span>
@@ -115,7 +115,7 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
     /** An open error or "device disconnected", with the way to the guitar settings; the drill stays usable. */
     function renderGuitarMsg() {
       const msg = guitar() ? gi.error() : null;
-      $("[data-guitar-msg]").innerHTML = msg ? `${msg} · <a href="#/fortschritt/gitarre">${tr.session.guitarSetup}</a>` : "";
+      $("[data-guitar-msg]").innerHTML = msg ? `${msg} · <a href="#/notes/fortschritt/gitarre">${tr.session.guitarSetup}</a>` : "";
     }
     function setInput(m: "keyboard" | "guitar") {
       if (app.state.settings.answerInput === m) return;

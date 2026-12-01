@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mem } from "./testing/mem-storage";
 import { testTool } from "./testing/test-tool";
-import { defaultWhole, loadWhole, normalizeWhole, parseImport, serializeWhole, STORAGE_KEY } from "./whole";
+import { defaultWhole, loadWhole, normalizeWhole, parseImport, preferredLang, serializeWhole, STORAGE_KEY } from "./whole";
 import type { Whole } from "./types";
 
 const tools = [testTool()];
@@ -58,5 +58,70 @@ describe("whole state", () => {
     expect(w).toEqual(defaultWhole(tools));
     expect(ls.getItem(`${STORAGE_KEY}.corrupt-99`)).toBe("{broken");
     expect(STORAGE_KEY).toBe("inlay-sessions.v1");
+  });
+});
+
+// moved from NoteLearner's store tests: these settings and the log belong to the shell now
+describe("locale settings", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const browser = (languages: string[]) => vi.stubGlobal("navigator", { languages, language: languages[0] });
+
+  it("preferredLang: the first supported language of the browser's list, else English", () => {
+    expect(preferredLang(["de-AT", "en"])).toBe("de");
+    expect(preferredLang(["en-GB", "de"])).toBe("en");
+    expect(preferredLang(["fr-FR", "de-CH", "en"])).toBe("de");
+    expect(preferredLang(["fr", "es"])).toBe("en");
+    expect(preferredLang(["DE"])).toBe("de");
+    expect(preferredLang([])).toBe("en");
+  });
+  it("a new state takes the browser language, English note names", () => {
+    browser(["de-DE", "en"]);
+    expect(defaultWhole(tools).shared.settings).toMatchObject({ lang: "de", naming: "en" });
+    browser(["fr-FR"]);
+    expect(defaultWhole(tools).shared.settings.lang).toBe("en");
+  });
+  it("without a navigator the default is English", () => {
+    vi.stubGlobal("navigator", undefined);
+    expect(defaultWhole(tools).shared.settings.lang).toBe("en");
+  });
+  it("keeps valid values and replaces invalid ones; a saved language beats the browser", () => {
+    browser(["de-DE"]);
+    const ok = parseImport(JSON.stringify({ version: 1, shared: { settings: { lang: "en", naming: "solfege" } }, tools: {} }), tools) as Whole;
+    expect(ok.shared.settings).toMatchObject({ lang: "en", naming: "solfege" });
+    const bad = parseImport(JSON.stringify({ version: 1, shared: { settings: { lang: "fr", naming: "x" } }, tools: {} }), tools) as Whole;
+    expect(bad.shared.settings).toMatchObject({ lang: "de", naming: "en" });
+  });
+});
+
+describe("practice log storage", () => {
+  it("defaults: empty log, auto tracking on, bar expanded, no export yet", () => {
+    const w = defaultWhole(tools);
+    expect(w.shared.practice.log).toEqual([]);
+    expect(w.shared.settings.tracker).toEqual({ auto: true, collapsed: false });
+    expect(w.shared.lastExport).toBeNull();
+  });
+  it("stores the log compactly and round-trips it", () => {
+    const w = defaultWhole(tools);
+    w.shared.practice.log.push({ start: 1764500000000, end: 1764500060000, tool: "test.b" });
+    w.shared.practice.stopwatch = { acc: 5000, since: null };
+    const text = serializeWhole(w, tools);
+    expect(text).toContain('"log":[[1764500000,1764500060,"test.b"]]');
+    const back = parseImport(text, tools) as Whole;
+    expect(back.shared.practice.log).toEqual([{ start: 1764500000000, end: 1764500060000, tool: "test.b" }]);
+    expect(back.shared.practice.stopwatch).toEqual({ acc: 5000, since: null });
+  });
+  it("states without practice get an empty one; junk entries are dropped", () => {
+    const old = parseImport(JSON.stringify({ version: 1, shared: {}, tools: {} }), tools) as Whole;
+    expect(old.shared.practice.log).toEqual([]);
+    const junk = parseImport(JSON.stringify({ version: 1, shared: { practice: { log: [[1, 2, 9], "x", [5, 3, "test.b"], [1, 2, "test.b"]] } }, tools: {} }), tools) as Whole;
+    expect(junk.shared.practice.log).toEqual([{ start: 1000, end: 2000, tool: "test.b" }]);
+  });
+});
+
+describe("storage edge cases", () => {
+  it("a corrupt state still loads when the backup cannot be written", () => {
+    const full = mem({ [STORAGE_KEY]: "{kaputt" });
+    full.setItem = () => { throw new Error("QuotaExceededError"); };
+    expect(loadWhole(full, tools, 1)).toEqual(defaultWhole(tools));
   });
 });

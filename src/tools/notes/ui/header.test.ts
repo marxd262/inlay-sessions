@@ -6,6 +6,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD } from "../core/instrument";
 import { type AppState, defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const key = (k: string, target: EventTarget = window) => target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -36,7 +37,7 @@ function mount(patch: (s: AppState) => void = () => {}, mode: "learn" | "weak" =
   clock = performance.now();
   const state = defaultState();
   patch(state);
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   const deps = { openInput: vi.fn(async () => fakeInput()), listInputs: vi.fn(async () => []), raf: (cb: (t: number) => void) => frames.push(cb), caf: vi.fn() };
@@ -238,7 +239,7 @@ describe("cleanup round", () => {
   it("the gate set on the test page is the one Karten shows (shared setting)", async () => {
     const { createGuitarTestPage } = await import("./guitar-test");
     const state = defaultState();
-    const app = { state, save: vi.fn(() => true) };
+    const app = notesApp(state, { save: vi.fn(() => true) });
     const tp = document.createElement("div");
     document.body.replaceChildren(tp);
     const stop = createGuitarTestPage({ openInput: vi.fn(), listInputs: vi.fn(async () => []), raf: () => 0, caf: () => {} })(tp, app) as () => void;

@@ -5,6 +5,7 @@ import { defaultState } from "../core/store";
 import { homePage } from "./home";
 import { faviconHref, logoMark } from "./logo";
 import { applyTheme } from "../../../shell/theme";
+import { notesApp } from "../core/testutil";
 
 describe("logo", () => {
   it("the mark is the given mono SVG in the current text colour", () => {
@@ -17,10 +18,10 @@ describe("logo", () => {
 
   it("the start page shows the mark before the name", () => {
     const root = document.createElement("div");
-    homePage(root, { state: defaultState(), save: vi.fn(() => true) });
+    homePage(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
     const h1 = root.querySelector("h1.wordmark")!;
     expect(h1.querySelector("svg.logo-mark")).not.toBeNull();
-    expect(h1.textContent!.trim()).toBe("NoteLearner");
+    expect(h1.textContent!.trim()).toBe("Inlay Notes");
   });
 
   it("the favicon follows the design: system switches by media query, light and dark are fixed", () => {

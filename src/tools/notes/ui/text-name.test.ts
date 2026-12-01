@@ -4,6 +4,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD, noteLabel } from "../core/instrument";
 import { defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 const OPEN = [40, 45, 50, 55, 59, 64]; // low E … high e
@@ -17,7 +18,7 @@ function mount(mode: "learn" | "weak" = "learn", only?: number) {
   const state = defaultState();
   state.settings.cardTypes = ["text2name"];
   if (only !== undefined) state.unlocked["gtr6-std"].pos2name = [only]; // one fretted position: the question is known
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode)(root, app);

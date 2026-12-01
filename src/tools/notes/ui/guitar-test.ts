@@ -3,7 +3,7 @@ import { NoteTracker } from "../audio/note-tracker";
 import { openSaved } from "../audio/open-saved";
 import { nearestOpenString, positionsFor, rmsDb } from "../audio/pitch";
 import { INSTRUMENTS } from "../core/instrument";
-import type { Page } from "../main";
+import type { Page } from "../app";
 import { renderFretboard, stringName } from "./fretboard";
 import { label, t } from "./i18n";
 import { ICON } from "../../../shared/icons";

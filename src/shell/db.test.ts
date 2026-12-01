@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { DB_NAME, ShellDb } from "./db";
-import { ping } from "./practice";
+import { ping, removeEntry, updateEntry } from "./practice";
 import { testTool } from "./testing/test-tool";
 import { defaultWhole } from "./whole";
 import type { Tool } from "./types";
@@ -54,6 +54,20 @@ describe("ShellDb", () => {
     w.shared.practice.log = [];
     await db.save(w);
     expect((await db.stats()).stores.practice).toBe(0);
+  });
+
+  // moved from NoteLearner's db tests
+  it("persists deleted and edited phases", async () => {
+    const { tools, db } = await setup();
+    const w = defaultWhole(tools);
+    w.shared.practice.log.push({ start: 0, end: 1000, tool: "test.b" }, { start: 5000, end: 9000, tool: "test.other" });
+    await db.save(w);
+    removeEntry(w.shared.practice, w.shared.practice.log[0]);
+    updateEntry(w.shared.practice, w.shared.practice.log[0], { start: 5000, end: 7000, tool: "shell" });
+    await db.save(w);
+    const back = (await db.load())!;
+    expect(back.shared.practice.log.map((i) => [i.start, i.end, i.tool])).toEqual([[5000, 7000, "shell"]]);
+    expect((await db.stats()).stores.practice).toBe(1);
   });
 
   it("replaceAll empties every store and writes the new state", async () => {

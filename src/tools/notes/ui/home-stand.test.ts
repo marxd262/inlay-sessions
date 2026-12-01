@@ -2,10 +2,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
 import { homePage } from "./home";
+import { notesApp } from "../core/testutil";
 
 const mount = () => {
   const root = document.createElement("div");
-  homePage(root, { state: defaultState(), save: vi.fn(() => true) });
+  homePage(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
   return root;
 };
 const tabs = (root: HTMLElement) => [...root.querySelectorAll<HTMLButtonElement>("[data-stand] [role=tab]")];
@@ -40,12 +41,4 @@ describe("home stand: one board, a switch per direction", () => {
     expect(tabs(root)[0].getAttribute("aria-selected")).toBe("true");
   });
 
-  it("the backup hint shares the row with the tagline", () => {
-    const state = defaultState();
-    state.practice.log.push({ start: Date.now() - 60_000, end: Date.now(), tool: "karten" });
-    const root = document.createElement("div");
-    homePage(root, { state, save: vi.fn(() => true) });
-    expect(root.querySelector(".lede-row .lede")).not.toBeNull();
-    expect(root.querySelector(".lede-row [data-backup-hint]")).not.toBeNull();
-  });
 });

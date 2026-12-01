@@ -4,6 +4,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD, noteLabel, pitchClass } from "../core/instrument";
 import { type AppState, defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 const NAME_TO_PC = new Map<string, number>();
@@ -22,7 +23,7 @@ function mount(mode: "learn" | "weak" = "learn", patch: (s: AppState) => void = 
   state.unlocked[GUITAR_6_STD.id].name2pos = [...unlockOrder(GUITAR_6_STD).keys()];
   patch(state);
   const voice = { play: vi.fn(), stop: vi.fn(), dispose: vi.fn() };
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode, { voice })(root, app);

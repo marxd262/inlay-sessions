@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
 import { createDrillPage } from "./drill";
+import { notesApp } from "../core/testutil";
 
 function fakeCtx() {
   return {
@@ -23,7 +24,7 @@ afterEach(() => {
 function mount(step: 1 | 2 | 3 | 4 | 5 | 6 = 1) {
   const state = defaultState();
   state.settings.drill.step = step;
-  const app = { state, save: vi.fn() };
+  const app = notesApp(state, { save: vi.fn() });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = createDrillPage(fakeCtx)(root, app);
@@ -98,7 +99,7 @@ describe("drill stops auto tracking", () => {
     const pauseTracking = vi.fn();
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    cleanup = createDrillPage(fakeCtx)(root, { state, save: vi.fn(() => true), pauseTracking });
+    cleanup = createDrillPage(fakeCtx)(root, notesApp(state, { save: vi.fn(() => true), pauseTracking }));
     key(" ");
     pauseTracking.mockClear();
     key(" ");

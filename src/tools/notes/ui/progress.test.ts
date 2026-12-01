@@ -2,14 +2,24 @@
 import { describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
 import { progressPage } from "./progress";
+import { notesApp } from "../core/testutil";
 
 describe("progressPage", () => {
+  // replaces NoteLearner's "both tabs link to each other": practice time and data are the shell's pages now
+  it("tabs lead to the Notes pages and to the shell's practice time and data, back leads to the Notes start", () => {
+    const root = document.createElement("div");
+    progressPage(root, notesApp());
+    const hrefs = [...root.querySelectorAll<HTMLAnchorElement>("[data-tabs] a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["#/notes/fortschritt", "#/zeit", "#/daten", "#/notes/fortschritt/gitarre"]);
+    expect(root.querySelector("[data-tabs] a[aria-current='page']")!.getAttribute("href")).toBe("#/notes/fortschritt");
+    expect(root.querySelector("a.back")!.getAttribute("href")).toBe("#/notes");
+  });
   it("shows three heatmaps and the unlock list with statuses", () => {
     const state = defaultState();
     for (let i = 0; i < 3; i++)
       (state.cards["gtr6-std:pos2name:0:0"] ??= { attempts: [], total: 0, wrong: 0, firstSeen: 0 }).attempts.push({ ts: 0, ms: 500, correct: true });
     const root = document.createElement("div");
-    progressPage(root, { state, save: vi.fn() });
+    progressPage(root, notesApp(state, { save: vi.fn() }));
     expect(root.querySelectorAll("svg.fretboard")).toHaveLength(3);
     const rows = root.querySelectorAll("[data-order] tbody tr");
     expect(rows).toHaveLength(78);
@@ -24,7 +34,7 @@ describe("progressPage", () => {
     for (let i = 0; i < 3; i++)
       (state.cards["gtr6-std:text2name:0:0"] ??= { attempts: [], total: 0, wrong: 0, firstSeen: 0 }).attempts.push({ ts: 0, ms: 500, correct: true });
     const root = document.createElement("div");
-    progressPage(root, { state, save: vi.fn() });
+    progressPage(root, notesApp(state, { save: vi.fn() }));
     expect(root.querySelectorAll("h2")[1].textContent).toMatch(/^Text → Name · /);
     const first = (board: number) => root.querySelectorAll("svg.fretboard")[board].querySelector("circle.mark.heat")!.outerHTML;
     expect(first(1)).not.toBe(first(0)); // text→name seated there, position→name never answered
@@ -33,7 +43,7 @@ describe("progressPage", () => {
   it("a row for Alle Stellen with 12 cells", () => {
     const state = defaultState();
     const root = document.createElement("div");
-    progressPage(root, { state, save: vi.fn() });
+    progressPage(root, notesApp(state, { save: vi.fn() }));
     const heads = [...root.querySelectorAll("h2")].map((h) => h.textContent);
     expect(heads).toContain("Alle Stellen · 0 / 12 frei");
     const cells = root.querySelectorAll<HTMLElement>("[data-allnote-card]");
@@ -47,7 +57,7 @@ describe("progressPage", () => {
     for (let i = 0; i < 3; i++)
       (state.cards["gtr6-std:allnote:4"] ??= { attempts: [], total: 0, wrong: 0, firstSeen: 0 }).attempts.push({ ts: 0, ms: 9000, correct: true });
     const root = document.createElement("div");
-    progressPage(root, { state, save: vi.fn() });
+    progressPage(root, notesApp(state, { save: vi.fn() }));
     expect([...root.querySelectorAll("h2")].map((h) => h.textContent)).toContain("Alle Stellen · 12 / 12 frei");
     const e = root.querySelector<HTMLElement>("[data-allnote-card=\"gtr6-std:allnote:4\"]")!;
     const c = root.querySelector<HTMLElement>("[data-allnote-card=\"gtr6-std:allnote:0\"]")!;

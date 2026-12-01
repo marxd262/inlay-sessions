@@ -4,6 +4,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD } from "../core/instrument";
 import { type AppState, defaultState } from "../core/store";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 const order = unlockOrder(GUITAR_6_STD);
@@ -20,7 +21,7 @@ function mount(patch: (s: AppState) => void) {
   state.settings.answerInput = "keyboard";
   patch(state);
   const voice = { play: vi.fn(), stop: vi.fn(), dispose: vi.fn() };
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage("learn", { voice })(root, app);

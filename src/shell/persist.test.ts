@@ -49,4 +49,11 @@ describe("requestPersistence", () => {
     expect(await requestPersistence(storage, shared)).toBe(false);
     expect(storage.persist).toHaveBeenCalledTimes(1);
   });
+  it("does not ask when already persistent or unsupported", async () => {
+    const shared = defaultWhole(tools).shared;
+    const storage = { persist: vi.fn(async () => true), persisted: vi.fn(async () => true) } as unknown as StorageManager;
+    expect(await requestPersistence(storage, shared)).toBe(false);
+    expect(storage.persist).not.toHaveBeenCalled();
+    expect(await requestPersistence(undefined, shared)).toBe(false);
+  });
 });

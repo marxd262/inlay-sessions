@@ -8,6 +8,7 @@ import { effectiveMs } from "../core/stats";
 import { type AppState, defaultState } from "../core/store";
 import type { GuitarDeps } from "./guitar-test";
 import { sessionPage } from "./session";
+import { notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -79,7 +80,7 @@ function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => 
   state.settings.autoNextBy.guitar.on = false;
   state.unlocked[GUITAR_6_STD.id].name2pos = [idx(0, 5)];
   patch(state);
-  const app = { state, save: vi.fn(() => true) };
+  const app = notesApp(state, { save: vi.fn(() => true) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode, d)(root, app);
@@ -277,7 +278,7 @@ describe("guitar edge cases", () => {
     const { root } = mount(d);
     await start();
     expect(root.querySelector("[data-stage]")!.textContent).toContain("verweigert");
-    expect(root.querySelector('[data-stage] a[href="#/fortschritt/gitarre"]')).not.toBeNull();
+    expect(root.querySelector('[data-stage] a[href="#/notes/fortschritt/gitarre"]')).not.toBeNull();
   });
 
   it("device unplugged during a question: the session pauses and shows the disconnect text", async () => {

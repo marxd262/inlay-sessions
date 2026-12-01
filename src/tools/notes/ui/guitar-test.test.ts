@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createGuitarTestPage, type GuitarDeps } from "./guitar-test";
 import { sessionPage } from "./session";
 import { setLocale } from "./i18n";
+import { notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 let frames: ((t: number) => void)[] = [];
@@ -48,7 +49,7 @@ function mount(d: ReturnType<typeof deps>, patch: Partial<Settings> = {}) {
   Object.assign(state.settings, patch);
   const save = vi.fn(() => true);
   const root = document.createElement("div");
-  const stop = createGuitarTestPage(d)(root, { state, save }) as () => void;
+  const stop = createGuitarTestPage(d)(root, notesApp(state, { save })) as () => void;
   return { root, state, save, stop };
 }
 const start = async (root: HTMLElement) => {
@@ -62,7 +63,7 @@ describe("guitar test page", () => {
   it("is the fourth progress tab", () => {
     const { root } = mount(deps());
     const hrefs = [...root.querySelectorAll("[data-tabs] a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["#/fortschritt", "#/fortschritt/zeit", "#/fortschritt/daten", "#/fortschritt/gitarre"]);
+    expect(hrefs).toEqual(["#/notes/fortschritt", "#/zeit", "#/daten", "#/notes/fortschritt/gitarre"]);
     expect(root.querySelector('[data-tabs] a[aria-current="page"]')!.textContent).toBe("Gitarre");
   });
 
@@ -93,7 +94,7 @@ describe("guitar test page", () => {
   it("German naming shows H", async () => {
     setLocale({ lang: "de", naming: "de" });
     const d = deps({ input: fakeInput({ ch: 0, buf: tone(123.47) }) });
-    const { root } = mount(d, { naming: "de" });
+    const { root } = mount(d);
     await start(root);
     for (const t of [0, 16, 32, 48]) tick(t);
     expect(root.querySelector("[data-note]")!.innerHTML).toBe("H<sub>2</sub>");
@@ -403,7 +404,7 @@ describe("cleanup round: test page", () => {
     const r2 = document.createElement("div");
     document.body.replaceChildren(r2);
     state.settings.answerInput = "guitar";
-    const off = sessionPage("learn", deps())(r2, { state, save: vi.fn(() => true) });
+    const off = sessionPage("learn", deps())(r2, notesApp(state, { save: vi.fn(() => true) }));
     expect(r2.querySelector('.gmeter [role="slider"]')!.getAttribute("aria-valuenow")).toBe("-49");
     off?.();
   });

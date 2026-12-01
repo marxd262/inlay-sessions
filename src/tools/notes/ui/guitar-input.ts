@@ -1,7 +1,7 @@
 import { type GuitarAnswer, GuitarAnswers } from "../audio/guitar-answers";
 import { type AudioInput, InputError } from "../audio/input";
 import { openSaved } from "../audio/open-saved";
-import type { App } from "../main";
+import type { App } from "../app";
 import { createGateMeter } from "./gate-meter";
 import type { GuitarDeps } from "./guitar-test";
 import { label, t } from "./i18n";

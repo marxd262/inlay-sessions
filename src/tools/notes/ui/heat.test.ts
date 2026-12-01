@@ -4,6 +4,7 @@ import { GUITAR_6_STD } from "../core/instrument";
 import { defaultState } from "../core/store";
 import { cardPopupHtml } from "./heat";
 import { progressPage } from "./progress";
+import { notesApp } from "../core/testutil";
 
 describe("cardPopupHtml", () => {
   it("name → position: says which other fret the same card covers", () => {
@@ -36,7 +37,7 @@ describe("progress hover popup", () => {
   it("shows on mouseenter and hides on mouseleave", () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    progressPage(root, { state: defaultState(), save: vi.fn(() => true) });
+    progressPage(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
     const mark = root.querySelector("svg.fretboard circle.mark.heat")!;
     mark.dispatchEvent(new MouseEvent("mouseenter", { clientX: 10, clientY: 10 }));
     const pop = root.querySelector<HTMLElement>(".popup")!;
@@ -92,7 +93,7 @@ describe("zone table on the progress page", () => {
     st.cards["gtr6-std:zone:1:11"] = { attempts: [{ ts: 0, ms: 4000, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    progressPage(root, { state: st, save: vi.fn(() => true) });
+    progressPage(root, notesApp(st, { save: vi.fn(() => true) }));
     const cells = root.querySelectorAll<HTMLElement>("[data-zones] [data-zone-card]");
     expect(cells).toHaveLength(60);
     const b36 = root.querySelector<HTMLElement>("[data-zone-card='gtr6-std:zone:1:11']")!;
