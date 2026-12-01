@@ -9,7 +9,7 @@ A set of guitar practice tools in one place, sharing one design, one set of sett
 - **Inlay Notes**: learn the notes on the fretboard. Drill with a metronome, cards in both directions, weak spots, a heatmap of your progress, and optional guitar input through an audio interface. (Formerly NoteLearner; your NoteLearner progress is carried over on the first start.)
 - Coming next: Inlay Vibrato Coach, Inlay Bend Coach, Inlay Metronome.
 
-**Shared by all tools**: language (English, German), design (system, light, dark), note names (C D E F G A B, German H, solfège), the practice-time bar with stopwatch and timer, the practice-time overview, and data: storage, safety checks, backup and import.
+**Shared by all tools**: language (English, German), design (system, light, dark), note names (C D E F G A B, German H, solfège) and the practice-time bar with stopwatch and timer. The start page shows today, the last 7 and 30 days, your streak, this week per tool and your year as a calendar. **General** holds the practice time per tool, the log of all entries, the guitar input (device, channel, noise gate, tuner) and the data (storage, safety checks, backup and import).
 
 ## Getting started
 

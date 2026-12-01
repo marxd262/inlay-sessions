@@ -27,9 +27,9 @@ npm run dev              # dev server for the toolkit; npm run dev:notes for Inl
 
 | Folder | Responsibility |
 |---|---|
-| `src/shell/` | The app around the tools: `boot.ts` (load, render the route, debounced saving, tab sync, legacy imports), `router.ts`, `types.ts` (the tool contract), `whole.ts` (the stored state, normalization, export/import), `db.ts`/`persist.ts` (IndexedDB, localStorage fallback), `legacy.ts` (one-time takeover from old apps), `practice.ts` + `tracker.ts` (practice time), pages `home.ts`, `practice-page.ts`, `data-page.ts`, and `i18n.ts`, `theme.ts`, `logo.ts` |
-| `src/shared/` | What shell and tools both use: `styles.css` (all design tokens), `icons.ts`, `fmt.ts`, `note-names.ts` |
-| `src/tools/notes/` | Inlay Notes (formerly NoteLearner): `tool.ts` (the tool object), `data.ts` (its stored part), `legacy.ts`/`legacy-db.ts` (reading NoteLearner's data), `core/`, `drill/`, `audio/`, `ui/` |
+| `src/shell/` | The app around the tools: `boot.ts` (load, render the route, debounced saving, tab sync, legacy imports), `router.ts`, `types.ts` (the tool contract), `whole.ts` (the stored state, normalization, export/import), `db.ts`/`persist.ts` (IndexedDB, localStorage fallback), `legacy.ts` (one-time takeover from old apps), `practice.ts` + `tracker.ts` (practice time), `practice-stats.ts` (figures, streak, week, year, tool colours), pages `home.ts` (start), and Allgemein (`general.ts` head and tabs): `practice-page.ts` (`#/zeit`), `log-page.ts` (`#/log`), `guitar-page.ts` (`#/gitarre`), `data-page.ts` (`#/daten`); and `i18n.ts`, `theme.ts`, `logo.ts` |
+| `src/shared/` | What shell and tools both use: `styles.css` (all design tokens, tool colours `--tool-1…6`), `icons.ts`, `fmt.ts`, `note-names.ts` (spelling of note names, set with the language), `instrument.ts`, `fretboard.ts`, `gate-meter.ts`, and `audio/` (guitar input: `input.ts`, `open-saved.ts`, YIN `pitch.ts`, `note-tracker.ts`, `test-signals.ts`, `deps.ts`) |
+| `src/tools/notes/` | Inlay Notes (formerly NoteLearner): `tool.ts` (the tool object), `data.ts` (its stored part), `legacy.ts`/`legacy-db.ts` (reading NoteLearner's data), `core/`, `drill/`, `audio/` (answers and the answer voice), `ui/` |
 | `src/entries/` | `toolkit.ts` and `notes.ts`: which tools a build boots |
 | `public/` | Copied next to `index.html` (toolkit build only): `sw.js` (service worker, network first), `manifest.webmanifest`, `icons/*.png`. Registered by `src/shell/pwa.ts` only on https/localhost |
 | `scripts/` | `build.mjs`, `file-check.mjs`, `make-icons.mjs` (renders `public/icons/*.png` from the Inlay mark; run it after changing the mark) |
@@ -42,9 +42,9 @@ A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`)
 
 - `id` (lowercase letters; part of routes `#/<id>/<route>`, storage keys and practice areas `<id>.<area>`), `text()` (name, blurb, area names in the current language), `icon`, `routes` (`""` is the tool's start), `area(route)`.
 - `data`: `defaults`, `normalize` (untrusted input, field by field), `serialize` (compact JSON), optional `growth`, and an `idb` adapter: values as `kv`, rows in its own stores (`stores`, `write` only what changed, `committed`, `forget`, `load`). A new row store needs `DB_VERSION` in `src/shell/db.ts` bumped.
-- Optional: `summary` (one line on the start-page tile), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it).
-- Pages get a `ToolCtx`: `shared` (settings, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`.
-- Language, design, note names, practice time and backups belong to the shell; a tool does not store its own copies.
+- Optional: `summary` (one line on the start-page tile), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it), `liftShared` (hand settings the tool stored itself before they became shared to the shell, e.g. Notes' guitar input).
+- Pages get a `ToolCtx`: `shared` (settings incl. the guitar input, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`, and `practiceView(el)`, which draws the tool's own practice time by area (its progress shows that, editing stays in Allgemein › Log).
+- Language, design, note names, the guitar input, practice time and backups belong to the shell (Allgemein); a tool does not store its own copies or pages for them.
 
 ## Conventions
 

@@ -86,6 +86,7 @@ describe("practice time in Notes", () => {
     expect(text).toContain("Karten");
     expect(text).toContain("Drill");
     expect(text).not.toContain("Inlay Sessions");
+    expect(text).not.toContain("Inlay Notes ·"); // inside Notes the area alone names it
     expect(text).not.toContain("vibrato");
     expect(root.querySelector("a[href='#/log']")).not.toBeNull();
     expect(root.querySelector("[data-edit], [data-del]")).toBeNull();
