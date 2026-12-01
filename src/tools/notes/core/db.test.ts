@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { IdbStore } from "./db";
-import { ping } from "./practice";
+import { ping } from "../../../shell/practice";
 import { recordAttempt } from "./stats";
 import { defaultState, serialize, STORAGE_KEY } from "./store";
 
@@ -110,7 +110,7 @@ describe("IdbStore", () => {
 
 describe("IdbStore edits", () => {
   it("persists deleted and edited phases", async () => {
-    const { removeEntry, updateEntry } = await import("./practice");
+    const { removeEntry, updateEntry } = await import("../../../shell/practice");
     const db = await fresh();
     const st = defaultState();
     st.practice.log.push({ start: 0, end: 1000, tool: "drill" }, { start: 5000, end: 9000, tool: "karten" });

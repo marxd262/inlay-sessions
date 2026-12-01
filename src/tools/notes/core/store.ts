@@ -1,6 +1,7 @@
 import { CARD_KINDS, type CardKind, type Direction, unlockOrder } from "./cards";
 import { GUITAR_6_STD, type Instrument, INSTRUMENTS, type Naming } from "./instrument";
-import { type Clock, emptyPractice, type Practice, TOOLS } from "./practice";
+import { type Clock, emptyPractice, type Practice } from "../../../shell/practice";
+import { TOOLS } from "./tools";
 import type { Attempt, CardStats } from "./stats";
 import { initialUnlocked, type Unlocked } from "./unlock";
 

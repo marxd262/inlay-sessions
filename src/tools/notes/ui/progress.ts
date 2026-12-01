@@ -1,6 +1,7 @@
 import { buildCards, cardIdFor, type Direction, targetFor, unlockOrder, type ZoneCard, ZONES } from "../core/cards";
 import { INSTRUMENTS, pitchClass, stringNumber } from "../core/instrument";
-import { dayStart, type Interval, removeEntry, type Tool, TOOLS, totalsByTool, updateEntry } from "../core/practice";
+import { dayStart, type Interval, removeEntry, totalsByTool, updateEntry } from "../../../shell/practice";
+import { type Tool, TOOLS } from "../core/tools";
 import { confidence, isSeated } from "../core/stats";
 import { getUnlocked } from "../core/store";
 import { unlockedCardIds, unlockedZoneIds } from "../core/unlock";
@@ -126,15 +127,15 @@ export const practicePage: Page = (root, app) => {
   }
   const days30 = lastDays(log, 30, now);
   const from = (n: number) => days30[30 - n].from;
-  const total = (a: number) => durationText(sumMs(totalsByTool(log, a, now + 1)));
+  const total = (a: number) => durationText(sumMs(totalsByTool(log, a, now + 1, TOOLS)));
   const stats = { today: total(from(1)), d7: total(from(7)), d30: total(from(30)), all: total(0) } as Record<string, string>;
-  const all = totalsByTool(log, 0, now + 1);
+  const all = totalsByTool(log, 0, now + 1, TOOLS);
   const maxTool = Math.max(1, ...Object.values(all));
   const ranked = TOOLS.filter((k) => all[k]).sort((a, b) => all[b] - all[a]);
 
   root.insertAdjacentHTML("beforeend", `
     <section class="stats-row">${Object.keys(stats).map((k) => `<div class="stat"><span class="stat-label">${tr.progress.stats[k]}</span><span class="stat-fig" data-stat="${k}">${stats[k]}</span></div>`).join("")}</section>
-    <section class="practice"><div class="practice-head"><h2>${tr.progress.last30}</h2></div>${dayBars(days30)}<div class="split">${toolSplit(totalsByTool(log, from(30), now + 1))}</div></section>
+    <section class="practice"><div class="practice-head"><h2>${tr.progress.last30}</h2></div>${dayBars(days30)}<div class="split">${toolSplit(totalsByTool(log, from(30), now + 1, TOOLS))}</div></section>
     <h2>${tr.progress.byTool}</h2>
     <section class="bytool" data-bytool>${ranked.map((k) => `<div class="bytool-row"><span>${tp.tools[k]} ${durationText(all[k])}</span><span class="bytool-bar"><span class="tool-${k}" style="width:${((all[k] / maxTool) * 100).toFixed(1)}%"></span></span></div>`).join("")}</section>
     <h2>${tr.progress.log}</h2>
@@ -199,7 +200,7 @@ export const practicePage: Page = (root, app) => {
     for (const d of dayKeys.slice(shown, shown + PAGE_SIZE_DAYS)) {
       const entries = byDay.get(d)!;
       const date = new Date(d).toLocaleDateString(tr.locale, { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
-      logEl.insertAdjacentHTML("beforeend", `<div class="log-day"><div class="log-head"><span>${date}</span><span>${durationText(sumMs(totalsByTool(entries, d, d + 2 * 86_400_000)))}</span></div>
+      logEl.insertAdjacentHTML("beforeend", `<div class="log-day"><div class="log-head"><span>${date}</span><span>${durationText(sumMs(totalsByTool(entries, d, d + 2 * 86_400_000, TOOLS)))}</span></div>
         ${entries.map((e) => `<div class="log-row" data-entry data-i="${rowIv.push(e) - 1}">${rowHtml(e)}</div>`).join("")}</div>`);
     }
     shown += PAGE_SIZE_DAYS;

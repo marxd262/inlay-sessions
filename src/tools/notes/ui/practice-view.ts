@@ -1,4 +1,5 @@
-import { dayStart, type Interval, type Tool, TOOLS, totalsByTool } from "../core/practice";
+import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
+import { type Tool, TOOLS } from "../core/tools";
 import { durationText } from "./fmt";
 import { t } from "./i18n";
 
@@ -12,7 +13,7 @@ export function lastDays(log: Interval[], n: number, now: number) {
   return Array.from({ length: n }, (_, i) => {
     const from = dayStart(today - (n - 1 - i) * DAY_MS + DAY_MS / 2); // DST-safe: aim at the middle of the day
     const to = i === n - 1 ? now + 1 : dayStart(from + DAY_MS + DAY_MS / 2);
-    return { from, totals: totalsByTool(log, from, to) };
+    return { from, totals: totalsByTool(log, from, to, TOOLS) };
   });
 }
 

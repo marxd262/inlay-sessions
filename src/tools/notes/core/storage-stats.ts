@@ -1,4 +1,4 @@
-import { emptyPractice } from "./practice";
+import { emptyPractice } from "../../../shell/practice";
 import { type AppState, serialize } from "./store";
 
 const DAY_MS = 86_400_000;

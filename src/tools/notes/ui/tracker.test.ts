@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Tool } from "../core/practice";
+import type { Tool } from "../core/tools";
 import { defaultState } from "../core/store";
 import { mountTracker } from "./tracker";
 

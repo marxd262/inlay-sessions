@@ -1,0 +1,99 @@
+// The contract between the shell and its tools. A tool is a plain object the shell registers (see Tool below).
+import type { Naming } from "../shared/note-names";
+import type { Practice } from "./practice";
+
+export type { Naming } from "../shared/note-names";
+export type { Clock, Interval, Practice } from "./practice";
+
+export type Lang = "de" | "en";
+export type Theme = "system" | "light" | "dark";
+
+/** Settings every tool shares. */
+export type SharedSettings = {
+  lang: Lang;
+  theme: Theme;
+  naming: Naming;
+  tracker: { auto: boolean; collapsed: boolean };
+  persistAsked: boolean;
+};
+/** migrated: legacy import id → when it ran; an entry means "never import again". */
+export type Shared = { settings: SharedSettings; practice: Practice; lastExport: number | null; migrated: Record<string, number> };
+/** Everything stored: the shared part and each tool's own state by tool id (unknown ids are kept, never dropped). */
+export type Whole = { version: 1; shared: Shared; tools: Record<string, unknown> };
+
+/** Writes into a tool's row stores inside the shell's save transaction; store names are the tool's own. */
+export type RowWriter = {
+  add(store: string, row: object, onKey?: (key: number) => void): void;
+  put(store: string, row: object & { id: number }): void;
+  delete(store: string, key: number): void;
+};
+export type IdbAdapter<S> = {
+  /** Created as "<toolId>.<name>", keyPath "id", autoIncrement. */
+  stores: { name: string; indexes: string[] }[];
+  /** Small values, stored under "<toolId>.<key>". */
+  kv(state: S): Record<string, unknown>;
+  /** null: the tool has no data yet. */
+  load(kv: Record<string, unknown>, rows: Record<string, any[]>): S | null;
+  /** Writes only what changed since the last load/write; true if anything was written. */
+  write(state: S, w: RowWriter): boolean;
+  /** After a replaceAll: nothing counts as written any more. */
+  forget(): void;
+};
+export type ToolData<S> = {
+  defaults(): S;
+  /** Untrusted input (stored, imported, fallback) → state, field by field. */
+  normalize(raw: unknown): S | { error: string };
+  /** JSON-able, compact: export and the localStorage fallback. */
+  serialize(state: S): unknown;
+  /** Characters added since `from`, for the storage forecast. */
+  growth?(state: S, from: number): number;
+  idb: IdbAdapter<S>;
+};
+
+export type LegacyEnv = { idb?: IDBFactory; ls: Storage; now: number };
+export type LegacyResult<S> = { state: S; shared: Partial<Pick<Shared, "settings" | "practice" | "lastExport">> };
+export type Legacy<S> = {
+  /** Marker key in shared.migrated. */
+  id: string;
+  /** null: nothing there. Must only read the old app's storage, never write it. */
+  read(env: LegacyEnv): Promise<LegacyResult<S> | { error: string } | null>;
+  /** An exported file of the old app; null when the JSON is not in its format. */
+  fromExport(json: unknown): LegacyResult<S> | null;
+};
+
+/** What a tool's page gets from the shell. */
+export type ToolCtx<S> = {
+  shared: Shared;
+  state: S;
+  /** Persist (debounced); false and a banner when storage refuses. */
+  save(): boolean;
+  notice(msg: string): void;
+  /** Activity for automatic practice-time tracking. */
+  ping(): void;
+  /** The user stopped practising on purpose. */
+  pauseTracking(): void;
+  /** Language or note names changed: rebuild shared chrome. */
+  onLocale(): void;
+  storage: "indexeddb" | "localStorage";
+};
+/** Renders into root; returns a cleanup (timers, listeners, audio). arg: the rest of the hash after the route. */
+export type Page<S = any> = (root: HTMLElement, app: ToolCtx<S>, arg?: string) => (() => void) | void;
+
+export type Tool<S = any> = {
+  /** Lowercase letters only; part of routes, storage keys and practice areas. */
+  id: string;
+  text(): { name: string; blurb: string };
+  /** SVG markup. */
+  icon: string;
+  /** "" is the tool's start; keys have no leading slash. */
+  routes: Record<string, Page<S>>;
+  /** Practice-time area of a route, e.g. "drill"; "other" when none. */
+  area(route: string): string;
+  data: ToolData<S>;
+  /** One line for the start-page tile. */
+  summary?(state: S, shared: Shared): string;
+  setLocale?(lang: Lang, naming: Naming): void;
+  /** After loading, a legacy import or an import (Notes: setGuitarScale). */
+  onState?(state: S): void;
+  legacy?: Legacy<S>[];
+};

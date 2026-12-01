@@ -1,7 +1,8 @@
 import "./styles.css";
 import type { IdbStore } from "./core/db";
 import { openPersistence, requestPersistence } from "./core/persist";
-import { restore, type Tool } from "./core/practice";
+import { restore } from "../../shell/practice";
+import type { Tool } from "./core/tools";
 import { type AppState, loadState, serialize, STORAGE_KEY } from "./core/store";
 import { dataPage } from "./ui/data";
 import { drillPage } from "./ui/drill";

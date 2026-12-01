@@ -1,7 +1,8 @@
 import { buildCards, type Card, cardIdFor, type Direction, targetFor, unlockOrder , isArea } from "../core/cards";
 import { INSTRUMENTS, stringNumber } from "../core/instrument";
 import { confidence } from "../core/stats";
-import { dayStart, type Interval, totalsByTool } from "../core/practice";
+import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
+import { TOOLS } from "../core/tools";
 import { getUnlocked, storageUsage } from "../core/store";
 import { unlockedCardIds, unlockedIdsFor } from "../core/unlock";
 import type { Page } from "../main";
@@ -196,7 +197,7 @@ function renderPractice(el: HTMLElement, log: Interval[]) {
   const tp = t().tracker;
   const now = Date.now();
   const days = lastDays(log, 7, now);
-  const week = totalsByTool(log, days[0].from, now + 1);
+  const week = totalsByTool(log, days[0].from, now + 1, TOOLS);
   el.innerHTML = `<div class="practice-head"><h3><a href="#/fortschritt/zeit">${tp.title}</a></h3>
       <span class="practice-sum">${tp.today} <strong data-p-today>${durationText(sumMs(days[6].totals))}</strong> · ${tp.week} <strong data-p-week>${durationText(sumMs(week))}</strong></span></div>
     ${dayBars(days)}

@@ -108,7 +108,15 @@ describe("totals", () => {
       { start: 5 * M, end: 15 * M, tool: "karten" as const },
       { start: 20 * M, end: 25 * M, tool: "drill" as const },
     ];
-    expect(totalsByTool(log, 0, 60 * M)).toEqual({ karten: 15 * M, drill: 5 * M, weak: 0, other: 0 });
+    expect(totalsByTool(log, 0, 60 * M, ["karten", "drill", "weak", "other"])).toEqual({ karten: 15 * M, drill: 5 * M, weak: 0, other: 0 });
+  });
+  it("without a key list, totals every tool key the log contains (any tool, any area)", () => {
+    const log = [
+      { start: 0, end: 10 * M, tool: "notes.drill" },
+      { start: 20 * M, end: 25 * M, tool: "vibrato.free" },
+      { start: 30 * M, end: 31 * M, tool: "shell" },
+    ];
+    expect(totalsByTool(log, 0, 60 * M)).toEqual({ "notes.drill": 10 * M, "vibrato.free": 5 * M, shell: 1 * M });
   });
   it("clips to the requested range", () => {
     const log = [{ start: 0, end: 10 * M, tool: "weak" as const }];

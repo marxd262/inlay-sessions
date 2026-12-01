@@ -1,4 +1,4 @@
-import { type Interval } from "./practice";
+import { type Interval } from "../../../shell/practice";
 import type { Attempt } from "./stats";
 import { type AppState, loadState, normalizeState, STORAGE_KEY, withFlags } from "./store";
 

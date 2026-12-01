@@ -1,7 +1,5 @@
-import {
-  clockMs, dayStart, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, setTimer, splitClocks, startClock, tickTimer,
-  type Tool, totalsByTool,
-} from "../core/practice";
+import { clockMs, dayStart, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, setTimer, splitClocks, startClock, tickTimer, totalsByTool } from "../../../shell/practice";
+import { type Tool } from "../core/tools";
 import type { App } from "../main";
 import { durationText } from "./fmt";
 import { t } from "./i18n";

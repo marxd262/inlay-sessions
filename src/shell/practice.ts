@@ -1,6 +1,5 @@
-export type Tool = "karten" | "drill" | "weak" | "other";
-export const TOOLS: Tool[] = ["karten", "drill", "weak", "other"];
-export type Interval = { start: number; end: number; tool: Tool; id?: number }; // id: IndexedDB record
+/** tool: who the time belongs to, "<toolId>.<area>" or "shell"; id: IndexedDB record. */
+export type Interval = { start: number; end: number; tool: string; id?: number };
 export type Clock = { acc: number; since: number | null };
 export type Practice = {
   log: Interval[];
@@ -29,7 +28,7 @@ function commit(p: Practice, iv: Interval) {
 }
 
 /** Activity in a tool: extends the open phase if within IDLE_MS, otherwise starts a new one. */
-export function ping(p: Practice, now: number, tool: Tool): void {
+export function ping(p: Practice, now: number, tool: string): void {
   const open = p.autoOpen !== null ? p.log[p.autoOpen] : undefined;
   if (open && open.tool === tool && now - open.end <= IDLE_MS) {
     open.end = Math.max(open.end, now);
@@ -53,7 +52,7 @@ export function removeEntry(p: Practice, iv: Interval): void {
 }
 
 /** Change a logged phase in place (keeps its database id). */
-export function updateEntry(p: Practice, iv: Interval, next: { start: number; end: number; tool: Tool }): void {
+export function updateEntry(p: Practice, iv: Interval, next: { start: number; end: number; tool: string }): void {
   if (!(next.end > next.start)) throw new Error("end must be after start");
   iv.start = next.start;
   iv.end = next.end;
@@ -67,7 +66,7 @@ export function startClock(c: Clock, now: number): void {
   if (c.since === null) c.since = now;
 }
 
-export function pauseClock(p: Practice, which: "stopwatch" | "timer", now: number, tool: Tool): void {
+export function pauseClock(p: Practice, which: "stopwatch" | "timer", now: number, tool: string): void {
   const c = p[which];
   if (c.since === null) return;
   commit(p, { start: c.since, end: now, tool });
@@ -75,13 +74,13 @@ export function pauseClock(p: Practice, which: "stopwatch" | "timer", now: numbe
   c.since = null;
 }
 
-export function resetClock(p: Practice, which: "stopwatch" | "timer", now: number, tool: Tool): void {
+export function resetClock(p: Practice, which: "stopwatch" | "timer", now: number, tool: string): void {
   pauseClock(p, which, now, tool);
   p[which].acc = 0;
 }
 
 /** Write running clocks into the log up to `now` (on tool change and before saving). */
-export function splitClocks(p: Practice, now: number, tool: Tool): void {
+export function splitClocks(p: Practice, now: number, tool: string): void {
   for (const c of [p.stopwatch, p.timer]) {
     if (c.since === null) continue;
     commit(p, { start: c.since, end: now, tool });
@@ -95,7 +94,7 @@ export function setTimer(p: Practice, duration: number): void {
 }
 
 /** True exactly once, when a running timer reaches its duration. */
-export function tickTimer(p: Practice, now: number, tool: Tool): boolean {
+export function tickTimer(p: Practice, now: number, tool: string): boolean {
   const t = p.timer;
   if (t.since === null || clockMs(t, now) < t.duration) return false;
   pauseClock(p, "timer", t.since + (t.duration - t.acc), tool);
@@ -126,9 +125,10 @@ export function unionMs(ivs: { start: number; end: number }[]): number {
   return total + (cur ? cur.end - cur.start : 0);
 }
 
-export function totalsByTool(log: Interval[], from: number, to: number): Record<Tool, number> {
-  const out = { karten: 0, drill: 0, weak: 0, other: 0 } as Record<Tool, number>;
-  for (const tool of TOOLS) {
+/** Time per tool key in [from, to); `keys` are always present (0 when unused), others only when logged. */
+export function totalsByTool(log: Interval[], from: number, to: number, keys: readonly string[] = []): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const tool of new Set([...keys, ...log.map((i) => i.tool)])) {
     const clipped = log
       .filter((i) => i.tool === tool && i.end > from && i.start < to)
       .map((i) => ({ start: Math.max(i.start, from), end: Math.min(i.end, to) }));
