@@ -1,4 +1,4 @@
-import mono from "../../logo/notelearner-mark-mono.svg?raw";
+import mono from "../logo/notelearner-mark-mono.svg?raw";
 import type { Theme } from "./theme";
 
 /** The pearl blue of the design: light and dark shade (see --accent in styles.css). */

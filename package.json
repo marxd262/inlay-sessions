@@ -1,7 +1,7 @@
 {
-  "name": "notelearner",
+  "name": "inlay-sessions",
   "version": "1.0.0",
-  "description": "Practice tool for learning the notes on the guitar fretboard, runs locally in the browser",
+  "description": "Inlay Sessions – guitar practice that measures, not judges. Runs locally in the browser",
   "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",

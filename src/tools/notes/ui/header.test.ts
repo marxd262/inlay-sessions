@@ -185,7 +185,7 @@ describe("header review fixes", () => {
 
   it("the settings button style does not leak to other icon buttons", async () => {
     const { readFileSync } = await import("node:fs");
-    const css = readFileSync("src/styles.css", "utf8");
+    const css = readFileSync("src/tools/notes/styles.css", "utf8");
     expect(css.match(/^\.icon-btn \{/gm)).toHaveLength(1);
   });
 });

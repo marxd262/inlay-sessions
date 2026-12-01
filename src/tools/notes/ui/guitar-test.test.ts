@@ -390,7 +390,7 @@ describe("cleanup round: test page", () => {
   });
 
   it("many channels keep readable, wrapping level bars", () => {
-    const css = readFileSync("src/styles.css", "utf8");
+    const css = readFileSync("src/tools/notes/styles.css", "utf8");
     expect(css).toMatch(/\.gt-levels \{[^}]*flex-wrap: wrap/);
     expect(css).toMatch(/\.gt-level-bar \{[^}]*min-width: (8|9|[1-9][0-9])px/);
   });

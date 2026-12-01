@@ -79,7 +79,7 @@ describe("focus leaves controls", () => {
 
 describe("hidden attribute", () => {
   it("styles.css enforces [hidden]", () => {
-    expect(readFileSync("src/styles.css", "utf8")).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+    expect(readFileSync("src/tools/notes/styles.css", "utf8")).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
   });
 });
 

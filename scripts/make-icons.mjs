@@ -1,4 +1,4 @@
-// Renders the app icons (public/icons/*.png) from the shapes of logo/notelearner-mark.svg.
+// Renders the app icons (public/icons/*.png) from the shapes of src/tools/notes/logo/notelearner-mark.svg.
 // Node built-ins only. Run once after changing the logo: node scripts/make-icons.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";

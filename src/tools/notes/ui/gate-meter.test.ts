@@ -85,7 +85,7 @@ describe("gate meter review fixes", () => {
 
   it("the bar has a grab area taller than the 6 px line", async () => {
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/styles.css", "utf8")).toMatch(/\.gmeter-track::before\s*\{[^}]*inset:\s*-\d+px 0/);
+    expect(readFileSync("src/tools/notes/styles.css", "utf8")).toMatch(/\.gmeter-track::before\s*\{[^}]*inset:\s*-\d+px 0/);
   });
 });
 

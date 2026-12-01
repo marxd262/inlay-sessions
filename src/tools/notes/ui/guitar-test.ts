@@ -9,7 +9,7 @@ import { label, t } from "./i18n";
 import { ICON } from "./icons";
 import { header } from "./progress";
 import { createGateMeter } from "./gate-meter";
-import { version } from "../../package.json";
+import { version } from "../../../../package.json";
 
 export type GuitarDeps = {
   openInput: typeof openInput;
