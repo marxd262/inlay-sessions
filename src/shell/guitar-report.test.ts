@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AudioInput } from "../../../shared/audio/input";
-import { defaultState } from "../core/store";
-import { buildReport, createGuitarTestPage } from "./guitar-test";
-import { notesApp } from "../core/testutil";
+import type { AudioInput } from "../shared/audio/input";
+import { buildReport, createGuitarPage } from "./guitar-page";
+import { shellCtx } from "./testing/shell-ctx";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => vi.unstubAllGlobals());
@@ -29,7 +28,7 @@ const data = {
 describe("guitar report", () => {
   it("buildReport lists every field and uses – for missing values", () => {
     const txt = buildReport(data);
-    expect(txt.split("\n")[0]).toBe("NoteLearner 1.0.0 – Gitarre-Test");
+    expect(txt.split("\n")[0]).toBe("Inlay Sessions 1.0.0 – Gitarre-Test");
     for (const s of ["UA", "Line 6 Helix", "8 von 32", "Kanal 7", "48000 Hz", "10 ms", "Median 90 ms", "-12", "–"]) expect(txt).toContain(s);
     expect(txt).toContain("Echo aus, Rauschen aus, Pegelautomatik an");
   });
@@ -44,7 +43,7 @@ describe("guitar report", () => {
   function mountPage() {
     const root = document.createElement("div");
     const input = { channels: 2, requestedChannels: 32, sampleRate: 48000, deviceId: "d", deviceLabel: "Line 6 Helix", filters: {}, baseLatency: null, outputLatency: null, read: () => {}, onEnded: () => {}, close: vi.fn() } as unknown as AudioInput;
-    createGuitarTestPage({ openInput: async () => input, listInputs: async () => [], raf: () => 1, caf: () => {} })(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
+    createGuitarPage({ openInput: async () => input, listInputs: async () => [], raf: () => 1, caf: () => {} })(root, shellCtx());
     return root;
   }
 
@@ -56,7 +55,7 @@ describe("guitar report", () => {
     await flush();
     root.querySelector<HTMLButtonElement>("[data-copy]")!.click();
     await flush();
-    expect(writeText.mock.calls[0][0]).toContain("NoteLearner");
+    expect(writeText.mock.calls[0][0]).toContain("Inlay Sessions");
     expect(writeText.mock.calls[0][0]).toContain("Line 6 Helix");
     expect(root.querySelector("[data-copy]")!.textContent).toBe("Kopiert");
   });

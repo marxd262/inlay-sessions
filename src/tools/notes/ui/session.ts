@@ -8,7 +8,7 @@ import { confidence, isSeated, MAX_MS, MAX_MS_PER_PLACE, recordAttempt, setGuita
 import type { GuitarAnswer } from "../audio/guitar-answers";
 import { listInputs, openInput } from "../../../shared/audio/input";
 import { positionsFor } from "../../../shared/audio/pitch";
-import type { GuitarDeps } from "./guitar-test";
+import type { GuitarDeps } from "../../../shared/audio/deps";
 import { getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
 import { outlook } from "../core/outlook";

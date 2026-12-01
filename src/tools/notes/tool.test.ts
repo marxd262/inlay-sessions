@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("Inlay Notes as a tool", () => {
   it("names its routes and practice areas", () => {
-    expect(Object.keys(notesTool.routes).sort()).toEqual(["", "drill", "fortschritt", "fortschritt/gitarre", "karten", "weak"]);
+    expect(Object.keys(notesTool.routes).sort()).toEqual(["", "drill", "fortschritt", "karten", "weak"]);
     expect(["karten", "drill", "weak", "fortschritt", ""].map(notesTool.area)).toEqual(["karten", "drill", "weak", "other", "other"]);
     expect(notesTool.text().areas).toMatchObject({ karten: "Karten", drill: "Drill" });
   });

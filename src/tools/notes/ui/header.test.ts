@@ -237,12 +237,13 @@ describe("cleanup round", () => {
   });
 
   it("the gate set on the test page is the one Karten shows (shared setting)", async () => {
-    const { createGuitarTestPage } = await import("./guitar-test");
+    const { createGuitarPage } = await import("../../../shell/guitar-page");
+    const { shellCtx } = await import("../../../shell/testing/shell-ctx");
     const state = defaultState();
     const app = notesApp(state, { save: vi.fn(() => true) });
     const tp = document.createElement("div");
     document.body.replaceChildren(tp);
-    const stop = createGuitarTestPage({ openInput: vi.fn(), listInputs: vi.fn(async () => []), raf: () => 0, caf: () => {} })(tp, app) as () => void;
+    const stop = createGuitarPage({ openInput: vi.fn(), listInputs: vi.fn(async () => []), raf: () => 0, caf: () => {} })(tp, shellCtx([], { version: 1, shared: app.shared, tools: {} })) as () => void;
     tp.querySelector<HTMLElement>('[data-gate-row] [role="slider"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     stop();
     state.settings.answerInput = "guitar";

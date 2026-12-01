@@ -6,7 +6,7 @@ import { unlockOrder } from "../core/cards";
 import { GUITAR_6_STD } from "../../../shared/instrument";
 import { effectiveMs } from "../core/stats";
 import { type AppState, defaultState } from "../core/store";
-import type { GuitarDeps } from "./guitar-test";
+import type { GuitarDeps } from "../../../shared/audio/deps";
 import { sessionPage } from "./session";
 import { notesApp } from "../core/testutil";
 

@@ -3,8 +3,9 @@ import { type AudioInput, InputError } from "../../../shared/audio/input";
 import { openSaved } from "../../../shared/audio/open-saved";
 import type { App } from "../app";
 import { createGateMeter } from "../../../shared/gate-meter";
-import type { GuitarDeps } from "./guitar-test";
+import type { GuitarDeps } from "../../../shared/audio/deps";
 import { label, t } from "./i18n";
+import { t as shellT } from "../../../shell/i18n";
 
 /** A₂: the octave as subscript digits, so mono lines stay one tidy run of text. */
 export const noteText = (midi: number) =>
@@ -64,17 +65,17 @@ export function createGuitarInput(opts: {
   const gateLabel = $("[data-gate-label]");
   const gateMeter = createGateMeter({
     gateDb: cfg.gateDb,
-    label: tr.session.gateLabel,
-    levelLabel: tr.session.levelLabel,
+    label: shellT().input.gateLabel,
+    levelLabel: shellT().input.levelLabel,
     onGate: (db, done) => {
       cfg.gateDb = db;
       answers?.setGate(db);
-      gateLabel.textContent = tr.session.gate(db);
+      gateLabel.textContent = shellT().input.gate(db);
       if (done) app.save();
     },
   });
   $("[data-gate-slot]").append(gateMeter.el);
-  gateLabel.textContent = tr.session.gate(cfg.gateDb);
+  gateLabel.textContent = shellT().input.gate(cfg.gateDb);
 
   let tunerShown = "";
   function renderTuner(midi: number | null, cents: number | null) {
@@ -144,14 +145,14 @@ export function createGuitarInput(opts: {
       app.save();
       m.onEnded(() => {
         close();
-        err = t().guitar.ended;
+        err = shellT().guitar.ended;
         opts.onState?.("ended");
       });
-      $("[data-guitar-device]").textContent = r.fallbackLabel ? `${m.deviceLabel} · ${t().guitar.fallback(r.fallbackLabel)}` : m.deviceLabel;
+      $("[data-guitar-device]").textContent = r.fallbackLabel ? `${m.deviceLabel} · ${shellT().guitar.fallback(r.fallbackLabel)}` : m.deviceLabel;
       frameId = d.raf(frame);
     } catch (e) {
       const ie = e instanceof InputError ? e : new InputError("other", String(e));
-      err = ie.kind === "other" ? t().guitar.errors.other(ie.message) : t().guitar.errors[ie.kind];
+      err = ie.kind === "other" ? shellT().guitar.errors.other(ie.message) : shellT().guitar.errors[ie.kind];
       afterOpen = null;
       if (!disposed) opts.onState?.("error");
       return;

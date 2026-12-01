@@ -8,7 +8,6 @@ import { unlockedCardIds } from "./core/unlock";
 import { notesData } from "./data";
 import { notelearnerLegacy } from "./legacy";
 import { drillPage } from "./ui/drill";
-import { guitarTestPage } from "./ui/guitar-test";
 import { homePage } from "./ui/home";
 import { setLocale, t } from "./ui/i18n";
 import { logoMark } from "./ui/logo";
@@ -36,7 +35,6 @@ export const notesTool: Tool<AppState> = {
     karten: sessionPage("learn"),
     weak: sessionPage("weak"),
     fortschritt: progressPage,
-    "fortschritt/gitarre": guitarTestPage,
   },
   area: (route) => (AREAS.includes(route) ? route : "other"),
   data: notesData,

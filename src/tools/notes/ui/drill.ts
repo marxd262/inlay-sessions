@@ -15,7 +15,7 @@ import { ctxToPerfMs } from "../drill/beat-clock";
 import { type BeatResult, BeatJudge } from "../drill/beat-judge";
 import { summaryText, type Tally, tallyAdd } from "../drill/tally";
 import { FollowSequence } from "../drill/follow";
-import type { GuitarDeps } from "./guitar-test";
+import type { GuitarDeps } from "../../../shared/audio/deps";
 
 const DOT_RIGHT = icon(`<path d="M3 8.5l3 3 7-7"/>`, 10);
 const DOT_WRONG = icon(`<path d="M4 4l8 8M12 4l-8 8"/>`, 10);

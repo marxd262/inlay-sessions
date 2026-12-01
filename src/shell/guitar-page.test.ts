@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type AudioInput, InputError } from "../../../shared/audio/input";
-import { tone } from "../../../shared/audio/test-signals";
-import type { SharedSettings } from "../../../shell/types";
-import { defaultState } from "../core/store";
+import { type AudioInput, InputError } from "../shared/audio/input";
+import { tone } from "../shared/audio/test-signals";
+import type { SharedSettings } from "./types";
 import { readFileSync } from "node:fs";
-import { createGuitarTestPage, type GuitarDeps } from "./guitar-test";
-import { sessionPage } from "./session";
+import { createGuitarPage, type GuitarDeps } from "./guitar-page";
 import { setLocale } from "./i18n";
-import { notesApp } from "../core/testutil";
+import { shellCtx } from "./testing/shell-ctx";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 let frames: ((t: number) => void)[] = [];
@@ -46,26 +44,24 @@ function deps(over: Partial<GuitarDeps> & { input?: AudioInput } = {}) {
 }
 
 function mount(d: ReturnType<typeof deps>, patch: { input?: SharedSettings["input"] } = {}) {
-  const state = defaultState();
-  const save = vi.fn(() => true);
-  const app = notesApp(state, { save });
-  if (patch.input) app.shared.settings.input = patch.input;
+  const ctx = shellCtx();
+  if (patch.input) ctx.whole.shared.settings.input = patch.input;
   const root = document.createElement("div");
-  const stop = createGuitarTestPage(d)(root, app) as () => void;
-  return { root, state, app, save, stop };
+  const stop = createGuitarPage(d)(root, ctx) as () => void;
+  return { root, app: { shared: ctx.whole.shared }, save: ctx.save, stop };
 }
 const start = async (root: HTMLElement) => {
   root.querySelector<HTMLButtonElement>("[data-start]")!.click();
   await flush();
 };
 
-afterEach(() => setLocale({ lang: "de", naming: "en" }));
+afterEach(() => setLocale("de", "en"));
 
 describe("guitar test page", () => {
-  it("is the fourth progress tab", () => {
+  it("is the guitar tab of Allgemein", () => {
     const { root } = mount(deps());
     const hrefs = [...root.querySelectorAll("[data-tabs] a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["#/notes/fortschritt", "#/zeit", "#/daten", "#/notes/fortschritt/gitarre"]);
+    expect(hrefs).toEqual(["#/zeit", "#/log", "#/gitarre", "#/daten"]);
     expect(root.querySelector('[data-tabs] a[aria-current="page"]')!.textContent).toBe("Gitarre");
   });
 
@@ -94,7 +90,7 @@ describe("guitar test page", () => {
   });
 
   it("German naming shows H", async () => {
-    setLocale({ lang: "de", naming: "de" });
+    setLocale("de", "de");
     const d = deps({ input: fakeInput({ ch: 0, buf: tone(123.47) }) });
     const { root } = mount(d);
     await start(root);
@@ -116,7 +112,7 @@ describe("guitar test page", () => {
   });
 
   it("changing the channel is saved in settings.input", async () => {
-    const { root, state, app, save } = mount(deps({ input: fakeInput({ channels: 4 }) }));
+    const { root, app, save } = mount(deps({ input: fakeInput({ channels: 4 }) }));
     await start(root);
     const sel = root.querySelector<HTMLSelectElement>("[data-channel]")!;
     sel.value = "3";
@@ -126,7 +122,7 @@ describe("guitar test page", () => {
   });
 
   it("start saves the opened device", async () => {
-    const { root, state, app } = mount(deps({ input: fakeInput({ id: "helix", label: "Line 6 Helix" }) }));
+    const { root, app } = mount(deps({ input: fakeInput({ id: "helix", label: "Line 6 Helix" }) }));
     await start(root);
     expect(app.shared.settings.input).toMatchObject({ deviceId: "helix", deviceLabel: "Line 6 Helix" });
   });
@@ -180,7 +176,7 @@ describe("guitar test page", () => {
       if (o.deviceId === "old") throw new InputError("notFound", "gone");
       return fakeInput({ id: "new", label: "USB Interface" });
     });
-    const { root, state, app } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, app } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
     await start(root);
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }]);
     expect(root.querySelector("[data-status]")!.textContent).toContain("Helix");
@@ -188,7 +184,7 @@ describe("guitar test page", () => {
   });
 
   it("a saved channel above the received count falls back to 1 and is saved", async () => {
-    const { root, state, app } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
+    const { root, app } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
     await start(root);
     expect(root.querySelector<HTMLSelectElement>("[data-channel]")!.value).toBe("1");
     expect(app.shared.settings.input.channel).toBe(1);
@@ -221,7 +217,7 @@ describe("review fixes", () => {
       return o.deviceId === "new" ? fakeInput({ id: "new", label: "Helix" }) : fakeInput({ id: "default", label: "Mic" });
     });
     const d = deps({ openInput: open, listInputs: vi.fn(async () => [{ deviceId: "default", label: "Mic" }, { deviceId: "new", label: "Helix" }]) });
-    const { root, state, app } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, app } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
     await start(root);
     await flush();
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }, { deviceId: "new" }]);
@@ -286,7 +282,7 @@ describe("gate on the test page", () => {
 
   it("moving the gate saves settings.input.gateDb, shows it and applies at once", async () => {
     const d = deps({ input: fakeInput({ ch: 0, buf: tone(110).map((v) => v * 0.1) }) });
-    const { root, state, app, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10 } });
+    const { root, app, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10 } });
     await start(root);
     const handle = root.querySelector<HTMLElement>('[data-gate-row] [role="slider"]')!;
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); // −80 dB
@@ -365,7 +361,7 @@ describe("cleanup round: test page", () => {
       }),
       listInputs: vi.fn(async () => [{ deviceId: "a", label: "A" }, { deviceId: "b", label: "B" }]),
     });
-    const { root, state, app } = mount(d);
+    const { root, app } = mount(d);
     await flush();
     root.querySelector<HTMLButtonElement>("[data-start]")!.click();
     const sel = root.querySelector<HTMLSelectElement>("[data-device]")!;
@@ -387,16 +383,4 @@ describe("cleanup round: test page", () => {
     expect(css).toMatch(/\.gt-level-bar \{[^}]*min-width: (8|9|[1-9][0-9])px/);
   });
 
-  it("Karten and the test page share one gate setting", async () => {
-    const { root, state, app, stop } = mount(deps());
-    root.querySelector<HTMLElement>('.gmeter [role="slider"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(app.shared.settings.input.gateDb).toBe(-49);
-    stop();
-    const r2 = document.createElement("div");
-    document.body.replaceChildren(r2);
-    state.settings.answerInput = "guitar";
-    const off = sessionPage("learn", deps())(r2, notesApp(state, { save: vi.fn(() => true), shared: app.shared }));
-    expect(r2.querySelector('.gmeter [role="slider"]')!.getAttribute("aria-valuenow")).toBe("-49");
-    off?.();
-  });
 });

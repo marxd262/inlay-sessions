@@ -1,22 +1,19 @@
-import { type AudioInput, InputError, listInputs, openInput } from "../../../shared/audio/input";
-import { NoteTracker } from "../../../shared/audio/note-tracker";
-import { openSaved } from "../../../shared/audio/open-saved";
-import { nearestOpenString, positionsFor, rmsDb } from "../../../shared/audio/pitch";
-import { INSTRUMENTS } from "../../../shared/instrument";
-import type { Page } from "../app";
-import { renderFretboard, stringName } from "../../../shared/fretboard";
-import { label, t } from "./i18n";
-import { ICON } from "../../../shared/icons";
-import { header } from "./progress";
-import { createGateMeter } from "../../../shared/gate-meter";
-import { version } from "../../../../package.json";
+import { type AudioInput, InputError, listInputs, openInput } from "../shared/audio/input";
+import { NoteTracker } from "../shared/audio/note-tracker";
+import { openSaved } from "../shared/audio/open-saved";
+import { nearestOpenString, positionsFor, rmsDb } from "../shared/audio/pitch";
+import { GUITAR_6_STD } from "../shared/instrument";
+import type { GuitarDeps } from "../shared/audio/deps";
+import type { ShellPage } from "./types";
+import { renderFretboard, stringName } from "../shared/fretboard";
+import { label } from "../shared/note-names";
+import { t } from "./i18n";
+import { ICON } from "../shared/icons";
+import { generalHead } from "./general";
+import { createGateMeter } from "../shared/gate-meter";
+import { version } from "../../package.json";
 
-export type GuitarDeps = {
-  openInput: typeof openInput;
-  listInputs: typeof listInputs;
-  raf: (cb: (t: number) => void) => number;
-  caf: (id: number) => void;
-};
+export type { GuitarDeps } from "../shared/audio/deps";
 
 const LEVEL_FLOOR_DB = -60;
 const CLIP_DB = -1;
@@ -57,7 +54,7 @@ export function buildReport(r: ReportData): string {
   const flag = (v: boolean | undefined) => (v === false ? tp.off : v === true ? tp.on : tp.unknown);
   const f = r.filters;
   return [
-    `NoteLearner ${r.version} – ${tp.title}`,
+    `Inlay Sessions ${r.version} – ${tp.title}`,
     `${tp.date}: ${r.date.toLocaleString(tr.locale)}`,
     `${tp.browser}: ${r.userAgent}`,
     `${tp.device}: ${dash(r.deviceLabel)}`,
@@ -83,10 +80,10 @@ export type TestState = {
 };
 
 /**
- * Progress › Guitar: input, level per channel, the heard note with a tuner, its places on the neck
+ * Allgemein › Gitarre: input, level per channel, the heard note with a tuner, its places on the neck
  * and the numbers that tell whether guitar input works in this browser.
  */
-export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
+export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
   const d: GuitarDeps = {
     openInput,
     listInputs,
@@ -94,11 +91,11 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
     caf: (id) => cancelAnimationFrame(id),
     ...deps,
   };
-  return (root, app) => {
+  return (root, ctx) => {
     const tr = t();
     const tg = tr.guitar;
-    const cfg = app.shared.settings.input;
-    const inst = INSTRUMENTS.find((i) => i.id === app.state.settings.instrumentId) ?? INSTRUMENTS[0];
+    const cfg = ctx.whole.shared.settings.input;
+    const inst = GUITAR_6_STD; // the only instrument so far; a choice in the frame comes with a second one
     const st: TestState = { input: null, last: null, detections: [], peaks: [], lastError: null };
     let opening = false;
     let disposed = false;
@@ -108,7 +105,7 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
     let cents: number[] = [];
     let shown: number | null | undefined; // the note the board shows; undefined = not drawn yet
 
-    root.innerHTML = `${header("guitar")}
+    root.innerHTML = `${generalHead("gitarre")}
       <section class="gt">
         <div class="gt-input">
           <label class="pick">${tg.device} <select data-device><option value="">${tg.defaultDevice}</option></select></label>
@@ -148,17 +145,17 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
     const gateLabel = $("[data-gate-label]");
     const gateMeter = createGateMeter({
       gateDb: cfg.gateDb,
-      label: t().session.gateLabel,
-      levelLabel: t().session.levelLabel,
+      label: t().input.gateLabel,
+      levelLabel: t().input.levelLabel,
       onGate: (db, done) => {
         cfg.gateDb = db;
         tracker?.setGate(db);
-        gateLabel.textContent = t().session.gate(db);
-        if (done) app.save();
+        gateLabel.textContent = t().input.gate(db);
+        if (done) ctx.save();
       },
     });
     $("[data-gate-slot]").append(gateMeter.el);
-    gateLabel.textContent = t().session.gate(cfg.gateDb);
+    gateLabel.textContent = t().input.gate(cfg.gateDb);
     const renderGateChannel = () => ($("[data-gate-ch]").textContent = `${tg.channel} ${cfg.channel}`);
     renderGateChannel();
 
@@ -235,7 +232,7 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
       if (cfg.channel > inp.channels) cfg.channel = 1;
       cfg.deviceId = inp.deviceId;
       cfg.deviceLabel = inp.deviceLabel;
-      app.save();
+      ctx.save();
       d.listInputs().then(fillDevices, () => {}); // names are visible only after the permission
       chSel.innerHTML = Array.from({ length: inp.channels }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
       chSel.value = String(cfg.channel);
@@ -346,12 +343,12 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
       cfg.channel = Number(chSel.value);
       tracker?.reset();
       renderGateChannel();
-      app.save();
+      ctx.save();
     });
     devSel.addEventListener("change", () => {
       cfg.deviceId = devSel.value || null;
       cfg.deviceLabel = devSel.value ? devSel.selectedOptions[0]?.textContent ?? null : null;
-      app.save();
+      ctx.save();
       if (st.input) {
         stop();
         void start();
@@ -365,4 +362,4 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
   };
 }
 
-export const guitarTestPage: Page = createGuitarTestPage();
+export const guitarPage: ShellPage = createGuitarPage();
