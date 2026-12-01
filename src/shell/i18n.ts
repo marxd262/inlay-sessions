@@ -9,6 +9,8 @@ const de = {
   saveError: "Speichern fehlgeschlagen – der Browser-Speicher ist voll. Neue Antworten gehen beim Neuladen verloren. Exportiere jetzt deinen Fortschritt als Backup.",
   takenOver: "Stand aus einem anderen Tab übernommen",
   loading: "Lädt …",
+  legacyImported: "Dein bisheriger Fortschritt wurde übernommen.",
+  legacyFailed: "Der bisherige Fortschritt konnte nicht übernommen werden. Die alten Daten sind unverändert.",
   back: "Start",
   tracker: {
     auto: "Auto",
@@ -120,6 +122,8 @@ const en: Dict = {
   saveError: "Saving failed – browser storage is full. New answers will be lost on reload. Export your progress as a backup now.",
   takenOver: "Progress taken over from another tab",
   loading: "Loading …",
+  legacyImported: "Your earlier progress was carried over.",
+  legacyFailed: "Your earlier progress could not be carried over. The old data is unchanged.",
   back: "Start",
   tracker: {
     auto: "Auto",

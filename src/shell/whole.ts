@@ -133,10 +133,24 @@ export function loadWhole(storage: Storage, tools: Tool[], now: number): Whole {
 
 export const exportJson = serializeWhole;
 
+/** A backup of this app, or an export of an app a tool came from (through that tool's legacy import). */
 export function parseImport(text: string, tools: Tool[]): Whole | { error: string } {
+  let json: unknown;
   try {
-    return normalizeWhole(JSON.parse(text), tools);
+    json = JSON.parse(text);
   } catch {
     return { error: "badJson" };
   }
+  const own = normalizeWhole(json, tools);
+  if (!("error" in own)) return own;
+  for (const tool of tools)
+    for (const legacy of tool.legacy ?? []) {
+      const r = legacy.fromExport(json);
+      if (!r) continue;
+      const w = defaultWhole(tools);
+      w.tools[tool.id] = r.state;
+      w.shared = { ...w.shared, ...r.shared, settings: { ...w.shared.settings, ...r.shared.settings } };
+      return w;
+    }
+  return own;
 }

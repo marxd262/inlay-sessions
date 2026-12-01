@@ -6,6 +6,7 @@ import { setGuitarScale } from "./core/stats";
 import { type AppState, getUnlocked } from "./core/store";
 import { unlockedCardIds } from "./core/unlock";
 import { notesData } from "./data";
+import { notelearnerLegacy } from "./legacy";
 import { drillPage } from "./ui/drill";
 import { guitarTestPage } from "./ui/guitar-test";
 import { homePage } from "./ui/home";
@@ -42,4 +43,5 @@ export const notesTool: Tool<AppState> = {
   summary: unlockSummary,
   setLocale: (lang, naming) => setLocale({ lang, naming }),
   onState: (st) => setGuitarScale(st.settings.targetMs),
+  legacy: [notelearnerLegacy],
 };

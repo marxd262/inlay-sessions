@@ -46,6 +46,12 @@ describe("whole state", () => {
     expect(normalizeWhole(JSON.parse(serializeWhole(w, tools)), tools)).toEqual(w);
   });
 
+  it("an export of an old app goes through that tool's legacy import", () => {
+    const w = parseImport(JSON.stringify({ oldTest: { n: 5 } }), tools) as Whole;
+    expect(w.tools.test).toEqual({ n: 5, rows: [] });
+    expect(w.version).toBe(1);
+  });
+
   it("rejects input that is not this format", () => {
     expect(normalizeWhole({ version: 2 }, tools)).toEqual({ error: "badVersion" });
     expect(normalizeWhole(null, tools)).toEqual({ error: "badVersion" });

@@ -86,22 +86,40 @@ describe("boot", () => {
     expect(document.querySelector("[data-notice]")!.textContent).toMatch(/Tab|tab/);
   });
 
+  it("takes over old data once on the first start and says so", async () => {
+    localStorage.setItem("old-test", JSON.stringify({ n: 7, rows: [1] }));
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    expect(handle.ctx("test").state).toEqual({ n: 7, rows: [1] });
+    expect(handle.whole().shared.migrated["old-test"]).toBeTypeOf("number");
+    expect(document.querySelector("[data-notice]")!.textContent).toMatch(/übernommen|carried over/);
+    expect(localStorage.getItem("old-test")).toBe(JSON.stringify({ n: 7, rows: [1] })); // the old data stays
+  });
+
   it("talks only on its own channel, never on NoteLearner's", async () => {
     handle = await boot([testTool()], { standalone: false, pwa: false });
     expect(channels).toEqual(["inlay-sessions"]);
   });
 
+  // happy-dom's localStorage keeps the setItem it handed out first, so a refusing write is simulated in the database
   it("shows the banner when storage refuses a save", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    const save = vi.spyOn(ShellDb.prototype, "save").mockRejectedValue(new Error("QuotaExceededError"));
+    handle.ctx("test").state.n = 5;
+    handle.ctx("test").save();
+    const banner = () => document.querySelector<HTMLElement>("[data-save-error]")!;
+    await until(() => !banner().hidden);
+    expect(banner().textContent).toMatch(/Speichern fehlgeschlagen|Saving failed/);
+    save.mockRestore();
+  });
+
+  it("without IndexedDB everything is saved under inlay-sessions.v1", async () => {
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
     location.hash = "#/test";
     handle = await boot([testTool()], { standalone: false, pwa: false });
-    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota");
-    });
     handle.ctx("test").state.n = 5;
-    expect(handle.ctx("test").save()).toBe(false);
-    expect(document.querySelector<HTMLElement>("[data-save-error]")!.hidden).toBe(false);
-    set.mockRestore();
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(handle.ctx("test").save()).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).tools.test.n).toBe(5);
   });
 });

@@ -4,6 +4,7 @@ import { dataPage } from "./data-page";
 import { homePage } from "./home";
 import { setLocale, t } from "./i18n";
 import { showNotice } from "./notice";
+import { runLegacyImports } from "./legacy";
 import { openPersistence, requestPersistence } from "./persist";
 import { restore } from "./practice";
 import { practicePage } from "./practice-page";
@@ -99,6 +100,10 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
     }
   };
 
+  // carry over what the apps the tools came from stored (once; their storage is only read)
+  const legacy = await runLegacyImports({ idb: typeof indexedDB !== "undefined" ? indexedDB : undefined, ls, now: Date.now() }, tools, whole, replace);
+  if (legacy.imported.length) applyState();
+
   let area = "shell";
   const trackerCtx = { get shared() { return whole.shared; }, save };
   let tracker = mountTracker(trackerCtx, () => area);
@@ -183,6 +188,8 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   stopSkeleton();
   render();
+  if (legacy.failed.length) showNotice(t().legacyFailed);
+  else if (legacy.imported.length) showNotice(t().legacyImported);
   if (opts.pwa) registerPwa(); // offline and install, only on the hosted version
   // ask once for persistent storage so the browser does not evict the data when space runs low
   if (await requestPersistence(typeof navigator !== "undefined" ? navigator.storage : undefined, whole.shared)) save();
