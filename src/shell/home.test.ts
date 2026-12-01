@@ -42,6 +42,19 @@ describe("shell start page", () => {
     root.remove();
   });
 
+  it("after a change and leaving the page, key 1 no longer opens a tool (solfège answers Do with 1)", () => {
+    const ctx = shellCtx();
+    const root = document.createElement("div");
+    const cleanup = homePage(root, ctx);
+    const sel = root.querySelector<HTMLSelectElement>("[data-naming]")!;
+    sel.value = "solfege";
+    sel.dispatchEvent(new Event("change"));
+    cleanup?.();
+    location.hash = "#/somewhere";
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    expect(location.hash).toBe("#/somewhere");
+  });
+
   it("switching the language stores it, saves and rebuilds", () => {
     // boot's onLocale applies the stored settings; do the same here
     const ctx = shellCtx(undefined, undefined, { onLocale: vi.fn(() => setLocale(ctx.whole.shared.settings.lang, "en")) });

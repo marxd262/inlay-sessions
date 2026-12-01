@@ -55,6 +55,8 @@ describe("whole state", () => {
   it("rejects input that is not this format", () => {
     expect(normalizeWhole({ version: 2 }, tools)).toEqual({ error: "badVersion" });
     expect(normalizeWhole(null, tools)).toEqual({ error: "badVersion" });
+    // a version number alone is no backup: importing it would replace everything with defaults
+    expect(parseImport(JSON.stringify({ version: 1 }), tools)).toHaveProperty("error");
     expect(parseImport("{", tools)).toEqual({ error: "badJson" });
   });
 

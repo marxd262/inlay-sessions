@@ -90,59 +90,70 @@ export class ShellDb {
 
   /** Write what changed since the last save in one transaction. Returns true if anything was written. */
   save(w: Whole): Promise<boolean> {
-    const run = this.queue.then(() => this.write(w));
+    const run = this.queue.then(() => this.write(w, false));
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async write(w: Whole): Promise<boolean> {
+  /** replace: empty every store first, in the same transaction, so a failure leaves the old data and two tabs never interleave. */
+  private async write(w: Whole, replace: boolean): Promise<boolean> {
     const tx = this.db.transaction(this.stores, "readwrite");
     const practice = tx.objectStore("practice");
     let wrote = false;
-
-    const phases = new Map(this.savedPhases);
-    const present = new Set(w.shared.practice.log.map((i) => i.id));
-    for (const id of this.savedPhases.keys())
-      if (!present.has(id)) {
-        practice.delete(id); // removed by the user
-        phases.delete(id);
-        wrote = true;
-      }
-    for (const iv of w.shared.practice.log) {
-      const sig = phaseSig(iv);
-      if (iv.id === undefined) {
-        const r = practice.add({ start: iv.start, end: iv.end, tool: iv.tool });
-        r.onsuccess = () => {
-          iv.id = r.result as number;
-          phases.set(iv.id, sig);
-        };
-        wrote = true;
-      } else if (phases.get(iv.id) !== sig) {
-        practice.put({ id: iv.id, start: iv.start, end: iv.end, tool: iv.tool });
-        phases.set(iv.id, sig);
-        wrote = true;
-      }
+    if (replace) {
+      for (const s of this.stores) tx.objectStore(s).clear();
+      for (const t of this.tools) t.data.idb.forget();
     }
-
-    for (const t of this.tools) {
-      if (!(t.id in w.tools)) continue;
-      const writer: RowWriter = {
-        add: (store, row, onKey) => {
-          const r = tx.objectStore(`${t.id}.${store}`).add(row);
-          if (onKey) r.onsuccess = () => onKey(r.result as number);
-        },
-        put: (store, row) => void tx.objectStore(`${t.id}.${store}`).put(row),
-        delete: (store, key) => void tx.objectStore(`${t.id}.${store}`).delete(key),
-      };
-      if (t.data.idb.write(w.tools[t.id], writer)) wrote = true;
-    }
-
+    // after a clear nothing counts as stored: phases keep their ids and are put back under them
+    const saved = replace ? new Map<number, string>() : this.savedPhases;
+    const phases = new Map(saved);
     const rows = this.kvRows(w);
     const rowsJson = JSON.stringify(rows);
-    if (rowsJson !== this.savedKv) {
-      const store = tx.objectStore("state");
-      for (const r of rows) store.put(r);
-      wrote = true;
+    try {
+      const present = new Set(w.shared.practice.log.map((i) => i.id));
+      for (const id of saved.keys())
+        if (!present.has(id)) {
+          practice.delete(id); // removed by the user
+          phases.delete(id);
+          wrote = true;
+        }
+      for (const iv of w.shared.practice.log) {
+        const sig = phaseSig(iv);
+        if (iv.id === undefined) {
+          const r = practice.add({ start: iv.start, end: iv.end, tool: iv.tool });
+          r.onsuccess = () => {
+            iv.id = r.result as number;
+            phases.set(iv.id, sig);
+          };
+          wrote = true;
+        } else if (phases.get(iv.id) !== sig) {
+          practice.put({ id: iv.id, start: iv.start, end: iv.end, tool: iv.tool });
+          phases.set(iv.id, sig);
+          wrote = true;
+        }
+      }
+
+      for (const t of this.tools) {
+        if (!(t.id in w.tools)) continue;
+        const writer: RowWriter = {
+          add: (store, row, onKey) => {
+            const r = tx.objectStore(`${t.id}.${store}`).add(row);
+            if (onKey) r.onsuccess = () => onKey(r.result as number);
+          },
+          put: (store, row) => void tx.objectStore(`${t.id}.${store}`).put(row),
+          delete: (store, key) => void tx.objectStore(`${t.id}.${store}`).delete(key),
+        };
+        if (t.data.idb.write(w.tools[t.id], writer)) wrote = true;
+      }
+
+      if (rowsJson !== (replace ? "" : this.savedKv)) {
+        const store = tx.objectStore("state");
+        for (const r of rows) store.put(r);
+        wrote = true;
+      }
+    } catch (e) {
+      tx.abort(); // nothing of a half-built write reaches the database
+      throw e;
     }
 
     await done(tx);
@@ -155,14 +166,12 @@ export class ShellDb {
   /** Replace everything, e.g. after an import. */
   replaceAll(w: Whole): Promise<void> {
     const run = this.queue.then(async () => {
-      const tx = this.db.transaction(this.stores, "readwrite");
-      for (const s of this.stores) tx.objectStore(s).clear();
-      await done(tx);
-      this.savedPhases.clear();
-      this.savedKv = "";
-      for (const t of this.tools) t.data.idb.forget();
-      for (const iv of w.shared.practice.log) delete iv.id;
-      await this.write(w);
+      try {
+        await this.write(w, true);
+      } catch (e) {
+        await this.load().catch(() => undefined); // the old data is still there: track it again
+        throw e;
+      }
     });
     this.queue = run.catch(() => undefined);
     return run;

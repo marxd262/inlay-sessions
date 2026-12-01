@@ -85,7 +85,8 @@ export function normalizeShared(raw: unknown): Shared {
 
 /** Validate untrusted JSON; a tool part its tool cannot read makes the whole input an error (the caller keeps a backup). */
 export function normalizeWhole(raw: unknown, tools: Tool[]): Whole | { error: string } {
-  if (!isObj(raw) || raw.version !== 1) return { error: "badVersion" };
+  // both parts are required: a bare {version: 1} (or an old NoteLearner v1 export) must never pass as an empty backup
+  if (!isObj(raw) || raw.version !== 1 || !isObj(raw.shared) || !isObj(raw.tools)) return { error: "badVersion" };
   const parts = isObj(raw.tools) ? { ...raw.tools } : {};
   for (const t of tools) {
     if (!(t.id in parts)) {

@@ -87,6 +87,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   };
 
   const replace = async (w: Whole): Promise<boolean> => {
+    const before = whole;
     whole = w;
     if (!db) return save();
     try {
@@ -95,6 +96,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
       channel?.postMessage("saved");
       return true;
     } catch {
+      whole = before; // the database kept the old data: keep working on it, not on what failed to save
       banner.hidden = false;
       return false;
     }
@@ -102,7 +104,10 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   // carry over what the apps the tools came from stored (once; their storage is only read)
   const legacy = await runLegacyImports({ idb: typeof indexedDB !== "undefined" ? indexedDB : undefined, ls, now: Date.now() }, tools, whole, replace);
-  if (legacy.imported.length) applyState();
+  if (legacy.imported.length) {
+    applyState();
+    restore(whole.shared.practice, Date.now()); // clocks carried over running: stop them at their last save
+  }
 
   let area = "shell";
   const trackerCtx = { get shared() { return whole.shared; }, save };

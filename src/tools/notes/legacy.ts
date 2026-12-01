@@ -32,8 +32,12 @@ export const notelearnerLegacy: Legacy<AppState> = {
   id: "notelearner",
   async read({ idb, ls }) {
     if (idb) {
-      const raw = await readNoteLearnerDb(idb);
-      if (raw) return splitAppState(raw);
+      try {
+        const raw = await readNoteLearnerDb(idb);
+        if (raw) return splitAppState(raw);
+      } catch {
+        // IndexedDB refused (private mode, file:// rules): NoteLearner then kept its data in localStorage
+      }
     }
     const text = ls.getItem(STORAGE_KEY);
     if (text === null) return null;

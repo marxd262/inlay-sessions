@@ -8,12 +8,13 @@ export type Resolved =
 
 const SHELL: Record<string, ShellRoute> = { "": "home", zeit: "zeit", daten: "daten" };
 
-/** "#/…" → what to render. standalone: one tool without the start page; its start replaces "#/". */
+/** "#/…" → what to render. standalone: one tool; opening without a route goes straight to it. */
 export function resolve(hash: string, tools: Tool[], standalone: boolean): Resolved {
   const home: Resolved = { kind: "redirect", to: "#/" };
+  // standalone: opening the file (no route yet) starts the one tool; "#/" stays the start page with the settings
+  if ((hash === "" || hash === "#") && standalone) return { kind: "redirect", to: `#/${tools[0].id}` };
   if (!hash.startsWith("#/")) return home;
   const path = hash.slice(2);
-  if (path === "" && standalone) return { kind: "redirect", to: `#/${tools[0].id}` };
   if (Object.hasOwn(SHELL, path)) return { kind: "shell", route: SHELL[path], area: "shell" };
 
   const slash = path.indexOf("/");

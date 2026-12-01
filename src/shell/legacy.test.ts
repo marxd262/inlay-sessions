@@ -2,6 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
 import { ShellDb } from "./db";
 import { runLegacyImports } from "./legacy";
+import { emptyPractice } from "./practice";
 import { mem } from "./testing/mem-storage";
 import { type TestState, testTool } from "./testing/test-tool";
 import type { Whole } from "./types";
@@ -76,7 +77,8 @@ describe("legacy imports", () => {
     };
     const a = await run();
     const b = await run(); // both loaded before either imported: neither sees a marker
-    for (const t of [a, b]) await runLegacyImports({ ls: oldLs(), now: NOW }, t.tools, t.w, async (w) => (await t.db.replaceAll(w), true));
+    // at the same time, as two restored tabs would
+    await Promise.all([a, b].map((t) => runLegacyImports({ ls: oldLs(), now: NOW }, t.tools, t.w, async (w) => (await t.db.replaceAll(w), true))));
     expect((await a.db.stats()).stores["test.rows"]).toBe(3);
     expect(((await a.db.load())!.tools.test as TestState).rows).toEqual([1, 2, 3]);
   });
@@ -89,5 +91,15 @@ describe("legacy imports", () => {
     const back = loadWhole(ls, tools, NOW);
     expect(back.tools.test).toEqual({ n: 7, rows: [1, 2, 3] });
     expect(back.shared.migrated["old-test"]).toBe(NOW);
+  });
+
+  it("a clock left running in the old app comes over with its lastSeen", async () => {
+    const tool = testTool();
+    const since = NOW - 3 * 3_600_000;
+    tool.legacy![0].read = async () => ({ state: { n: 1, rows: [] }, shared: { practice: { ...emptyPractice(), stopwatch: { acc: 0, since }, lastSeen: since + 60_000 } } });
+    const w = defaultWhole([tool]);
+    await runLegacyImports({ ls: mem(), now: NOW }, [tool], w, ok);
+    expect(w.shared.practice.stopwatch.since).toBe(since);
+    expect(w.shared.practice.lastSeen).toBe(since + 60_000);
   });
 });

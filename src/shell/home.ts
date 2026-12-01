@@ -11,6 +11,7 @@ import type { Lang, Naming, ShellPage, Theme } from "./types";
 
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
+let removeKeys: (() => void) | undefined; // the current render's key listener
 const options = (names: Record<string, string>, cur: string) =>
   Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");
 
@@ -69,6 +70,12 @@ export const homePage: ShellPage = (root, ctx) => {
     const tool = ctx.tools[Number(e.key) - 1];
     if (tool) location.hash = `#/${tool.id}`;
   };
+  // one listener only, even when the page re-renders itself after a change (boot's cleanup knows the first render)
+  removeKeys?.();
   window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
+  removeKeys = () => window.removeEventListener("keydown", onKey);
+  return () => {
+    removeKeys?.();
+    removeKeys = undefined;
+  };
 };

@@ -33,8 +33,10 @@ describe("router", () => {
     for (const h of ["", "#", "#/nope", "#/constructor", "#/test/x", "#/test/", "#/test/constructor"]) expect(resolve(h, tools, false)).toEqual({ kind: "redirect", to: "#/" });
   });
 
-  it("standalone: the start page is the only tool's start, practice time and data stay reachable", () => {
-    expect(resolve("#/", tools, true)).toEqual({ kind: "redirect", to: "#/test" });
+  it("standalone: opening without a route starts the tool; the start page (settings) and the rest stay reachable", () => {
+    expect(resolve("", tools, true)).toEqual({ kind: "redirect", to: "#/test" });
+    expect(resolve("#/", tools, true)).toEqual({ kind: "shell", route: "home", area: "shell" });
+    expect(resolve("#/nope", tools, true)).toEqual({ kind: "redirect", to: "#/" });
     expect(resolve("#/zeit", tools, true)).toMatchObject({ kind: "shell", route: "zeit" });
     expect(resolve("#/daten", tools, true)).toMatchObject({ kind: "shell", route: "daten" });
   });

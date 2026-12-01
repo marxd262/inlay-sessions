@@ -82,6 +82,20 @@ describe("ShellDb", () => {
     expect((await db.load())!.tools.test).toEqual({ n: 5, rows: [7] });
   });
 
+  it("a replaceAll that fails while writing keeps the data that was there (import on the data page)", async () => {
+    const { tools, db } = await setup();
+    const w = defaultWhole(tools);
+    w.tools.test = { n: 2, rows: [1, 2] };
+    await db.save(w);
+    const next = defaultWhole(tools);
+    next.tools.test = { n: 9, rows: [5] };
+    const write = tools[0].data.idb.write;
+    tools[0].data.idb.write = () => { throw new Error("DataCloneError"); };
+    await expect(db.replaceAll(next)).rejects.toThrow();
+    tools[0].data.idb.write = write;
+    expect((await db.load())!.tools.test).toEqual({ n: 2, rows: [1, 2] });
+  });
+
   it("a tool store missing from the database asks to bump DB_VERSION", async () => {
     const f = new IDBFactory();
     (await ShellDb.open(f, [])).close();

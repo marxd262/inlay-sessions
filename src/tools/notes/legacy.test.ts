@@ -2,7 +2,11 @@ import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { unionMs } from "../../shell/practice";
 import { mem } from "../../shell/testing/mem-storage";
+import { parseImport } from "../../shell/whole";
+import type { Whole } from "../../shell/types";
+import type { AppState } from "./core/store";
 import { notelearnerLegacy } from "./legacy";
+import { notesTool } from "./tool";
 
 const NOW = 1_764_600_000_000;
 const OLD_SETTINGS = {
@@ -125,5 +129,32 @@ describe("taking over NoteLearner's data", () => {
     expect(r!.state.cards["gtr6-std:pos2name:0:0"].attempts).toHaveLength(2);
     expect(r!.shared.lastExport).toBe(77);
     expect(notelearnerLegacy.fromExport({ version: 1, shared: {}, tools: {} })).toBeNull(); // an Inlay Sessions backup
+  });
+});
+
+describe("importing an old NoteLearner export on the data page", () => {
+  it("a version 1 export becomes Inlay Notes data, never an empty backup", () => {
+    const v1 = { version: 1, settings: { weakN: 12 }, unlocked: {}, cards: { x: { attempts: [{ ts: 5000, ms: 900, correct: false }], total: 1, wrong: 1, firstSeen: 5000 } } };
+    const w = parseImport(JSON.stringify(v1), [notesTool]) as Whole;
+    const notes = w.tools.notes as AppState;
+    expect(notes.cards.x.attempts).toEqual([{ ts: 5000, ms: 900, correct: false }]);
+    expect(notes.settings.weakN).toBe(12);
+  });
+});
+
+describe("a browser that refuses IndexedDB", () => {
+  const throwing = { open: () => { throw new DOMException("denied", "SecurityError"); } } as unknown as IDBFactory;
+  const erroring = {
+    open: () => {
+      const r = {} as IDBOpenDBRequest & { error: DOMException };
+      queueMicrotask(() => { Object.assign(r, { error: new DOMException("blocked", "InvalidStateError") }); r.onerror?.({ preventDefault() {} } as unknown as Event); });
+      return r;
+    },
+  } as unknown as IDBFactory;
+  it("still reads NoteLearner's localStorage save", async () => {
+    for (const idb of [throwing, erroring]) {
+      const r = await notelearnerLegacy.read({ idb, ls: mem({ "notelearner.v1": OLD_EXPORT }), now: NOW });
+      expect(r && !("error" in r) && r.shared.lastExport).toBe(77);
+    }
   });
 });

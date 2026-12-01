@@ -12,6 +12,7 @@ function mergeShared(into: Shared, from: LegacyResult<unknown>["shared"], fresh:
     if (fresh) {
       into.practice.stopwatch = from.practice.stopwatch;
       into.practice.timer = from.practice.timer;
+      into.practice.lastSeen = from.practice.lastSeen; // boot's restore() stops clocks that ran past it
     }
   }
   if (into.lastExport === null && from.lastExport != null) into.lastExport = from.lastExport;

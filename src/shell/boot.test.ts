@@ -3,6 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { boot } from "./boot";
 import { ShellDb } from "./db";
+import { emptyPractice } from "./practice";
 import { testTool } from "./testing/test-tool";
 import { STORAGE_KEY } from "./whole";
 
@@ -51,8 +52,8 @@ describe("boot", () => {
     await until(() => location.hash === "#/");
   });
 
-  it("standalone: the start page is the tool's start", async () => {
-    location.hash = "#/";
+  it("standalone: opening the file starts the tool", async () => {
+    history.replaceState(null, "", location.pathname); // no hash, as when the file is opened
     handle = await boot([testTool()], { standalone: true, pwa: false });
     await until(() => app().querySelector("[data-page]")?.textContent === "start");
     expect(location.hash).toBe("#/test");
@@ -96,6 +97,17 @@ describe("boot", () => {
     expect(localStorage.getItem("old-test")).toBe(JSON.stringify({ n: 7, rows: [1] })); // the old data stays
   });
 
+  it("a clock left running in the old app is stopped at its last save, not counted until now", async () => {
+    const tool = testTool();
+    const since = Date.now() - 3 * 3_600_000;
+    tool.legacy![0].read = async () => ({ state: { n: 1, rows: [] }, shared: { practice: { ...emptyPractice(), stopwatch: { acc: 0, since }, lastSeen: since + 60_000 } } });
+    location.hash = "#/test";
+    handle = await boot([tool], { standalone: false, pwa: false });
+    const p = handle.whole().shared.practice;
+    expect(p.stopwatch.since).toBeNull();
+    expect(p.stopwatch.acc).toBe(60_000);
+  });
+
   it("talks only on its own channel, never on NoteLearner's", async () => {
     handle = await boot([testTool()], { standalone: false, pwa: false });
     expect(channels).toEqual(["inlay-sessions"]);
@@ -112,6 +124,23 @@ describe("boot", () => {
     await until(() => !banner().hidden);
     expect(banner().textContent).toMatch(/Speichern fehlgeschlagen|Saving failed/);
     save.mockRestore();
+  });
+
+  it("an import that cannot be saved leaves the app on the data it had", async () => {
+    location.hash = "#/daten";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    handle.ctx("test").state.n = 3;
+    const next = structuredClone(handle.whole());
+    next.tools.test = { n: 99, rows: [] };
+    const fail = vi.spyOn(ShellDb.prototype, "replaceAll").mockRejectedValue(new Error("QuotaExceededError"));
+    vi.stubGlobal("confirm", () => true);
+    const input = document.querySelector<HTMLInputElement>("[data-import]")!;
+    Object.defineProperty(input, "files", { value: [new File([JSON.stringify({ ...next, shared: { ...next.shared, practice: { log: [] } } })], "b.json")] });
+    input.dispatchEvent(new Event("change"));
+    await until(() => !!document.querySelector(".msg")?.textContent, 5000); // a database write under a loaded test run
+    expect(handle.ctx("test").state.n).toBe(3);
+    fail.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it("without IndexedDB everything is saved under inlay-sessions.v1", async () => {
