@@ -7,6 +7,7 @@ import { testTool } from "./testing/test-tool";
 const MIN = 60_000;
 const at = (d: string) => new Date(d).getTime();
 const NOW = at("2026-12-03T12:00:00"); // a Thursday
+const prevDayOf = (day: number) => dayStart(day - 12 * 3_600_000);
 const entry = (start: string, minutes: number, tool = "test.b"): Interval => ({ start: at(start), end: at(start) + minutes * MIN, tool });
 
 describe("period totals", () => {
@@ -118,5 +119,15 @@ describe("week and colours", () => {
     expect(performance.now() - t0).toBeLessThan(200);
     expect(y.weeks[52][3].level).toBe(4);
     expect(n).toBeGreaterThan(365);
+  });
+
+  it("13 weeks, paged back by whole windows", () => {
+    const now = yearCells([], NOW, { weeks: 13 });
+    expect(now.weeks).toHaveLength(13);
+    expect(now.weeks[12][3].day).toBe(dayStart(NOW));
+    const back = yearCells([entry("2026-08-20T09:00:00", 20)], NOW, { weeks: 13, back: 1 });
+    expect(back.weeks[12][6].day).toBe(prevDayOf(now.weeks[0][0].day)); // ends the Sunday before the newer window
+    expect(back.weeks.flat().every((c) => !c.future)).toBe(true);
+    expect(back.days).toBe(1);
   });
 });

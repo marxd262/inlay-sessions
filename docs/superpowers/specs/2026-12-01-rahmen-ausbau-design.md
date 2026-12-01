@@ -2,6 +2,8 @@
 
 Stand: 2026-12-01. Vor Phase 3. Grundlage: [Phase-1-Design](2026-12-01-phase-1-shell-design.md), [Entscheidungen](../../design/2026-12-01-inlay-sessions-entscheidungen.md). Entwürfe (nicht in Git): `.superpowers/brainstorm/mockups/startseite-v2.html`.
 
+> **Änderung 2026-12-01 (Nutzerwunsch während der Umsetzung):** „Dein Jahr“ wird eine **3-Monats-Ansicht** (13 Wochen, Mo–So) mit Blättern ‹ ›: zurück bis zum ältesten Eintrag, vor bis heute. Titel „Letzte 3 Monate“, beim Blättern der Zeitraum. Die Abschnitte zum Jahr unten gelten sonst unverändert (Stufen, Tooltips, Monatsnamen, Zusammenfassung pro angezeigtem Zeitraum).
+
 ## Absicht
 
 Inlay Notes soll nur noch zeigen, was Noten betrifft. Alles, was alle Werkzeuge angeht, gehört in den Rahmen (die Shell):

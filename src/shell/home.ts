@@ -12,13 +12,20 @@ import type { Lang, Naming, ShellCtx, ShellPage, Theme } from "./types";
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
 let removeKeys: (() => void) | undefined; // the current render's key listener
+const CALENDAR_WEEKS = 13; // about three months; older ones are paged
+let calendarBack = 0; // windows back from the newest; a new render starts at the newest
 const options = (names: Record<string, string>, cur: string) =>
   Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");
 
-/** The year as weeks (columns) of Monday…Sunday, with month names over the weeks a month starts in. */
+/** Three months as weeks (columns) of Monday…Sunday, month names over the weeks a month starts in, paged with ‹ ›. */
 function yearHtml(ctx: ShellCtx, now: number): string {
   const th = t().home;
-  const y = yearCells(ctx.whole.shared.practice.log, now);
+  const log = ctx.whole.shared.practice.log;
+  const y = yearCells(log, now, { weeks: CALENDAR_WEEKS, back: calendarBack });
+  const from = y.weeks[0][0].day;
+  const to = y.weeks[y.weeks.length - 1][6].day;
+  const older = log.some((i) => i.start < from);
+  const span = (d: number, year: boolean) => new Date(d).toLocaleDateString(t().locale, { day: "numeric", month: "short", ...(year && { year: "numeric" }) });
   const date = (d: number) => new Date(d).toLocaleDateString(t().locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   const months = y.weeks.map((w, i) => {
     const first = w.find((c) => new Date(c.day).getDate() === 1);
@@ -28,7 +35,8 @@ function yearHtml(ctx: ShellCtx, now: number): string {
     `<span data-cell data-level="${c.level}"${c.future ? " data-future" : ""}${c.future ? "" : ` title="${date(c.day)} · ${c.ms ? durationText(c.ms) : th.notPractised}"`}></span>`,
   ).join("");
   const summary = th.yearHead(y.days, y.longest);
-  return `<section class="practice year-panel"><div class="panel-head"><h2>${th.yearTitle}</h2><span data-year-head>${summary}</span></div>
+  return `<section class="practice year-panel" data-calendar><div class="panel-head"><h2>${calendarBack ? `${span(from, false)} – ${span(to, true)}` : th.yearTitle}</h2><span data-year-head>${summary}</span>
+      <span class="year-nav"><button type="button" class="icon-btn" data-year-prev aria-label="${th.olderMonths}"${older ? "" : " disabled"}>‹</button><button type="button" class="icon-btn" data-year-next aria-label="${th.newerMonths}"${calendarBack ? "" : " disabled"}>›</button></span></div>
     <div class="year-scroll"><div class="year-months">${months}</div><div class="year" data-year role="img" aria-label="${summary}">${cells}</div></div>
     <div class="year-scale">${th.less} ${[0, 1, 2, 3, 4].map((l) => `<span data-level="${l}"></span>`).join("")} ${th.more}</div></section>`;
 }
@@ -40,6 +48,7 @@ export const homePage: ShellPage = (root, ctx) => {
   const s = shared.settings;
   const log = shared.practice.log;
   const now = Date.now();
+  calendarBack = 0;
   // nothing to back up until a tool has data or practice time was logged
   const hasData = log.length > 0 || ctx.tools.some((tool) => JSON.stringify(ctx.whole.tools[tool.id]) !== JSON.stringify(tool.data.defaults()));
   const backupAge = shared.lastExport === null ? null : Math.floor((now - shared.lastExport) / DAY_MS);
@@ -93,9 +102,18 @@ export const homePage: ShellPage = (root, ctx) => {
       <section class="practice" data-week><div class="panel-head"><h2>${th.week}</h2><span>${durationText(p.d7)}</span></div>${dayBars(week, k)}<div class="split" data-week-legend>${toolSplit(weekTotals, k)}</div></section>
       ${yearHtml(ctx, now)}
     </div>`;
-  // the newest week first in sight when the year scrolls sideways on narrow screens
-  const scroller = root.querySelector<HTMLElement>(".year-scroll");
-  if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+  // ‹ › page the calendar; only its card is drawn again
+  const bindCalendar = () => {
+    const card = root.querySelector<HTMLElement>("[data-calendar]")!;
+    const page = (d: number) => () => {
+      calendarBack = Math.max(0, calendarBack + d);
+      card.outerHTML = yearHtml(ctx, Date.now());
+      bindCalendar();
+    };
+    card.querySelector("[data-year-prev]")!.addEventListener("click", page(1));
+    card.querySelector("[data-year-next]")!.addEventListener("click", page(-1));
+  };
+  bindCalendar();
 
   const pick = <T extends string>(sel: string, set: (v: T) => void) =>
     root.querySelector<HTMLSelectElement>(sel)!.addEventListener("change", (e) => {

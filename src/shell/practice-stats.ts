@@ -67,18 +67,22 @@ export function streak(log: Interval[], now: number): number {
 export type YearCell = { day: number; ms: number; level: 0 | 1 | 2 | 3 | 4; future: boolean };
 const levelOf = (ms: number): YearCell["level"] => (ms <= 0 ? 0 : ms < 15 * MIN ? 1 : ms < 30 * MIN ? 2 : ms < 60 * MIN ? 3 : 4);
 
-/** The last 53 weeks up to the current one, Monday to Sunday, with practised days and the longest run among them. */
-export function yearCells(log: Interval[], now: number): { weeks: YearCell[][]; days: number; longest: number } {
+/**
+ * `weeks` weeks (Monday to Sunday) ending with the current one, or `back` whole windows earlier, with the practised
+ * days and the longest run among them.
+ */
+export function yearCells(log: Interval[], now: number, opts: { weeks?: number; back?: number } = {}): { weeks: YearCell[][]; days: number; longest: number } {
+  const count = opts.weeks ?? 53;
   const ms = perDay(log);
   const today = dayStart(now);
   let day = today;
   while (new Date(day).getDay() !== 1) day = prevDay(day); // Monday of this week
-  for (let i = 0; i < 52 * 7; i++) day = prevDay(day);
+  for (let i = 0; i < ((opts.back ?? 0) + 1) * count * 7 - 7; i++) day = prevDay(day);
   const weeks: YearCell[][] = [];
   let days = 0;
   let run = 0;
   let longest = 0;
-  for (let w = 0; w < 53; w++) {
+  for (let w = 0; w < count; w++) {
     const week: YearCell[] = [];
     for (let d = 0; d < 7; d++, day = nextDay(day)) {
       const v = day > today ? 0 : (ms.get(day) ?? 0);

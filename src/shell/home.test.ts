@@ -92,7 +92,7 @@ describe("shell start page", () => {
     homePage(root, shellCtx());
     for (const k of ["today", "d7", "d30"]) expect(root.querySelector(`[data-stat='${k}']`)!.textContent).toBe("0 min");
     expect(root.querySelector("[data-stat='streak']")!.textContent).toBe("0 Tage");
-    expect(root.querySelectorAll("[data-year] [data-level='0']:not([data-future])")).toHaveLength(371 - root.querySelectorAll("[data-year] [data-future]").length);
+    expect(root.querySelectorAll("[data-year] [data-level='0']:not([data-future])")).toHaveLength(91 - root.querySelectorAll("[data-year] [data-future]").length);
     expect(root.querySelectorAll("[data-year] [data-cell]:not([data-level='0'])")).toHaveLength(0);
     expect(root.querySelectorAll("[data-week-legend] .split-item")).toHaveLength(0);
   });
@@ -135,7 +135,7 @@ describe("shell start page", () => {
     expect(legend).toContain("Test Tool 30 min");
     expect(legend).toContain("Inlay Sessions 10 min");
     const year = root.querySelector<HTMLElement>("[data-year]")!;
-    expect(year.querySelectorAll("[data-cell]")).toHaveLength(371);
+    expect(year.querySelectorAll("[data-cell]")).toHaveLength(91);
     expect(year.getAttribute("aria-label")).toContain("2");
     expect(root.querySelector("[data-year-head]")!.textContent).toContain("2 Tage geübt");
   });
@@ -175,10 +175,35 @@ describe("shell start page", () => {
     vi.setSystemTime(new Date("2026-12-03T12:00:00"));
     const root = document.createElement("div");
     homePage(root, shellCtx());
-    const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent, s.style.gridColumn]);
-    expect([labels[0][0]!.slice(0, 3), labels[0][1]]).toEqual(["Dez", "1"]); // the first week starts on Monday, 1 December 2025
-    expect([labels[1][0]!.slice(0, 3), labels[1][1]]).toEqual(["Jan", "5"]); // 1 January 2026 is in the fifth week
-    expect(labels).toHaveLength(13);
+    const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent!.slice(0, 3), s.style.gridColumn]);
+    // 13 weeks from Monday, 7 September 2026: October starts in week 4, November in week 8, December in week 13
+    expect(labels).toEqual([["Sep", "1"], ["Okt", "4"], ["Nov", "8"], ["Dez", "13"]]);
+  });
+
+  it("pages through the practice calendar three months at a time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00"));
+    const ctx = shellCtx();
+    ctx.whole.shared.practice.log.push({ start: new Date("2026-04-02T09:00:00").getTime(), end: new Date("2026-04-02T09:20:00").getTime(), tool: "test.b" });
+    const root = document.createElement("div");
+    homePage(root, ctx);
+    const first = () => root.querySelector<HTMLElement>("[data-year] [data-cell]")!.title;
+    const prev = () => root.querySelector<HTMLButtonElement>("[data-year-prev]")!;
+    const next = () => root.querySelector<HTMLButtonElement>("[data-year-next]")!;
+    expect(next().disabled).toBe(true); // nothing newer than now
+    expect(first()).toContain("7.9.2026".replace(/\./g, ".").split(".")[0]);
+    const latest = first();
+    prev().click();
+    expect(first()).not.toBe(latest);
+    expect(next().disabled).toBe(false);
+    prev().click(); // the window with 2 April
+    expect(root.querySelector("[data-year-head]")!.textContent).toContain("1 Tag geübt");
+    expect(prev().disabled).toBe(true); // no older practice
+    next().click();
+    next().click();
+    expect(first()).toBe(latest);
+    homePage(root, ctx); // a new render starts at the newest window again
+    expect(first()).toBe(latest);
   });
 
   it("the year's level colours apply to the year only, not to the guitar page's level rows", () => {
