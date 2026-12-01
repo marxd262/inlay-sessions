@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clockMs, emptyPractice, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, restore, setTimer, splitClocks,
+  byTool, clockMs, emptyPractice, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, restore, setTimer, splitClocks,
   startClock, tickTimer, totalsByTool, unionMs,
 } from "./practice";
 
@@ -117,6 +117,9 @@ describe("totals", () => {
       { start: 30 * M, end: 31 * M, tool: "shell" },
     ];
     expect(totalsByTool(log, 0, 60 * M)).toEqual({ "notes.drill": 10 * M, "vibrato.free": 5 * M, shell: 1 * M });
+  });
+  it("byTool sums the areas of each tool", () => {
+    expect(byTool({ "notes.drill": 2, "notes.karten": 3, "vibrato.free": 4, shell: 1 })).toEqual({ notes: 5, vibrato: 4, shell: 1 });
   });
   it("clips to the requested range", () => {
     const log = [{ start: 0, end: 10 * M, tool: "weak" as const }];

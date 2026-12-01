@@ -143,3 +143,13 @@ export function dayStart(ts: number): number {
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }
+
+/** Totals per tool key → per tool ("notes.drill" counts for "notes"; "shell" stays "shell"). */
+export function byTool(totals: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(totals)) {
+    const tool = key.split(".")[0];
+    out[tool] = (out[tool] ?? 0) + ms;
+  }
+  return out;
+}

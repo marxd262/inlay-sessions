@@ -1,0 +1,76 @@
+import { IDBFactory } from "fake-indexeddb";
+import { describe, expect, it } from "vitest";
+import { DB_NAME, ShellDb } from "./db";
+import { ping } from "./practice";
+import { testTool } from "./testing/test-tool";
+import { defaultWhole } from "./whole";
+import type { Tool } from "./types";
+
+const setup = async (f = new IDBFactory(), tools: Tool[] = [testTool()]) => ({ f, tools, db: await ShellDb.open(f, tools) });
+
+describe("ShellDb", () => {
+  it("is called inlay-sessions", () => expect(DB_NAME).toBe("inlay-sessions"));
+
+  it("an empty database loads as null", async () => {
+    const { db } = await setup();
+    expect(await db.load()).toBeNull();
+  });
+
+  it("round-trips shared settings, practice, markers and the tool's state with its rows", async () => {
+    const { f, tools, db } = await setup();
+    const w = defaultWhole(tools);
+    w.shared.settings.lang = "en";
+    w.shared.lastExport = 5;
+    w.shared.migrated.x = 9;
+    ping(w.shared.practice, 1000, "test.b");
+    w.shared.practice.stopwatch = { acc: 7000, since: null };
+    w.tools.test = { n: 2, rows: [10, 20] };
+    expect(await db.save(w)).toBe(true);
+    db.close();
+    const again = await ShellDb.open(f, [testTool()]);
+    const back = (await again.load())!;
+    expect(back.shared.settings.lang).toBe("en");
+    expect(back.shared.lastExport).toBe(5);
+    expect(back.shared.migrated).toEqual({ x: 9 });
+    expect(back.shared.practice.log).toMatchObject([{ start: 1000, end: 1000, tool: "test.b" }]);
+    expect(back.shared.practice.stopwatch).toEqual({ acc: 7000, since: null });
+    expect(back.tools.test).toEqual({ n: 2, rows: [10, 20] });
+    expect((await again.stats()).stores["test.rows"]).toBe(2);
+  });
+
+  it("a second save without changes writes nothing", async () => {
+    const { tools, db } = await setup();
+    const w = defaultWhole(tools);
+    ping(w.shared.practice, 1000, "test.b");
+    await db.save(w);
+    expect(await db.save(w)).toBe(false);
+  });
+
+  it("a deleted practice entry leaves the store", async () => {
+    const { tools, db } = await setup();
+    const w = defaultWhole(tools);
+    ping(w.shared.practice, 1000, "test.b");
+    await db.save(w);
+    w.shared.practice.log = [];
+    await db.save(w);
+    expect((await db.stats()).stores.practice).toBe(0);
+  });
+
+  it("replaceAll empties every store and writes the new state", async () => {
+    const { tools, db } = await setup();
+    const w = defaultWhole(tools);
+    w.tools.test = { n: 1, rows: [1, 2, 3] };
+    await db.save(w);
+    const next = defaultWhole(tools);
+    next.tools.test = { n: 5, rows: [7] };
+    await db.replaceAll(next);
+    expect((await db.stats()).stores["test.rows"]).toBe(1);
+    expect((await db.load())!.tools.test).toEqual({ n: 5, rows: [7] });
+  });
+
+  it("a tool store missing from the database asks to bump DB_VERSION", async () => {
+    const f = new IDBFactory();
+    (await ShellDb.open(f, [])).close();
+    await expect(ShellDb.open(f, [testTool()])).rejects.toThrow(/bump DB_VERSION/);
+  });
+});

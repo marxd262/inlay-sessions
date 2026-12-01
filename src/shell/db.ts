@@ -1,0 +1,187 @@
+// IndexedDB persistence of the whole state: shared values and practice phases here, each tool's part through its
+// IdbAdapter. Everything is written in one transaction; save() writes only what changed since the last save.
+import { normalizeShared } from "./whole";
+import type { Interval, RowWriter, Tool, Whole } from "./types";
+
+export const DB_NAME = "inlay-sessions";
+/** Bump when a tool adds a row store: the upgrade creates the stores that are missing. */
+export const DB_VERSION = 1;
+
+type StateRow = { key: string; value: unknown };
+
+const req = <T>(r: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+const done = (tx: IDBTransaction) =>
+  new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("transaction aborted"));
+  });
+const phaseSig = (iv: Interval) => `${iv.start}|${iv.end}|${iv.tool}`;
+
+export class ShellDb {
+  private savedPhases = new Map<number, string>(); // row id → signature as last written
+  private savedKv = ""; // JSON of the key/value rows as last written
+  private queue: Promise<unknown> = Promise.resolve(); // writes run one after another, never interleaved
+
+  private constructor(private db: IDBDatabase, private tools: Tool[], private stores: string[]) {}
+
+  static async open(factory: IDBFactory, tools: Tool[], name = DB_NAME): Promise<ShellDb> {
+    const toolStores = tools.flatMap((t) => t.data.idb.stores.map((s) => ({ ...s, name: `${t.id}.${s.name}` })));
+    const open = factory.open(name, DB_VERSION);
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains("state")) db.createObjectStore("state", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("practice")) {
+        const practice = db.createObjectStore("practice", { keyPath: "id", autoIncrement: true });
+        practice.createIndex("start", "start");
+        practice.createIndex("tool", "tool");
+      }
+      for (const s of toolStores) {
+        if (db.objectStoreNames.contains(s.name)) continue;
+        const store = db.createObjectStore(s.name, { keyPath: "id", autoIncrement: true });
+        for (const i of s.indexes) store.createIndex(i, i);
+      }
+    };
+    const db = await req(open);
+    const stores = ["state", "practice", ...toolStores.map((s) => s.name)];
+    const missing = stores.find((s) => !db.objectStoreNames.contains(s));
+    if (missing) {
+      db.close();
+      throw new Error(`ShellDb: store ${missing} missing – bump DB_VERSION`);
+    }
+    return new ShellDb(db, tools, stores);
+  }
+
+  close() {
+    this.db.close();
+  }
+
+  /** The stored state, or null when the database is still empty. */
+  async load(): Promise<Whole | null> {
+    const tx = this.db.transaction(this.stores, "readonly");
+    const all = await Promise.all(this.stores.map((s) => req(tx.objectStore(s).getAll())));
+    const byStore = Object.fromEntries(this.stores.map((s, i) => [s, all[i]]));
+    const kv = Object.fromEntries((byStore.state as StateRow[]).map((r) => [r.key, r.value])) as Record<string, any>;
+    if (!kv["shell.settings"]) return null;
+
+    const clocks = kv["shell.clocks"] ?? {};
+    const shared = normalizeShared({
+      settings: kv["shell.settings"],
+      practice: { log: byStore.practice, ...clocks },
+      lastExport: kv["shell.lastExport"],
+      migrated: kv["shell.migrated"],
+    });
+    const tools: Record<string, unknown> = {};
+    for (const t of this.tools) {
+      const prefix = `${t.id}.`;
+      const own = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));
+      const rows = Object.fromEntries(t.data.idb.stores.map((s) => [s.name, byStore[prefix + s.name]]));
+      tools[t.id] = t.data.idb.load(own, rows) ?? t.data.defaults();
+    }
+    this.savedPhases = new Map(shared.practice.log.filter((i) => i.id !== undefined).map((i) => [i.id!, phaseSig(i)]));
+    this.savedKv = JSON.stringify(this.kvRows({ version: 1, shared, tools }));
+    return { version: 1, shared, tools };
+  }
+
+  /** Write what changed since the last save in one transaction. Returns true if anything was written. */
+  save(w: Whole): Promise<boolean> {
+    const run = this.queue.then(() => this.write(w));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async write(w: Whole): Promise<boolean> {
+    const tx = this.db.transaction(this.stores, "readwrite");
+    const practice = tx.objectStore("practice");
+    let wrote = false;
+
+    const phases = new Map(this.savedPhases);
+    const present = new Set(w.shared.practice.log.map((i) => i.id));
+    for (const id of this.savedPhases.keys())
+      if (!present.has(id)) {
+        practice.delete(id); // removed by the user
+        phases.delete(id);
+        wrote = true;
+      }
+    for (const iv of w.shared.practice.log) {
+      const sig = phaseSig(iv);
+      if (iv.id === undefined) {
+        const r = practice.add({ start: iv.start, end: iv.end, tool: iv.tool });
+        r.onsuccess = () => {
+          iv.id = r.result as number;
+          phases.set(iv.id, sig);
+        };
+        wrote = true;
+      } else if (phases.get(iv.id) !== sig) {
+        practice.put({ id: iv.id, start: iv.start, end: iv.end, tool: iv.tool });
+        phases.set(iv.id, sig);
+        wrote = true;
+      }
+    }
+
+    for (const t of this.tools) {
+      if (!(t.id in w.tools)) continue;
+      const writer: RowWriter = {
+        add: (store, row, onKey) => {
+          const r = tx.objectStore(`${t.id}.${store}`).add(row);
+          if (onKey) r.onsuccess = () => onKey(r.result as number);
+        },
+        put: (store, row) => void tx.objectStore(`${t.id}.${store}`).put(row),
+        delete: (store, key) => void tx.objectStore(`${t.id}.${store}`).delete(key),
+      };
+      if (t.data.idb.write(w.tools[t.id], writer)) wrote = true;
+    }
+
+    const rows = this.kvRows(w);
+    const rowsJson = JSON.stringify(rows);
+    if (rowsJson !== this.savedKv) {
+      const store = tx.objectStore("state");
+      for (const r of rows) store.put(r);
+      wrote = true;
+    }
+
+    await done(tx);
+    this.savedPhases = phases;
+    this.savedKv = rowsJson;
+    return wrote;
+  }
+
+  /** Replace everything, e.g. after an import. */
+  replaceAll(w: Whole): Promise<void> {
+    const run = this.queue.then(async () => {
+      const tx = this.db.transaction(this.stores, "readwrite");
+      for (const s of this.stores) tx.objectStore(s).clear();
+      await done(tx);
+      this.savedPhases.clear();
+      this.savedKv = "";
+      for (const t of this.tools) t.data.idb.forget();
+      for (const iv of w.shared.practice.log) delete iv.id;
+      await this.write(w);
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async stats(): Promise<{ stores: Record<string, number>; version: number }> {
+    const tx = this.db.transaction(this.stores, "readonly");
+    const counts = await Promise.all(this.stores.map((s) => req(tx.objectStore(s).count())));
+    return { stores: Object.fromEntries(this.stores.map((s, i) => [s, counts[i]])), version: this.db.version };
+  }
+
+  private kvRows(w: Whole): StateRow[] {
+    const p = w.shared.practice;
+    const rows: StateRow[] = [
+      { key: "shell.settings", value: w.shared.settings },
+      { key: "shell.clocks", value: { stopwatch: p.stopwatch, timer: p.timer, lastSeen: p.lastSeen } },
+      { key: "shell.lastExport", value: w.shared.lastExport },
+      { key: "shell.migrated", value: w.shared.migrated },
+    ];
+    for (const t of this.tools)
+      if (t.id in w.tools) for (const [k, v] of Object.entries(t.data.idb.kv(w.tools[t.id]))) rows.push({ key: `${t.id}.${k}`, value: v });
+    return rows;
+  }
+}
