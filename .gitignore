@@ -18,7 +18,9 @@ desktop.ini
 .env.*
 
 # Local work notes and tool state: implementation plans, design-tool brief, agent workspaces
-docs/superpowers/
+docs/superpowers/*
+!docs/superpowers/specs/
+!docs/superpowers/plans/
 .ui-craft/
 .superpowers/
 .claude/
