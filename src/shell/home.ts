@@ -1,13 +1,13 @@
-// The start page: name and claim, the shared settings, one tile per tool, this week's practice time and the
-// backup reminder for everything.
+// The start page: name and claim, the shared settings, one tile per tool and the Allgemein tile, then how much and
+// on which days you practised (figures, the week per tool, the year as a calendar), and the backup reminder.
 import { durationText, kbd } from "../shared/fmt";
 import { ICON } from "../shared/icons";
 import { LANG_NAMES, NAMING_NAMES, t } from "./i18n";
 import { logoMark } from "./logo";
-import { dayStart, totalsByTool } from "./practice";
-import { sumMs } from "./practice-view";
+import { periodTotals, streak, weekByTool, yearCells } from "./practice-stats";
+import { dayBars, toolKeys, toolSplit } from "./practice-view";
 import { storageUsage } from "./storage-stats";
-import type { Lang, Naming, ShellPage, Theme } from "./types";
+import type { Lang, Naming, ShellCtx, ShellPage, Theme } from "./types";
 
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
@@ -15,20 +15,46 @@ let removeKeys: (() => void) | undefined; // the current render's key listener
 const options = (names: Record<string, string>, cur: string) =>
   Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");
 
+/** The year as weeks (columns) of Monday…Sunday, with month names over the weeks a month starts in. */
+function yearHtml(ctx: ShellCtx, now: number): string {
+  const th = t().home;
+  const y = yearCells(ctx.whole.shared.practice.log, now);
+  const date = (d: number) => new Date(d).toLocaleDateString(t().locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const months = y.weeks.map((w, i) => {
+    const first = w.find((c) => new Date(c.day).getDate() === 1);
+    return first || i === 0 ? `<span style="grid-column:${i + 1}">${new Date((first ?? w[0]).day).toLocaleDateString(t().locale, { month: "short" })}</span>` : "";
+  }).join("");
+  const cells = y.weeks.flat().map((c) =>
+    `<span data-cell data-level="${c.level}"${c.future ? " data-future" : ""}${c.future ? "" : ` title="${date(c.day)} · ${c.ms ? durationText(c.ms) : th.notPractised}"`}></span>`,
+  ).join("");
+  const summary = th.yearHead(y.days, y.longest);
+  return `<section class="practice year-panel"><div class="panel-head"><h2>${th.yearTitle}</h2><span data-year-head>${summary}</span></div>
+    <div class="year-scroll"><div class="year-months">${months}</div><div class="year" data-year role="img" aria-label="${summary}">${cells}</div></div>
+    <div class="year-scale">${th.less} ${[0, 1, 2, 3, 4].map((l) => `<span data-level="${l}"></span>`).join("")} ${th.more}</div></section>`;
+}
+
 export const homePage: ShellPage = (root, ctx) => {
   const tr = t();
   const th = tr.home;
   const shared = ctx.whole.shared;
   const s = shared.settings;
+  const log = shared.practice.log;
   const now = Date.now();
   // nothing to back up until a tool has data or practice time was logged
-  const hasData = shared.practice.log.length > 0 || ctx.tools.some((tool) => JSON.stringify(ctx.whole.tools[tool.id]) !== JSON.stringify(tool.data.defaults()));
+  const hasData = log.length > 0 || ctx.tools.some((tool) => JSON.stringify(ctx.whole.tools[tool.id]) !== JSON.stringify(tool.data.defaults()));
   const backupAge = shared.lastExport === null ? null : Math.floor((now - shared.lastExport) / DAY_MS);
   const backupHint = hasData && (backupAge === null || backupAge >= BACKUP_REMIND_DAYS)
     ? `<p class="backup-hint"><a href="#/daten" data-backup-hint>${th.backupHint(backupAge)} · ${th.backupHintLink} →</a></p>`
     : "";
   const usage = storageUsage(ctx.whole, ctx.tools, typeof localStorage !== "undefined" ? localStorage : undefined);
-  const week = sumMs(totalsByTool(shared.practice.log, dayStart(now - 6 * DAY_MS), now + 1));
+  const p = periodTotals(log, now);
+  const k = toolKeys(ctx.tools, log);
+  const week = weekByTool(log, now).map((d) => ({ from: d.from, totals: d.byTool }));
+  const weekTotals: Record<string, number> = {};
+  for (const d of week) for (const [id, ms] of Object.entries(d.totals)) weekTotals[id] = (weekTotals[id] ?? 0) + ms;
+  const input = s.input;
+  const generalKey = ctx.tools.length + 1;
+  const ts = tr.time.stats;
 
   root.innerHTML = `
     <header class="home-head">
@@ -50,8 +76,26 @@ export const homePage: ShellPage = (root, ctx) => {
         <p>${text.blurb}</p>
         ${summary ? `<span class="tool-piece piece-text">${summary}</span>` : ""}</a>`;
       }).join("")}
+      <section class="tool general-tile" data-general-tile aria-keyshortcuts="${generalKey}">
+        <span class="tool-head"><h2>${tr.general.title}</h2><span class="tool-key">${kbd(String(generalKey))}</span></span>
+        <ul class="general-links">
+          <li data-general="zeit"><a href="#/zeit">${th.generalTime}</a><span>${durationText(p.d7)} ${th.perWeek}</span></li>
+          <li data-general="gitarre"><a href="#/gitarre">${tr.general.tabs.gitarre}</a><span>${input.deviceLabel ? th.deviceChannel(input.deviceLabel, input.channel) : th.notSetUp}</span></li>
+          <li data-general="daten"><a href="#/daten">${tr.general.tabs.daten}</a><span>${backupAge === null ? th.noBackup : th.backupAgo(backupAge)}</span></li>
+        </ul>
+      </section>
     </nav>
-    <section class="practice"><p>${th.week} <strong data-week>${durationText(week)}</strong> · <a href="#/zeit">${th.time} →</a> · <a href="#/daten">${th.data} →</a></p></section>`;
+    <section class="stats-row home-stats">
+      ${(["today", "d7", "d30"] as const).map((key) => `<div class="stat"><span class="stat-label">${ts[key]}</span><span class="stat-fig" data-stat="${key}">${durationText(p[key])}</span></div>`).join("")}
+      <div class="stat"><span class="stat-label">${th.streak}</span><span class="stat-fig" data-stat="streak">${th.days(streak(log, now))}</span></div>
+    </section>
+    <div class="home-overview">
+      <section class="practice" data-week><div class="panel-head"><h2>${th.week}</h2><span>${durationText(p.d7)}</span></div>${dayBars(week, k)}<div class="split" data-week-legend>${toolSplit(weekTotals, k)}</div></section>
+      ${yearHtml(ctx, now)}
+    </div>`;
+  // the newest week first in sight when the year scrolls sideways on narrow screens
+  const scroller = root.querySelector<HTMLElement>(".year-scroll");
+  if (scroller) scroller.scrollLeft = scroller.scrollWidth;
 
   const pick = <T extends string>(sel: string, set: (v: T) => void) =>
     root.querySelector<HTMLSelectElement>(sel)!.addEventListener("change", (e) => {
@@ -64,11 +108,13 @@ export const homePage: ShellPage = (root, ctx) => {
   pick<Naming>("[data-naming]", (v) => (s.naming = v));
   pick<Theme>("[data-theme-select]", (v) => (s.theme = v));
 
-  // keys 1…n open the tools, as the mode keys did on NoteLearner's start page
+  // keys 1…n open the tools, as the mode keys did on NoteLearner's start page; n+1 opens Allgemein
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, select, textarea")) return;
-    const tool = ctx.tools[Number(e.key) - 1];
+    const n = Number(e.key);
+    const tool = ctx.tools[n - 1];
     if (tool) location.hash = `#/${tool.id}`;
+    else if (n === generalKey) location.hash = "#/zeit";
   };
   // one listener only, even when the page re-renders itself after a change (boot's cleanup knows the first render)
   removeKeys?.();

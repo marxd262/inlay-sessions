@@ -2,6 +2,7 @@
 import { durationText } from "../shared/fmt";
 import { t } from "./i18n";
 import { dayStart, type Interval, totalsByTool } from "./practice";
+import { toolColor } from "./practice-stats";
 import type { Tool } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -25,6 +26,12 @@ export function keyInfo(tools: Tool[], log: Interval[] = []): Keys {
     // an area colour where the design has one (e.g. --tool-drill), else the neutral one
     color: (key) => (key === "shell" ? "var(--tool-other)" : `var(--tool-${key.split(".")[1]}, var(--tool-other))`),
   };
+}
+
+/** Keys per tool (not per area): registered tools in order, then time outside tools, then unknown ids. */
+export function toolKeys(tools: Tool[], log: Interval[]): Keys {
+  const ids = [...new Set([...tools.map((tool) => tool.id), "shell", ...log.map((i) => i.tool.split(".")[0])])];
+  return { keys: ids, label: (id) => toolName(tools, id), color: (id) => toolColor(tools, id) };
 }
 
 /** Name of a tool id for totals per tool ("shell" → the app name). */

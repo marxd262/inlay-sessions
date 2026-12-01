@@ -2,16 +2,10 @@
 import { durationText } from "../shared/fmt";
 import { generalHead } from "./general";
 import { t } from "./i18n";
-import { byTool, type Interval, totalsByTool } from "./practice";
+import { byTool, totalsByTool } from "./practice";
 import { periodTotals, toolColor } from "./practice-stats";
-import { dayBars, type Keys, lastDays, toolName, toolSplit } from "./practice-view";
-import type { ShellPage, Tool } from "./types";
-
-/** Keys per tool (not per area): registered tools in order, then time outside tools, then unknown ids. */
-function toolKeys(tools: Tool[], log: Interval[]): Keys {
-  const ids = [...new Set([...tools.map((tool) => tool.id), "shell", ...log.map((i) => i.tool.split(".")[0])])];
-  return { keys: ids, label: (id) => toolName(tools, id), color: (id) => toolColor(tools, id) };
-}
+import { dayBars, lastDays, toolKeys, toolName, toolSplit } from "./practice-view";
+import type { ShellPage } from "./types";
 
 /** The four figures of a practice log, with data-stat hooks. */
 export function statsRow(p: ReturnType<typeof periodTotals>): string {

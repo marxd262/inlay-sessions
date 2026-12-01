@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homePage } from "./home";
 import { setLocale } from "./i18n";
+import { durationText } from "../shared/fmt";
+import { periodTotals } from "./practice-stats";
 import { shellCtx } from "./testing/shell-ctx";
 
 const DAY = 86_400_000;
@@ -84,17 +86,59 @@ describe("shell start page", () => {
     expect(ctx.whole.shared.settings.naming).toBe("solfege");
   });
 
-  it("shows this week's practice time and links to practice time and data", () => {
+  it("fresh start page: no practice yet", () => {
+    const root = document.createElement("div");
+    homePage(root, shellCtx());
+    for (const k of ["today", "d7", "d30"]) expect(root.querySelector(`[data-stat='${k}']`)!.textContent).toBe("0 min");
+    expect(root.querySelector("[data-stat='streak']")!.textContent).toBe("0 Tage");
+    expect(root.querySelectorAll("[data-year] [data-level='0']:not([data-future])")).toHaveLength(371 - root.querySelectorAll("[data-year] [data-future]").length);
+    expect(root.querySelectorAll("[data-year] [data-cell]:not([data-level='0'])")).toHaveLength(0);
+    expect(root.querySelectorAll("[data-week-legend] .split-item")).toHaveLength(0);
+  });
+
+  it("the Allgemein tile: practice time, guitar and data, key n+1", () => {
+    const ctx = shellCtx();
+    const root = document.createElement("div");
+    document.body.append(root);
+    const cleanup = homePage(root, ctx);
+    const tile = root.querySelector<HTMLElement>("[data-general-tile]")!;
+    expect([...tile.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/zeit", "#/gitarre", "#/daten"]);
+    expect(tile.querySelector("[data-general='gitarre']")!.textContent).toContain("nicht eingerichtet");
+    expect(tile.querySelector("[data-general='daten']")!.textContent).toContain("noch kein Backup");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+    expect(location.hash).toBe("#/zeit");
+    cleanup?.();
+    root.remove();
+    ctx.whole.shared.settings.input = { deviceId: "h", deviceLabel: "Helix LT", channel: 1, gateDb: -50 };
+    ctx.whole.shared.lastExport = Date.now() - 3 * 86_400_000;
+    homePage(root, ctx);
+    expect(root.querySelector("[data-general='gitarre']")!.textContent).toContain("Helix LT · Kanal 1");
+    expect(root.querySelector("[data-general='daten']")!.textContent).toContain("Backup vor 3 Tagen");
+  });
+
+  it("figures, week and year from the practice log", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-03T12:00:00"));
     const ctx = shellCtx();
-    ctx.whole.shared.practice.log.push({ start: Date.now() - 3_600_000, end: Date.now() - 1_800_000, tool: "test.b" });
+    const log = ctx.whole.shared.practice.log;
+    log.push({ start: Date.now() - 3_600_000, end: Date.now() - 1_800_000, tool: "test.b" });
+    log.push({ start: new Date("2026-12-02T18:00:00").getTime(), end: new Date("2026-12-02T18:10:00").getTime(), tool: "shell" });
     const root = document.createElement("div");
     homePage(root, ctx);
-    expect(root.querySelector("[data-week]")!.textContent).toBe("30 min");
-    expect(root.querySelector("a[href='#/zeit']")).not.toBeNull();
-    expect(root.querySelector("a[href='#/daten']")).not.toBeNull();
+    expect(root.querySelector("[data-stat='today']")!.textContent).toBe("30 min");
+    expect(root.querySelector("[data-stat='d7']")!.textContent).toBe(durationText(periodTotals(log, Date.now()).d7));
+    expect(root.querySelector("[data-stat='streak']")!.textContent).toBe("2 Tage");
+    expect(root.querySelectorAll("[data-week] [data-day]")).toHaveLength(7);
+    expect(root.querySelector<HTMLElement>("[data-week] .seg")).not.toBeNull();
+    const legend = root.querySelector("[data-week-legend]")!.textContent!;
+    expect(legend).toContain("Test Tool 30 min");
+    expect(legend).toContain("Inlay Sessions 10 min");
+    const year = root.querySelector<HTMLElement>("[data-year]")!;
+    expect(year.querySelectorAll("[data-cell]")).toHaveLength(371);
+    expect(year.getAttribute("aria-label")).toContain("2");
+    expect(root.querySelector("[data-year-head]")!.textContent).toContain("2 Tage geübt");
   });
+
 
   it("reminds of a backup once there is data and none for 14 days", () => {
     const ctx = shellCtx();
@@ -124,4 +168,16 @@ describe("shell start page", () => {
     expect(root.querySelector(".warn a")!.getAttribute("href")).toBe("#/daten");
     expect(root.textContent).toContain("Speicher fast voll");
   });
+
+  it("month names sit over the week a month starts in", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00"));
+    const root = document.createElement("div");
+    homePage(root, shellCtx());
+    const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent, s.style.gridColumn]);
+    expect([labels[0][0]!.slice(0, 3), labels[0][1]]).toEqual(["Dez", "1"]); // the first week starts on Monday, 1 December 2025
+    expect([labels[1][0]!.slice(0, 3), labels[1][1]]).toEqual(["Jan", "5"]); // 1 January 2026 is in the fifth week
+    expect(labels).toHaveLength(13);
+  });
 });
+
