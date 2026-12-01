@@ -1,7 +1,7 @@
 // Inlay Notes: NoteLearner as a tool of Inlay Sessions.
 import type { Tool } from "../../shell/types";
 import { buildCards, type Direction } from "./core/cards";
-import { INSTRUMENTS } from "./core/instrument";
+import { INSTRUMENTS } from "../../shared/instrument";
 import { setGuitarScale } from "./core/stats";
 import { type AppState, getUnlocked } from "./core/store";
 import { unlockedCardIds } from "./core/unlock";

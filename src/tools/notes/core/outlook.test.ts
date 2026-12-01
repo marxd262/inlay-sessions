@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCards, unlockOrder } from "./cards";
 import { historySeries } from "./history";
-import { GUITAR_6_STD } from "./instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { neededAnswers, outlook } from "./outlook";
 import { type CardStats, recordAttempt } from "./stats";
 import { initialUnlocked, unlockedCardIds } from "./unlock";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCards, type Card, cardGroup, targetFor, unlockOrder, ZONES , type ZoneCard } from "./cards";
-import { GUITAR_6_STD, pitchClass } from "./instrument";
+import { GUITAR_6_STD, pitchClass } from "../../../shared/instrument";
 import { initialUnlocked, unlockedZoneIds } from "./unlock";
 
 const inst = GUITAR_6_STD;

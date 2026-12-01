@@ -1,5 +1,5 @@
 import { type Direction, type Position, unlockOrder } from "./cards";
-import type { Instrument } from "./instrument";
+import type { Instrument } from "../../../shared/instrument";
 import type { StatsOf } from "./select";
 import { cardTimeMs, confidence, EMA_ALPHA, isSeated, MIN_ATTEMPTS_SEATED, type CardStats } from "./stats";
 import { unlockedCardIds } from "./unlock";

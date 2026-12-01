@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUITAR_6_STD } from "../core/instrument";
+import { GUITAR_6_STD } from "../instrument";
 import { centsOff, midiFromHz, nearestOpenString, positionsFor, rmsDb, yin } from "./pitch";
 import { noise, tone } from "./test-signals";
 

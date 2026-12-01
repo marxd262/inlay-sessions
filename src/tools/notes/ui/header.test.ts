@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AudioInput } from "../audio/input";
-import { tone } from "../audio/test-signals";
+import type { AudioInput } from "../../../shared/audio/input";
+import { tone } from "../../../shared/audio/test-signals";
 import { unlockOrder } from "../core/cards";
-import { GUITAR_6_STD } from "../core/instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { type AppState, defaultState } from "../core/store";
 import { sessionPage } from "./session";
 import { notesApp } from "../core/testutil";

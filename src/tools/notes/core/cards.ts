@@ -1,4 +1,4 @@
-import { type Instrument, isNatural, pitchClass } from "./instrument";
+import { type Instrument, isNatural, pitchClass } from "../../../shared/instrument";
 
 export type Direction = "pos2name" | "name2pos";
 /**

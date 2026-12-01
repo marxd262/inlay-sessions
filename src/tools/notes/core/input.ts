@@ -1,4 +1,4 @@
-import { type Naming, noteLabel } from "./instrument";
+import { type Naming, noteLabel } from "../../../shared/instrument";
 
 export type KeyIn = { key: string; shiftKey: boolean; repeat: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean };
 export type InputState = { pending: -1 | 0 | 1 }; // 1 = ♯, -1 = ♭

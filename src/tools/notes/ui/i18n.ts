@@ -1,5 +1,7 @@
 import type { Direction } from "../core/cards";
-import { type Naming, noteLabel } from "../core/instrument";
+import { type Naming, setNaming } from "../../../shared/note-names";
+
+export { currentNaming, label } from "../../../shared/note-names";
 
 export type Lang = "de" | "en";
 
@@ -482,19 +484,15 @@ const en: Dict = {
 
 const DICTS: Record<Lang, Dict> = { de, en };
 let lang: Lang = "de";
-let naming: Naming = "en";
 
 /** Called on start and whenever the user switches language or note names. */
 export function setLocale(l: { lang: Lang; naming: Naming }) {
   lang = l.lang;
-  naming = l.naming;
+  setNaming(l.naming);
   if (typeof document !== "undefined") document.documentElement.lang = l.lang;
 }
 
 export const t = (): Dict => DICTS[lang];
-export const currentNaming = (): Naming => naming;
-/** Note name in the user's chosen naming system. */
-export const label = (pc: number, pref: "sharp" | "flat") => noteLabel(pc, pref, naming);
 
 export const LANG_NAMES: Record<Lang, string> = { de: "Deutsch", en: "English" };
 export const NAMING_NAMES: Record<Naming, string> = { en: "C D E F G A B", de: "C D E F G A H", solfege: "Do Re Mi" };

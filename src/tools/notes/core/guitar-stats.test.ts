@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cardPopupHtml } from "../ui/heat";
 import { lineChart } from "../ui/chart";
 import { historySeries } from "./history";
-import { GUITAR_6_STD } from "./instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { type CardStats, confidence, effectiveMs, emaSeries, recordAttempt, setGuitarScale } from "./stats";
 import { defaultState } from "./store";
 

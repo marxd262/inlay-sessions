@@ -1,5 +1,5 @@
 import { buildCards, cardIdFor, type Direction, targetFor, unlockOrder, type ZoneCard, ZONES } from "../core/cards";
-import { INSTRUMENTS, pitchClass, stringNumber } from "../core/instrument";
+import { INSTRUMENTS, pitchClass, stringNumber } from "../../../shared/instrument";
 import { confidence, isSeated } from "../core/stats";
 import { getUnlocked } from "../core/store";
 import { unlockedCardIds, unlockedZoneIds } from "../core/unlock";
@@ -7,7 +7,7 @@ import type { Page } from "../app";
 import { secs } from "../../../shared/fmt";
 import { label, t } from "./i18n";
 import { ICON } from "../../../shared/icons";
-import { renderFretboard } from "./fretboard";
+import { renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, heat, heatMarks, LOCKED, UNSEEN, zonePopupHtml } from "./heat";
 
 // practice time and data cover every tool, so those tabs lead to the shell's pages

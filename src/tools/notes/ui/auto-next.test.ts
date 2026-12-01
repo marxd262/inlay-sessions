@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { unlockOrder } from "../core/cards";
-import { GUITAR_6_STD, noteLabel, pitchClass } from "../core/instrument";
+import { GUITAR_6_STD, noteLabel, pitchClass } from "../../../shared/instrument";
 import { defaultState } from "../core/store";
 import { sessionPage } from "./session";
 import { notesApp } from "../core/testutil";

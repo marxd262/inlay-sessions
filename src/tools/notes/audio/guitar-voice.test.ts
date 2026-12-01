@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { biquadGainDb, renderNote } from "./guitar-voice";
-import { yin } from "./pitch";
+import { yin } from "../../../shared/audio/pitch";
 
 const OPEN = [40, 45, 50, 55, 59, 64];
 const hz = (s: number, f: number) => 440 * 2 ** ((OPEN[s] + f - 69) / 12);

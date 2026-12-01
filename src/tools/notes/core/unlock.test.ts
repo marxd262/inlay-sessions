@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardIdFor, textCardId, unlockOrder } from "./cards";
-import { GUITAR_6_STD } from "./instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { applyTargetChange, initialUnlocked, lockOnTargetDrop, tryUnlock, unlockedCardIds, unlockedIdsFor, unlockedZoneIds } from "./unlock";
 
 const inst = GUITAR_6_STD;

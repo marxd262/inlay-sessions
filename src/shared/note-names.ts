@@ -19,3 +19,10 @@ const NAMES: Record<Naming, { sharp: string[]; flat: string[] }> = {
 export function noteLabel(pc: number, pref: "sharp" | "flat", naming: Naming = "en"): string {
   return NAMES[naming][pref][pc];
 }
+
+let naming: Naming = "en";
+/** The spelling the user chose; set with the language (shell and tools switch together). */
+export const setNaming = (n: Naming) => void (naming = n);
+export const currentNaming = (): Naming => naming;
+/** A note name in the chosen spelling. */
+export const label = (pc: number, pref: "sharp" | "flat") => noteLabel(pc, pref, naming);

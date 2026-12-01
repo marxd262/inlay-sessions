@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type GuitarAnswer, GuitarAnswers } from "./guitar-answers";
-import { NoteTracker } from "./note-tracker";
-import { tone } from "./test-signals";
+import { NoteTracker } from "../../../shared/audio/note-tracker";
+import { tone } from "../../../shared/audio/test-signals";
 
 const quiet = new Float32Array(2048);
 /** Feeds frames every 16 ms from t0; returns the answers that came out. */

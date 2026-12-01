@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AudioInput } from "../audio/input";
-import { tone } from "../audio/test-signals";
+import type { AudioInput } from "../../../shared/audio/input";
+import { tone } from "../../../shared/audio/test-signals";
 import { type AppState, defaultState } from "../core/store";
 import { createDrillPage } from "./drill";
 import { sessionPage } from "./session";
@@ -127,7 +127,7 @@ describe("drill: input switch, meter row, microphone", () => {
 });
 
 // ---------- playing along with the metronome ----------
-import { noteLabel } from "../core/instrument";
+import { noteLabel } from "../../../shared/instrument";
 const NAME_TO_PC = new Map<string, number>();
 for (let pc = 0; pc < 12; pc++) for (const p of ["sharp", "flat"] as const) NAME_TO_PC.set(noteLabel(pc, p, "en"), pc);
 const OPEN = [40, 45, 50, 55, 59, 64];

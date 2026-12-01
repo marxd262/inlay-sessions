@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { GUITAR_6_STD } from "../core/instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { defaultState } from "../core/store";
 import { cardPopupHtml } from "./heat";
 import { progressPage } from "./progress";

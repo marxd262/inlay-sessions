@@ -1,4 +1,4 @@
-import { GATE_DB, type NoteFrame, NoteTracker } from "./note-tracker";
+import { GATE_DB, type NoteFrame, NoteTracker } from "../../../shared/audio/note-tracker";
 
 /** A played answer: the MIDI note and the moment of its pluck. */
 export type GuitarAnswer = { midi: number; tMs: number };

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import type { AudioInput } from "../audio/input";
-import { tone } from "../audio/test-signals";
+import type { AudioInput } from "../../../shared/audio/input";
+import { tone } from "../../../shared/audio/test-signals";
 import { defaultState } from "../core/store";
 import { createGuitarInput } from "./guitar-input";
 import { notesApp } from "../core/testutil";

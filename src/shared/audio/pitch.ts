@@ -1,4 +1,4 @@
-import type { Instrument } from "../core/instrument";
+import type { Instrument } from "../instrument";
 
 /** Detection range: drop tunings down to the 24th fret of the high e. */
 export const MIN_HZ = 60;

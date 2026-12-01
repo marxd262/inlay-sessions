@@ -1,4 +1,4 @@
-import { INSTRUMENTS, pitchClass, stringNumber } from "../core/instrument";
+import { INSTRUMENTS, pitchClass, stringNumber } from "../../../shared/instrument";
 import type { DrillSettings } from "../core/store";
 import type { Page } from "../app";
 import { Metronome } from "../drill/metronome";
@@ -7,9 +7,9 @@ import { type Beat, COUNT_IN, DrillTimeline } from "../drill/timeline";
 import { kbd } from "../../../shared/fmt";
 import { ICON, icon } from "../../../shared/icons";
 import { label, t } from "./i18n";
-import { type Mark, renderFretboard } from "./fretboard";
+import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import type { GuitarAnswer } from "../audio/guitar-answers";
-import { listInputs, openInput } from "../audio/input";
+import { listInputs, openInput } from "../../../shared/audio/input";
 import { createGuitarInput, noteText } from "./guitar-input";
 import { ctxToPerfMs } from "../drill/beat-clock";
 import { type BeatResult, BeatJudge } from "../drill/beat-judge";

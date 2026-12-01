@@ -1,5 +1,6 @@
-import { type Instrument, pitchClass } from "../core/instrument";
-import { label, t } from "./i18n";
+import { type Instrument, pitchClass } from "./instrument";
+import { t } from "../shell/i18n";
+import { label } from "./note-names";
 
 export type Mark = {
   string: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCards, CARD_KINDS, START_COUNT, targetFor, unlockOrder } from "./cards";
-import { GUITAR_6_STD, isNatural, pitchClass } from "./instrument";
+import { GUITAR_6_STD, isNatural, pitchClass } from "../../../shared/instrument";
 
 describe("buildCards", () => {
   it("builds 78 pos2name and 72 name2pos cards for 6 strings", () => {

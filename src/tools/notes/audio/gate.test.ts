@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type AppState, defaultState, normalizeState } from "../core/store";
-import { NoteTracker } from "./note-tracker";
-import { tone } from "./test-signals";
+import { NoteTracker } from "../../../shared/audio/note-tracker";
+import { tone } from "../../../shared/audio/test-signals";
 
 const quiet = new Float32Array(2048);
 const at = (gain: number) => tone(110).map((v) => v * gain); // tone(110) is −3 dBFS; ×0.02 ≈ −37, ×0.05 ≈ −29, ×0.125 ≈ −21

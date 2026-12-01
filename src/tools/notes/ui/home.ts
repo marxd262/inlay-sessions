@@ -1,5 +1,5 @@
 import { buildCards, type Card, cardIdFor, type Direction, targetFor, unlockOrder , isArea } from "../core/cards";
-import { INSTRUMENTS, stringNumber } from "../core/instrument";
+import { INSTRUMENTS, stringNumber } from "../../../shared/instrument";
 import { confidence } from "../core/stats";
 import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
 import { TOOLS } from "../core/tools";
@@ -7,7 +7,7 @@ import { getUnlocked } from "../core/store";
 import { unlockedCardIds, unlockedIdsFor } from "../core/unlock";
 import type { App, Page } from "../app";
 import { durationText, kbd, secs } from "../../../shared/fmt";
-import { renderFretboard } from "./fretboard";
+import { renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, heat, heatMarks, UNSEEN } from "./heat";
 import { dayBars, lastDays, sumMs, toolSplit } from "./practice-view";
 import { label, t } from "./i18n";

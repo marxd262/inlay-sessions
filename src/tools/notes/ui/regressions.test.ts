@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GUITAR_6_STD } from "../core/instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { defaultState, normalizeState, type AppState } from "../core/store";
-import { renderFretboard } from "./fretboard";
+import { renderFretboard } from "../../../shared/fretboard";
 import { sessionPage } from "./session";
 import { notesApp } from "../core/testutil";
 

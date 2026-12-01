@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { GUITAR_6_STD } from "../core/instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { defaultState } from "../core/store";
-import { renderFretboard } from "./fretboard";
+import { renderFretboard } from "../../../shared/fretboard";
 import { homePage } from "./home";
 import { notesApp } from "../core/testutil";
 

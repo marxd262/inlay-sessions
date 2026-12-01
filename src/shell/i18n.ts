@@ -1,4 +1,5 @@
 // The shell's texts. Tools keep their own dictionaries; setLocale switches all of them together.
+import { setNaming } from "../shared/note-names";
 import type { Lang, Naming, Tool } from "./types";
 
 const de = {
@@ -9,6 +10,7 @@ const de = {
   saveError: "Speichern fehlgeschlagen – der Browser-Speicher ist voll. Neue Antworten gehen beim Neuladen verloren. Exportiere jetzt deinen Fortschritt als Backup.",
   takenOver: "Stand aus einem anderen Tab übernommen",
   loading: "Lädt …",
+  fretboard: "Griffbrett",
   legacyImported: "Dein bisheriger Fortschritt wurde übernommen.",
   legacyFailed: "Der bisherige Fortschritt konnte nicht übernommen werden. Die alten Daten sind unverändert.",
   back: "Start",
@@ -122,6 +124,7 @@ const en: Dict = {
   saveError: "Saving failed – browser storage is full. New answers will be lost on reload. Export your progress as a backup now.",
   takenOver: "Progress taken over from another tab",
   loading: "Loading …",
+  fretboard: "Fretboard",
   legacyImported: "Your earlier progress was carried over.",
   legacyFailed: "Your earlier progress could not be carried over. The old data is unchanged.",
   back: "Start",
@@ -232,6 +235,7 @@ let lang: Lang = "de";
 /** On start and whenever the user switches language or note names; tools switch with the shell. */
 export function setLocale(l: Lang, naming: Naming, tools: Tool[] = []) {
   lang = l;
+  setNaming(naming);
   for (const tool of tools) tool.setLocale?.(l, naming);
   if (typeof document !== "undefined") document.documentElement.lang = l;
 }

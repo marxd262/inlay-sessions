@@ -2,12 +2,12 @@ import { buildCards, type Card, CARD_KINDS, isArea, KEYBOARD_ONLY, type CardKind
 import { textPrompt } from "./text-prompt";
 import { createVoice, type Voice } from "./voice";
 import { type InputState, parseKey } from "../core/input";
-import { INSTRUMENTS, isNatural, pitchClass, stringNumber } from "../core/instrument";
+import { INSTRUMENTS, isNatural, pitchClass, stringNumber } from "../../../shared/instrument";
 import { cardWeight, gapFor, Selector, weakPool } from "../core/select";
 import { confidence, isSeated, MAX_MS, MAX_MS_PER_PLACE, recordAttempt, setGuitarScale } from "../core/stats";
 import type { GuitarAnswer } from "../audio/guitar-answers";
-import { listInputs, openInput } from "../audio/input";
-import { positionsFor } from "../audio/pitch";
+import { listInputs, openInput } from "../../../shared/audio/input";
+import { positionsFor } from "../../../shared/audio/pitch";
 import type { GuitarDeps } from "./guitar-test";
 import { getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
@@ -16,7 +16,7 @@ import type { Page } from "../app";
 import { kbd, num, secs } from "../../../shared/fmt";
 import { ICON } from "../../../shared/icons";
 import { currentNaming, label, t } from "./i18n";
-import { type Mark, renderFretboard } from "./fretboard";
+import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, type HeatKind, heatMarks } from "./heat";
 import { createGuitarInput, noteText } from "./guitar-input";
 

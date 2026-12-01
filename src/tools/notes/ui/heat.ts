@@ -1,13 +1,13 @@
 import { cardIdFor, type Direction, type Position, targetFor, textCardId, unlockOrder, type ZoneCard } from "../core/cards";
 import { historySeries } from "../core/history";
-import { type Instrument, pitchClass, stringNumber } from "../core/instrument";
+import { type Instrument, pitchClass, stringNumber } from "../../../shared/instrument";
 import { type CardStats, cardTimeMs, confidence } from "../core/stats";
 import { type AppState, getUnlocked } from "../core/store";
 import { unlockedIdsFor, unlockedZoneIds } from "../core/unlock";
 import { lineChart } from "./chart";
 import { num, secs } from "../../../shared/fmt";
 import { label, t } from "./i18n";
-import type { Mark } from "./fretboard";
+import type { Mark } from "../../../shared/fretboard";
 
 export const UNSEEN = "#d9d2c4"; // unlocked but never answered: pearl, not "bad"
 export const LOCKED = "rgba(237, 230, 218, 0.22)"; // unlit pearl on the rosewood

@@ -1,14 +1,14 @@
-import { type AudioInput, InputError, listInputs, openInput } from "../audio/input";
-import { NoteTracker } from "../audio/note-tracker";
-import { openSaved } from "../audio/open-saved";
-import { nearestOpenString, positionsFor, rmsDb } from "../audio/pitch";
-import { INSTRUMENTS } from "../core/instrument";
+import { type AudioInput, InputError, listInputs, openInput } from "../../../shared/audio/input";
+import { NoteTracker } from "../../../shared/audio/note-tracker";
+import { openSaved } from "../../../shared/audio/open-saved";
+import { nearestOpenString, positionsFor, rmsDb } from "../../../shared/audio/pitch";
+import { INSTRUMENTS } from "../../../shared/instrument";
 import type { Page } from "../app";
-import { renderFretboard, stringName } from "./fretboard";
+import { renderFretboard, stringName } from "../../../shared/fretboard";
 import { label, t } from "./i18n";
 import { ICON } from "../../../shared/icons";
 import { header } from "./progress";
-import { createGateMeter } from "./gate-meter";
+import { createGateMeter } from "../../../shared/gate-meter";
 import { version } from "../../../../package.json";
 
 export type GuitarDeps = {

@@ -1,5 +1,5 @@
 import { buildCards, cardIdFor, type CardKind, type Direction, START_COUNT, textCardId, unlockOrder } from "./cards";
-import type { Instrument } from "./instrument";
+import type { Instrument } from "../../../shared/instrument";
 
 /** Indices into unlockOrder(inst), sorted ascending. */
 export type Unlocked = Record<Direction, number[]>;

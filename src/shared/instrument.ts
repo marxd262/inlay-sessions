@@ -12,7 +12,7 @@ export const INSTRUMENTS: Instrument[] = [GUITAR_6_STD];
 
 export const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11];
 
-export { type Naming, noteLabel } from "../../../shared/note-names";
+export { type Naming, noteLabel } from "./note-names";
 
 export function pitchClass(inst: Instrument, string: number, fret: number): number {
   return (inst.strings[string] + fret) % 12;

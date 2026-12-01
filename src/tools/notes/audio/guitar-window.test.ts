@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type GuitarAnswer, GuitarAnswers } from "./guitar-answers";
-import { noise, tone } from "./test-signals";
+import { noise, tone } from "../../../shared/audio/test-signals";
 
 const quiet = new Float32Array(2048);
 const fresh = () => new GuitarAnswers(48000, { warmupMs: 0 });

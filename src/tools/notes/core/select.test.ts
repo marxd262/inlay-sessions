@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCards, type Card, cardGroup } from "./cards";
-import { GUITAR_6_STD } from "./instrument";
+import { GUITAR_6_STD } from "../../../shared/instrument";
 import { cardWeight, gapFor, Selector, weakPool } from "./select";
 import { type CardStats, recordAttempt } from "./stats";
 import { seededRng } from "./testutil";

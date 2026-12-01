@@ -1,4 +1,4 @@
-import { NATURAL_PCS, noteLabel } from "../core/instrument";
+import { NATURAL_PCS, noteLabel } from "../../../shared/instrument";
 
 export type Note = { pc: number; label: string; pref: "sharp" | "flat" }; // label: English spelling
 export type DrillItem = { notes: Note[] }; // 1 note, step 4: 2 notes
