@@ -1,0 +1,226 @@
+// Starts Inlay Sessions: loads the whole state, renders the route, saves (debounced), keeps tabs in sync and runs the
+// practice-time bar. Pages of the shell itself come from shellPages; tools bring their own.
+import { setLocale, t } from "./i18n";
+import { showNotice } from "./notice";
+import { openPersistence, requestPersistence } from "./persist";
+import { restore } from "./practice";
+import { registerPwa } from "./pwa";
+import { resolve, type ShellRoute } from "./router";
+import { scheduleSkeleton } from "./skeleton";
+import { applyTheme } from "./theme";
+import { mountTracker } from "./tracker";
+import type { Tool, ToolCtx, Whole } from "./types";
+import { loadWhole, serializeWhole, STORAGE_KEY } from "./whole";
+
+const SAVE_DEBOUNCE_MS = 250;
+const CHANNEL = "inlay-sessions"; // never "notelearner": the old app may run on this origin at the same time
+
+/** What the shell's own pages get. */
+export type ShellCtx = {
+  readonly whole: Whole;
+  tools: Tool[];
+  save(): boolean;
+  /** Replace everything (import); false when writing failed. */
+  replace(w: Whole): Promise<boolean>;
+  notice(msg: string): void;
+  /** Language, note names or design changed: rebuild shared chrome. */
+  onLocale(): void;
+  storage: "indexeddb" | "localStorage";
+};
+export type ShellPage = (root: HTMLElement, ctx: ShellCtx) => (() => void) | void;
+
+// filled in by the shell pages (start, practice time, data); until then a plain list of the tools
+let shellPages: Record<ShellRoute, ShellPage> = {
+  home: (root, ctx) => {
+    root.innerHTML = `<h1>${t().name}</h1><ul>${ctx.tools.map((tool) => `<li><a href="#/${tool.id}">${tool.text().name}</a></li>`).join("")}</ul>`;
+  },
+  zeit: () => {},
+  daten: () => {},
+};
+export const setShellPages = (pages: Record<ShellRoute, ShellPage>) => void (shellPages = pages);
+
+export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: boolean }) {
+  const root = document.getElementById("app")!;
+  const banner = document.createElement("div");
+  banner.className = "save-error";
+  banner.setAttribute("data-save-error", "");
+  banner.setAttribute("role", "alert");
+  banner.hidden = true;
+  root.before(banner);
+
+  const stopSkeleton = scheduleSkeleton(root, location.hash); // only appears if loading is slow
+  const ls = localStorage;
+  const p = await openPersistence({ idb: typeof indexedDB !== "undefined" ? indexedDB : undefined, ls, now: Date.now(), tools });
+  const db = p.db;
+  let whole = p.whole;
+
+  const applyState = () => {
+    const s = whole.shared.settings;
+    setLocale(s.lang, s.naming, tools);
+    applyTheme(s.theme);
+    for (const tool of tools) tool.onState?.(whole.tools[tool.id]);
+    banner.textContent = t().saveError;
+  };
+  applyState();
+  restore(whole.shared.practice, Date.now());
+
+  // other tabs learn about our writes through this channel (IndexedDB has no storage event)
+  const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL) : null;
+  let lastWritten = db ? null : ls.getItem(STORAGE_KEY);
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let writing: Promise<void> = Promise.resolve();
+
+  const flush = () => {
+    clearTimeout(pending);
+    pending = undefined;
+    if (!db) return writing;
+    writing = db
+      .save(whole)
+      .then((wrote) => {
+        banner.hidden = true;
+        if (wrote) channel?.postMessage("saved");
+      })
+      .catch(() => void (banner.hidden = false));
+    return writing;
+  };
+
+  const save = (): boolean => {
+    if (db) {
+      // bundle quick successive changes into one transaction
+      clearTimeout(pending);
+      pending = setTimeout(flush, SAVE_DEBOUNCE_MS);
+      return true;
+    }
+    try {
+      // skip identical writes: every write wakes the other tabs (see the storage listener below)
+      const text = serializeWhole(whole, tools);
+      if (text !== lastWritten) ls.setItem(STORAGE_KEY, text);
+      lastWritten = text;
+      banner.hidden = true;
+      return true;
+    } catch {
+      banner.hidden = false;
+      return false;
+    }
+  };
+
+  const replace = async (w: Whole): Promise<boolean> => {
+    whole = w;
+    if (!db) return save();
+    try {
+      clearTimeout(pending);
+      await db.replaceAll(w);
+      channel?.postMessage("saved");
+      return true;
+    } catch {
+      banner.hidden = false;
+      return false;
+    }
+  };
+
+  let area = "shell";
+  const trackerCtx = { get shared() { return whole.shared; }, save };
+  let tracker = mountTracker(trackerCtx, () => area);
+  const onLocale = () => {
+    banner.textContent = t().saveError;
+    tracker.destroy();
+    tracker = mountTracker(trackerCtx, () => area);
+  };
+
+  const ctxs = new Map<string, ToolCtx<any>>();
+  const ctx = (tool: Tool): ToolCtx<any> => {
+    if (!ctxs.has(tool.id))
+      ctxs.set(tool.id, {
+        get shared() { return whole.shared; },
+        get state() { return whole.tools[tool.id]; },
+        set state(v) { whole.tools[tool.id] = v; },
+        save,
+        notice: showNotice,
+        ping: () => tracker.ping(),
+        pauseTracking: () => tracker.pauseAuto(),
+        onLocale,
+        storage: p.kind,
+      });
+    return ctxs.get(tool.id)!;
+  };
+  const shellCtx: ShellCtx = {
+    get whole() { return whole; },
+    tools,
+    save,
+    replace,
+    notice: showNotice,
+    onLocale: () => {
+      applyState();
+      onLocale();
+    },
+    storage: p.kind,
+  };
+
+  let cleanup: (() => void) | void;
+  function render() {
+    const r = resolve(location.hash, tools, opts.standalone);
+    if (r.kind === "redirect") {
+      location.hash = r.to;
+      return;
+    }
+    tracker.route(area); // book running clocks to the page being left
+    area = r.area;
+    cleanup?.();
+    root.replaceChildren();
+    cleanup = r.kind === "tool" ? r.page(root, ctx(r.tool), r.arg) : shellPages[r.route](root, shellCtx);
+  }
+
+  function takeOver(w: Whole) {
+    whole = w;
+    applyState();
+    onLocale();
+    render();
+    showNotice(t().takenOver); // the page was rebuilt from another tab's save: say why
+  }
+
+  const onHash = () => render();
+  const onPageHide = () => void flush();
+  const onVisibility = () => document.visibilityState === "hidden" && void flush();
+  window.addEventListener("hashchange", onHash);
+  // leaving or hiding the page: write now instead of after the debounce
+  window.addEventListener("pagehide", onPageHide);
+  document.addEventListener("visibilitychange", onVisibility);
+  // another tab saved: write our own pending changes first (rows only append), then take over the merged state
+  channel?.addEventListener("message", async () => {
+    if (!db) return;
+    await flush();
+    const fresh = await db.load();
+    if (fresh) takeOver(fresh);
+  });
+  const onStorage = (e: StorageEvent) => {
+    if (db || e.key !== STORAGE_KEY || e.newValue === null || e.newValue === lastWritten) return;
+    lastWritten = e.newValue;
+    takeOver(loadWhole(ls, tools, Date.now()));
+  };
+  window.addEventListener("storage", onStorage);
+
+  stopSkeleton();
+  render();
+  if (opts.pwa) registerPwa(); // offline and install, only on the hosted version
+  // ask once for persistent storage so the browser does not evict the data when space runs low
+  if (await requestPersistence(typeof navigator !== "undefined" ? navigator.storage : undefined, whole.shared)) save();
+
+  return {
+    /** For tests: remove everything boot added. */
+    destroy() {
+      cleanup?.();
+      clearTimeout(pending);
+      tracker.destroy();
+      channel?.close();
+      db?.close();
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+      banner.remove();
+    },
+    area: () => area,
+    ctx: (id: string) => ctx(tools.find((tool) => tool.id === id)!),
+    whole: () => whole,
+  };
+}

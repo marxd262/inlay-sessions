@@ -14,7 +14,7 @@ export type Probe = {
   persisted: boolean | null;
 };
 
-const MARK = "notelearner.probe";
+const MARK = "inlay-sessions.probe"; // never NoteLearner's own marker: that app may still run on this origin
 const IDB_TIMEOUT_MS = 2000;
 
 const stateOf = (firstSeen: number, now: number): ProbeState => (firstSeen === now ? "new" : "kept");

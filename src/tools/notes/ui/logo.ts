@@ -1,5 +1,5 @@
 import mono from "../logo/notelearner-mark-mono.svg?raw";
-import type { Theme } from "./theme";
+import type { Theme } from "../../../shell/theme";
 
 /** The pearl blue of the design: light and dark shade (see --accent in styles.css). */
 const ACCENT = { light: "#2a6db3", dark: "#7cb6f2" };

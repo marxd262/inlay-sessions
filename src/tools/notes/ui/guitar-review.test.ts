@@ -28,6 +28,6 @@ describe("review fixes", () => {
   });
 
   it("reduced motion keeps the auto-advance bar standing instead of hiding it", () => {
-    expect(readFileSync("src/tools/notes/styles.css", "utf8")).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.autobar\[data-running\]\s*\{\s*animation:\s*none/);
+    expect(readFileSync("src/shared/styles.css", "utf8")).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.autobar\[data-running\]\s*\{\s*animation:\s*none/);
   });
 });

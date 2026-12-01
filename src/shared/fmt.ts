@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { t } from "../shell/i18n";
 
 /** Number in the current language's format ("1,42" / "1.42"). */
 export const num = (n: number, digits: number) =>

@@ -5,7 +5,7 @@ import { type CardStats, cardTimeMs, confidence } from "../core/stats";
 import { type AppState, getUnlocked } from "../core/store";
 import { unlockedIdsFor, unlockedZoneIds } from "../core/unlock";
 import { lineChart } from "./chart";
-import { num, secs } from "./fmt";
+import { num, secs } from "../../../shared/fmt";
 import { label, t } from "./i18n";
 import type { Mark } from "./fretboard";
 

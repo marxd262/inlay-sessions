@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultState, parseImport, type AppState } from "../core/store";
 import { createDrillPage } from "./drill";
 import { homePage } from "./home";
-import { showNotice } from "./notice";
+import { showNotice } from "../../../shell/notice";
 import { practicePage } from "./progress";
 import { sessionPage } from "./session";
-import { applyTheme } from "./theme";
+import { applyTheme } from "../../../shell/theme";
 
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 let cleanup: (() => void) | void;

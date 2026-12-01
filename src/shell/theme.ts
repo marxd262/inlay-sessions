@@ -1,6 +1,8 @@
 import { faviconHref } from "./logo";
 
-export type Theme = "system" | "light" | "dark";
+import type { Theme } from "./types";
+
+export type { Theme } from "./types";
 
 /** "system" follows prefers-color-scheme; light/dark pin the design via data-theme on <html>. */
 export function applyTheme(theme: Theme): void {

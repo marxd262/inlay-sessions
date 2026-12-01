@@ -1,8 +1,7 @@
-import { clockMs, dayStart, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, setTimer, splitClocks, startClock, tickTimer, totalsByTool } from "../../../shell/practice";
-import { type Tool } from "../core/tools";
-import type { App } from "../main";
-import { durationText } from "./fmt";
+import { clockMs, dayStart, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, setTimer, splitClocks, startClock, tickTimer, totalsByTool } from "./practice";
+import { durationText } from "../shared/fmt";
 import { t } from "./i18n";
+import type { Shared } from "./types";
 
 const SAVE_EVERY_MS = 30_000;
 const PRESETS = [5, 10, 15, 20];
@@ -30,15 +29,15 @@ const ICONS = {
 };
 
 /** Floating practice-time bar shared by all pages. */
-export function mountTracker(app: Pick<App, "state" | "save">, tool: () => Tool) {
+export function mountTracker(app: { readonly shared: Shared; save(): boolean }, tool: () => string) {
   const tr = t().tracker;
   const el = document.createElement("div");
   el.className = "tracker";
   el.setAttribute("role", "region");
   el.setAttribute("aria-label", tr.title);
   document.body.appendChild(el);
-  const p = () => app.state.practice;
-  const cfg = () => app.state.settings.tracker;
+  const p = () => app.shared.practice;
+  const cfg = () => app.shared.settings.tracker;
   let audio: AudioContext | undefined;
 
   el.innerHTML = `
@@ -173,7 +172,7 @@ export function mountTracker(app: Pick<App, "state" | "save">, tool: () => Tool)
       render();
     },
     /** Call before switching pages: running clocks are booked to the tool being left. */
-    route(prev: Tool) {
+    route(prev: string) {
       const now = Date.now();
       pauseAuto(p(), now); // a new tool starts a new phase
       splitClocks(p(), now, prev);

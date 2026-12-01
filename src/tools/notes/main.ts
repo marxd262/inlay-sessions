@@ -1,4 +1,5 @@
-import "./styles.css";
+import "../../shared/styles.css";
+import type { Shared } from "../../shell/types";
 import type { IdbStore } from "./core/db";
 import { openPersistence, requestPersistence } from "./core/persist";
 import { restore } from "../../shell/practice";
@@ -10,12 +11,12 @@ import { setLocale, t } from "./ui/i18n";
 import { homePage } from "./ui/home";
 import { practicePage, progressPage } from "./ui/progress";
 import { sessionPage } from "./ui/session";
-import { scheduleSkeleton } from "./ui/skeleton";
+import { scheduleSkeleton } from "../../shell/skeleton";
 import { guitarTestPage } from "./ui/guitar-test";
-import { showNotice } from "./ui/notice";
-import { applyTheme } from "./ui/theme";
-import { registerPwa } from "./ui/pwa";
-import { mountTracker } from "./ui/tracker";
+import { showNotice } from "../../shell/notice";
+import { applyTheme } from "../../shell/theme";
+import { registerPwa } from "../../shell/pwa";
+import { mountTracker } from "../../shell/tracker";
 import { setGuitarScale } from "./core/stats";
 
 /** save() returns false (and shows a banner) when storage refuses the write, e.g. quota full. */
@@ -130,13 +131,15 @@ async function boot() {
   const TOOL_OF: Record<string, Tool> = { "#/drill": "drill", "#/karten": "karten", "#/weak": "weak" };
   const toolOf = (hash: string): Tool => TOOL_OF[hash] ?? "other";
   let currentTool = toolOf(location.hash);
-  let tracker = mountTracker(app, () => currentTool);
+  // temporary until Notes runs inside the shell (phase 1, task 7): the bar reads practice and settings as shared
+  const bar = { get shared() { return { settings: app.state.settings, practice: app.state.practice } as unknown as Shared; }, save: () => app.save() };
+  let tracker = mountTracker(bar, () => currentTool);
   app.ping = () => tracker.ping();
   app.pauseTracking = () => tracker.pauseAuto();
   app.onLocale = () => {
     banner.textContent = t().saveError;
     tracker.destroy();
-    tracker = mountTracker(app, () => currentTool);
+    tracker = mountTracker(bar, () => currentTool);
   };
 
   let cleanup: (() => void) | void;

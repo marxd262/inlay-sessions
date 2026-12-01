@@ -1,4 +1,4 @@
-import { browserLanguages, preferredLang } from "../core/store";
+import { browserLanguages, preferredLang } from "./whole";
 /**
  * Placeholder in the shape of the page being opened, shown only when loading the data
  * (IndexedDB) takes longer than SHOW_AFTER_MS – fast starts never flash it.

@@ -6,13 +6,13 @@ import { TOOLS } from "../core/tools";
 import { getUnlocked, storageUsage } from "../core/store";
 import { unlockedCardIds, unlockedIdsFor } from "../core/unlock";
 import type { Page } from "../main";
-import { durationText, kbd, secs } from "./fmt";
+import { durationText, kbd, secs } from "../../../shared/fmt";
 import { renderFretboard } from "./fretboard";
 import { attachPopup, cardPopupHtml, heat, heatMarks, UNSEEN } from "./heat";
 import { dayBars, lastDays, sumMs, toolSplit } from "./practice-view";
 import { label, LANG_NAMES, NAMING_NAMES, setLocale, t } from "./i18n";
-import { ICON } from "./icons";
-import { applyTheme } from "./theme";
+import { ICON } from "../../../shared/icons";
+import { applyTheme } from "../../../shell/theme";
 import { logoMark } from "./logo";
 
 // the core learning mode first; progress is information, so it sits last and quieter

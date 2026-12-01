@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Tool } from "../core/tools";
-import { defaultState } from "../core/store";
+import { defaultShared } from "./whole";
 import { mountTracker } from "./tracker";
 
-let tool: Tool = "karten";
+let tool = "karten";
 let tracker: ReturnType<typeof mountTracker>;
-let app: { state: ReturnType<typeof defaultState>; save: () => boolean };
+let app: { shared: ReturnType<typeof defaultShared>; save: () => boolean };
 
 const bar = () => document.querySelector<HTMLElement>(".tracker")!;
 const click = (sel: string) => bar().querySelector<HTMLElement>(sel)!.click();
@@ -16,7 +15,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-01T10:00:00"));
   tool = "karten";
   document.body.replaceChildren();
-  app = { state: defaultState(), save: vi.fn(() => true) };
+  app = { shared: defaultShared(), save: vi.fn(() => true) };
   tracker = mountTracker(app, () => tool);
 });
 afterEach(() => {
@@ -31,13 +30,13 @@ describe("practice bar", () => {
     vi.advanceTimersByTime(125_000);
     expect(bar().querySelector("[data-sw]")!.textContent).toBe("02:05");
     click("[data-sw-toggle]");
-    expect(app.state.practice.log).toEqual([{ start: Date.now() - 125_000, end: Date.now(), tool: "karten" }]);
+    expect(app.shared.practice.log).toEqual([{ start: Date.now() - 125_000, end: Date.now(), tool: "karten" }]);
     expect(bar().querySelector("[data-today]")!.textContent).toBe("2 min");
   });
   it("collapses to a pill, peeks on hover and saves the state", () => {
     click("[data-collapse]");
     expect(bar().classList.contains("collapsed")).toBe(true);
-    expect(app.state.settings.tracker.collapsed).toBe(true);
+    expect(app.shared.settings.tracker.collapsed).toBe(true);
     bar().dispatchEvent(new MouseEvent("mouseenter"));
     expect(bar().classList.contains("peek")).toBe(true);
     bar().dispatchEvent(new MouseEvent("mouseleave"));
@@ -87,31 +86,31 @@ describe("practice bar", () => {
     vi.advanceTimersByTime(5000);
     tracker.pauseAuto();
     expect(bar().classList.contains("live")).toBe(false);
-    expect(app.state.practice.log[0].end - app.state.practice.log[0].start).toBe(5000);
+    expect(app.shared.practice.log[0].end - app.shared.practice.log[0].start).toBe(5000);
     tracker.ping();
     vi.advanceTimersByTime(3000);
     tool = "drill";
     tracker.route("karten");
     expect(bar().classList.contains("live")).toBe(false);
-    expect(app.state.practice.log.at(-1)!.end - app.state.practice.log.at(-1)!.start).toBe(3000);
+    expect(app.shared.practice.log.at(-1)!.end - app.shared.practice.log.at(-1)!.start).toBe(3000);
   });
   it("auto tracking can be switched off", () => {
     tracker.ping();
     vi.advanceTimersByTime(10_000);
     tracker.ping();
-    expect(app.state.practice.log).toHaveLength(1);
+    expect(app.shared.practice.log).toHaveLength(1);
     click("[data-auto]");
-    expect(app.state.settings.tracker.auto).toBe(false);
+    expect(app.shared.settings.tracker.auto).toBe(false);
     vi.advanceTimersByTime(120_000);
     tracker.ping();
-    expect(app.state.practice.log).toHaveLength(1);
+    expect(app.shared.practice.log).toHaveLength(1);
   });
   it("timer preset runs out, flashes once and logs its time", () => {
     click("[data-preset='5']");
     click("[data-tm-toggle]");
     vi.advanceTimersByTime(5 * 60_000 + 1000);
     expect(bar().classList.contains("flash")).toBe(true);
-    expect(app.state.practice.log.reduce((n, i) => n + i.end - i.start, 0)).toBe(5 * 60_000);
+    expect(app.shared.practice.log.reduce((n, i) => n + i.end - i.start, 0)).toBe(5 * 60_000);
     expect(bar().querySelector("[data-tm]")!.textContent).toBe("00:00");
   });
   it("splits a running stopwatch when the tool changes", () => {
@@ -121,6 +120,6 @@ describe("practice bar", () => {
     tracker.route("karten");
     vi.advanceTimersByTime(5000);
     click("[data-sw-toggle]");
-    expect(app.state.practice.log.map((i) => [i.tool, i.end - i.start])).toEqual([["karten", 10_000], ["drill", 5000]]);
+    expect(app.shared.practice.log.map((i) => [i.tool, i.end - i.start])).toEqual([["karten", 10_000], ["drill", 5000]]);
   });
 });

@@ -1,11 +1,11 @@
 import { daysLeft, storageBreakdown } from "../core/storage-stats";
 import { exportJson, parseImport, STORAGE_LIMIT, storageUsage } from "../core/store";
 import type { Page } from "../main";
-import { num } from "./fmt";
+import { num } from "../../../shared/fmt";
 import { setLocale, t } from "./i18n";
 import { setGuitarScale } from "../core/stats";
 import { header } from "./progress";
-import { type Probe, runProbe } from "./storage-probe";
+import { type Probe, runProbe } from "../../../shell/storage-probe";
 
 const DAY_MS = 86_400_000;
 const UNLIMITED_DAYS = 100 * 365;

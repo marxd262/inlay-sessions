@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { defaultState } from "../core/store";
 import { homePage } from "./home";
 import { faviconHref, logoMark } from "./logo";
-import { applyTheme } from "./theme";
+import { applyTheme } from "../../../shell/theme";
 
 describe("logo", () => {
   it("the mark is the given mono SVG in the current text colour", () => {

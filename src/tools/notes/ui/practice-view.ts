@@ -1,6 +1,6 @@
 import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
 import { type Tool, TOOLS } from "../core/tools";
-import { durationText } from "./fmt";
+import { durationText } from "../../../shared/fmt";
 import { t } from "./i18n";
 
 const DAY_MS = 86_400_000;

@@ -6,7 +6,7 @@ import { INSTRUMENTS } from "../core/instrument";
 import type { Page } from "../main";
 import { renderFretboard, stringName } from "./fretboard";
 import { label, t } from "./i18n";
-import { ICON } from "./icons";
+import { ICON } from "../../../shared/icons";
 import { header } from "./progress";
 import { createGateMeter } from "./gate-meter";
 import { version } from "../../../../package.json";

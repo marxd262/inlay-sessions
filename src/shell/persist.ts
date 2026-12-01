@@ -14,7 +14,13 @@ export async function openPersistence(env: { idb?: IDBFactory; ls: Storage; now:
     const db = await ShellDb.open(env.idb, env.tools);
     const stored = await db.load();
     if (stored) return { kind: "indexeddb", db, whole: stored };
-    if (env.ls.getItem(STORAGE_KEY) === null) return { kind: "indexeddb", db, whole: defaultWhole(env.tools) };
+    if (env.ls.getItem(STORAGE_KEY) === null) {
+      // write the defaults once, so the db knows what is stored: a tab that never saved must not overwrite
+      // another tab's first save with its defaults when it flushes before taking that save over
+      const whole = defaultWhole(env.tools);
+      await db.save(whole);
+      return { kind: "indexeddb", db, whole };
+    }
     // an earlier visit had to use localStorage: move it in, and drop the old key only after it is written
     const whole = loadWhole(env.ls, env.tools, env.now);
     await db.replaceAll(whole);
