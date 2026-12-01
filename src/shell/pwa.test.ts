@@ -22,10 +22,19 @@ describe("app icons", () => {
 describe("manifest", () => {
   it("names the app and its icons", () => {
     const m = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
-    expect(m).toMatchObject({ name: "NoteLearner", short_name: "NoteLearner", start_url: "./", scope: "./", display: "standalone", background_color: "#141415", theme_color: "#141415" });
+    expect(m).toMatchObject({ name: "Inlay Sessions", short_name: "Inlay Sessions", description: "guitar practice that measures, not judges.", start_url: "./", scope: "./", display: "standalone", background_color: "#141415", theme_color: "#141415" });
     expect(m.icons.map((i: { src: string }) => i.src)).toEqual(["icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"]);
     expect(m.icons[2].purpose).toBe("maskable");
     for (const i of m.icons) expect(existsSync(`public/${i.src}`)).toBe(true);
+  });
+});
+
+describe("service worker caches", () => {
+  it("uses and cleans up only inlay-sessions caches: NoteLearner may run on the same origin", () => {
+    const sw = readFileSync("public/sw.js", "utf8");
+    expect(sw).toMatch(/const CACHE = "inlay-sessions-v\d+"/);
+    expect(sw).toContain('k.startsWith("inlay-sessions-")');
+    expect(sw).not.toContain("notelearner");
   });
 });
 
@@ -129,7 +138,7 @@ describe("service worker", () => {
   it("precaches the page, manifest and icons on install and takes over at once", async () => {
     const w = runWorker(async () => res("net"));
     await w.install();
-    const cached = [...w.stores.get("notelearner-v1")!.keys()];
+    const cached = [...w.stores.get("inlay-sessions-v1")!.keys()];
     for (const p of ["", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"]) expect(cached).toContain(SCOPE + p);
     expect(w.self.skipWaiting).toHaveBeenCalled();
   });
@@ -139,7 +148,7 @@ describe("service worker", () => {
     await w.install();
     const out = await w.fetchEvent(req("./"));
     expect(out).toMatchObject({ body: "new version" });
-    expect(w.stores.get("notelearner-v1")!.get(SCOPE)!.body).toBe("new version");
+    expect(w.stores.get("inlay-sessions-v1")!.get(SCOPE)!.body).toBe("new version");
   });
 
   it("offline it serves the cached version; an uncached page falls back to the app", async () => {
@@ -156,7 +165,7 @@ describe("service worker", () => {
     const w = runWorker(async () => res("server error", false));
     await w.install();
     expect(await w.fetchEvent(req("./"))).toMatchObject({ ok: false });
-    expect(w.stores.get("notelearner-v1")!.get(SCOPE)!.body).toBe("precached ./");
+    expect(w.stores.get("inlay-sessions-v1")!.get(SCOPE)!.body).toBe("precached ./");
   });
 
   it("leaves non-GET and foreign requests alone", async () => {
@@ -165,13 +174,14 @@ describe("service worker", () => {
     expect(await w.fetchEvent({ method: "GET", url: "https://other.example/x.js", mode: "no-cors" })).toBe("untouched");
   });
 
-  it("activate removes old notelearner caches only, then claims the pages", async () => {
+  it("activate removes old inlay-sessions caches only (NoteLearner's stay), then claims the pages", async () => {
     const w = runWorker(async () => res("net"));
-    w.stores.set("notelearner-v0", new Map());
+    w.stores.set("inlay-sessions-v0", new Map());
+    w.stores.set("notelearner-v1", new Map());
     w.stores.set("other-app", new Map());
     await w.install();
     await w.activate();
-    expect([...w.stores.keys()].sort()).toEqual(["notelearner-v1", "other-app"]);
+    expect([...w.stores.keys()].sort()).toEqual(["inlay-sessions-v1", "notelearner-v1", "other-app"]);
     expect(w.self.clients.claim).toHaveBeenCalled();
   });
 });

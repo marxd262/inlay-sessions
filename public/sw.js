@@ -1,6 +1,6 @@
-// NoteLearner service worker: network first, so an online visit always gets the newest version;
+// Inlay Sessions service worker: network first, so an online visit always gets the newest version;
 // offline the last loaded version comes from the cache. Progress lives in IndexedDB and is never touched here.
-const CACHE = "notelearner-v1";
+const CACHE = "inlay-sessions-v1"; // never NoteLearner's caches: that app may run on the same origin
 const FILES = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -12,7 +12,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("notelearner-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("inlay-sessions-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

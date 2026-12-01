@@ -1,43 +1,24 @@
 // Starts Inlay Sessions: loads the whole state, renders the route, saves (debounced), keeps tabs in sync and runs the
 // practice-time bar. Pages of the shell itself come from shellPages; tools bring their own.
+import { dataPage } from "./data-page";
+import { homePage } from "./home";
 import { setLocale, t } from "./i18n";
 import { showNotice } from "./notice";
 import { openPersistence, requestPersistence } from "./persist";
 import { restore } from "./practice";
+import { practicePage } from "./practice-page";
 import { registerPwa } from "./pwa";
 import { resolve, type ShellRoute } from "./router";
 import { scheduleSkeleton } from "./skeleton";
 import { applyTheme } from "./theme";
 import { mountTracker } from "./tracker";
-import type { Tool, ToolCtx, Whole } from "./types";
+import type { ShellCtx, ShellPage, Tool, ToolCtx, Whole } from "./types";
 import { loadWhole, serializeWhole, STORAGE_KEY } from "./whole";
 
 const SAVE_DEBOUNCE_MS = 250;
 const CHANNEL = "inlay-sessions"; // never "notelearner": the old app may run on this origin at the same time
 
-/** What the shell's own pages get. */
-export type ShellCtx = {
-  readonly whole: Whole;
-  tools: Tool[];
-  save(): boolean;
-  /** Replace everything (import); false when writing failed. */
-  replace(w: Whole): Promise<boolean>;
-  notice(msg: string): void;
-  /** Language, note names or design changed: rebuild shared chrome. */
-  onLocale(): void;
-  storage: "indexeddb" | "localStorage";
-};
-export type ShellPage = (root: HTMLElement, ctx: ShellCtx) => (() => void) | void;
-
-// filled in by the shell pages (start, practice time, data); until then a plain list of the tools
-let shellPages: Record<ShellRoute, ShellPage> = {
-  home: (root, ctx) => {
-    root.innerHTML = `<h1>${t().name}</h1><ul>${ctx.tools.map((tool) => `<li><a href="#/${tool.id}">${tool.text().name}</a></li>`).join("")}</ul>`;
-  },
-  zeit: () => {},
-  daten: () => {},
-};
-export const setShellPages = (pages: Record<ShellRoute, ShellPage>) => void (shellPages = pages);
+const shellPages: Record<ShellRoute, ShellPage> = { home: homePage, zeit: practicePage, daten: dataPage };
 
 export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: boolean }) {
   const root = document.getElementById("app")!;
@@ -154,6 +135,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
       onLocale();
     },
     storage: p.kind,
+    stats: async () => (db ? db.stats() : null),
   };
 
   let cleanup: (() => void) | void;

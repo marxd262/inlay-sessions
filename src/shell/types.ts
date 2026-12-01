@@ -79,10 +79,27 @@ export type ToolCtx<S> = {
 /** Renders into root; returns a cleanup (timers, listeners, audio). arg: the rest of the hash after the route. */
 export type Page<S = any> = (root: HTMLElement, app: ToolCtx<S>, arg?: string) => (() => void) | void;
 
+/** What the shell's own pages (start, practice time, data) get. */
+export type ShellCtx = {
+  readonly whole: Whole;
+  tools: Tool[];
+  save(): boolean;
+  /** Replace everything (import); false when writing failed. */
+  replace(w: Whole): Promise<boolean>;
+  notice(msg: string): void;
+  /** Language, note names or design changed: apply them and rebuild shared chrome. */
+  onLocale(): void;
+  storage: "indexeddb" | "localStorage";
+  /** Row counts per IndexedDB store; null without IndexedDB. */
+  stats(): Promise<{ stores: Record<string, number>; version: number } | null>;
+};
+export type ShellPage = (root: HTMLElement, ctx: ShellCtx) => (() => void) | void;
+
 export type Tool<S = any> = {
   /** Lowercase letters only; part of routes, storage keys and practice areas. */
   id: string;
-  text(): { name: string; blurb: string };
+  /** areas: names of the practice-time areas (see area()), shown on the practice-time page. */
+  text(): { name: string; blurb: string; areas?: Record<string, string> };
   /** SVG markup. */
   icon: string;
   /** "" is the tool's start; keys have no leading slash. */

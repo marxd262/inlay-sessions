@@ -10,7 +10,7 @@ export function testTool(): Tool<TestState> {
   };
   return {
     id: "test",
-    text: () => ({ name: "Test Tool", blurb: "for shell tests" }),
+    text: () => ({ name: "Test Tool", blurb: "for shell tests", areas: { b: "Bee", other: "Other" } }),
     icon: "<svg></svg>",
     routes: { "": page("start"), b: page("b"), "b/c": page("b/c") },
     area: (route) => (route.startsWith("b") ? "b" : "other"),
