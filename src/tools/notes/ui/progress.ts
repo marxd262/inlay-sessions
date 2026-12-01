@@ -10,12 +10,12 @@ import { ICON } from "../../../shared/icons";
 import { renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, heat, heatMarks, LOCKED, UNSEEN, zonePopupHtml } from "./heat";
 
-// practice time and data cover every tool, so those tabs lead to the shell's pages
-const TABS = [["notes", "#/notes/fortschritt"], ["time", "#/zeit"], ["data", "#/daten"], ["guitar", "#/notes/fortschritt/gitarre"]] as const;
+// practice time, log, guitar and data of every tool are in Allgemein; Notes shows its own share of the time
+const TABS = [["notes", "#/notes/fortschritt"], ["time", "#/notes/fortschritt/zeit"]] as const;
 
 export function header(active: (typeof TABS)[number][0]): string {
   const tr = t();
-  const name = { notes: tr.progress.tabNotes, time: tr.progress.tabTime, data: tr.progress.tabData, guitar: tr.progress.tabGuitar };
+  const name = { notes: tr.progress.tabNotes, time: tr.progress.tabTime };
   return `<a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a><h1>${tr.progress.title}</h1>
     <nav class="tabs" data-tabs>${TABS.map(([k, href]) => `<a href="${href}"${k === active ? ' aria-current="page"' : ""}>${name[k]}</a>`).join("")}</nav>`;
 }
@@ -104,4 +104,12 @@ export const progressPage: Page = (root, app) => {
       )
       .join("")}</tbody>`;
   root.append(h, table);
+};
+
+/** Progress › Practice time: Notes' share, drawn by the shell (figures, days, areas; editing is in Allgemein › Log). */
+export const progressTimePage: Page = (root, app) => {
+  root.innerHTML = header("time");
+  const el = document.createElement("div");
+  root.append(el);
+  app.practiceView?.(el);
 };

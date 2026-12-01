@@ -46,6 +46,16 @@ describe("boot", () => {
     expect(handle.area()).toBe("test.b");
   });
 
+  it("tool pages get a practice view of their own tool", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    handle.whole().shared.practice.log.push({ start: Date.now() - 600_000, end: Date.now() - 300_000, tool: "test.b" }, { start: Date.now() - 200_000, end: Date.now() - 80_000, tool: "shell" });
+    const el = document.createElement("div");
+    handle.ctx("test").practiceView(el);
+    expect(el.querySelector("[data-stat='today']")!.textContent).toBe("5 min");
+    expect(el.textContent).toContain("Bee");
+  });
+
   it("an unknown route goes to the start page", async () => {
     location.hash = "#/nope";
     handle = await boot([testTool()], { standalone: false, pwa: false });

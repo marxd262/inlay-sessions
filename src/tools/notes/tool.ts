@@ -11,7 +11,7 @@ import { drillPage } from "./ui/drill";
 import { homePage } from "./ui/home";
 import { setLocale, t } from "./ui/i18n";
 import { logoMark } from "./ui/logo";
-import { progressPage } from "./ui/progress";
+import { progressPage, progressTimePage } from "./ui/progress";
 import { sessionPage } from "./ui/session";
 
 const AREAS = ["karten", "drill", "weak"];
@@ -35,6 +35,7 @@ export const notesTool: Tool<AppState> = {
     karten: sessionPage("learn"),
     weak: sessionPage("weak"),
     fortschritt: progressPage,
+    "fortschritt/zeit": progressTimePage,
   },
   area: (route) => (AREAS.includes(route) ? route : "other"),
   data: notesData,

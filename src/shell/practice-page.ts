@@ -4,8 +4,8 @@ import { generalHead } from "./general";
 import { t } from "./i18n";
 import { byTool, totalsByTool } from "./practice";
 import { periodTotals, toolColor } from "./practice-stats";
-import { dayBars, lastDays, toolKeys, toolName, toolSplit } from "./practice-view";
-import type { ShellPage } from "./types";
+import { dayBars, keyInfo, lastDays, toolKeys, toolName, toolSplit } from "./practice-view";
+import type { ShellPage, Tool, Whole } from "./types";
 
 /** The four figures of a practice log, with data-stat hooks. */
 export function statsRow(p: ReturnType<typeof periodTotals>): string {
@@ -36,3 +36,17 @@ export const practicePage: ShellPage = (root, ctx) => {
     <section class="bytool" data-bytool>${ranked.map((id) => `<div class="bytool-row"><span>${toolName(ctx.tools, id)} ${durationText(perTool[id])}</span><span class="bytool-bar"><span style="background:${toolColor(ctx.tools, id)};width:${((perTool[id] / maxTool) * 100).toFixed(1)}%"></span></span></div>`).join("")}</section>
     <p class="actions"><a href="#/log">${tp.toLog}</a></p>`);
 };
+
+/** One tool's practice time, offered to its pages through ToolCtx.practiceView: by area, editing stays in the log. */
+export function renderToolPractice(el: HTMLElement, whole: Whole, tools: Tool[], toolId: string): void {
+  const tp = t().time;
+  const mine = (key: string) => key.startsWith(`${toolId}.`);
+  const log = whole.shared.practice.log.filter((i) => mine(i.tool));
+  const now = Date.now();
+  const k = keyInfo(tools.filter((tool) => tool.id === toolId), log);
+  k.keys = k.keys.filter(mine);
+  const days30 = lastDays(log, 30, now, k.keys);
+  el.innerHTML = `${statsRow(periodTotals(log, now))}
+    <section class="practice"><div class="practice-head"><h2>${tp.last30}</h2></div>${dayBars(days30, k)}<div class="split">${toolSplit(totalsByTool(log, 0, now + 1, k.keys), k)}</div></section>
+    <p class="actions"><a href="#/log">${tp.toLog}</a></p>`;
+}

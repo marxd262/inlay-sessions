@@ -152,8 +152,6 @@ const de = {
     upcoming: "kommend",
     tabNotes: "Noten",
     tabTime: "Übungszeit",
-    tabData: "Daten",
-    tabGuitar: "Gitarre",
   },
   tracker: {
     auto: "Auto",
@@ -336,8 +334,6 @@ const en: Dict = {
     upcoming: "upcoming",
     tabNotes: "Notes",
     tabTime: "Practice time",
-    tabData: "Data",
-    tabGuitar: "Guitar",
   },
   tracker: {
     auto: "Auto",

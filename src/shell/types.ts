@@ -79,6 +79,8 @@ export type ToolCtx<S> = {
   /** Language or note names changed: rebuild shared chrome. */
   onLocale(): void;
   storage: "indexeddb" | "localStorage";
+  /** Renders this tool's practice time (figures, 30 days by area, split by area, a link to the log) into el. */
+  practiceView(el: HTMLElement): void;
 };
 /** Renders into root; returns a cleanup (timers, listeners, audio). arg: the rest of the hash after the route. */
 export type Page<S = any> = (root: HTMLElement, app: ToolCtx<S>, arg?: string) => (() => void) | void;

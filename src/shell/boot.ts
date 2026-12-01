@@ -9,7 +9,7 @@ import { showNotice } from "./notice";
 import { runLegacyImports } from "./legacy";
 import { openPersistence, requestPersistence } from "./persist";
 import { restore } from "./practice";
-import { practicePage } from "./practice-page";
+import { practicePage, renderToolPractice } from "./practice-page";
 import { registerPwa } from "./pwa";
 import { resolve, type ShellRoute } from "./router";
 import { scheduleSkeleton } from "./skeleton";
@@ -133,6 +133,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
         pauseTracking: () => tracker.pauseAuto(),
         onLocale,
         storage: p.kind,
+        practiceView: (el) => renderToolPractice(el, whole, tools, tool.id),
       });
     return ctxs.get(tool.id)!;
   };

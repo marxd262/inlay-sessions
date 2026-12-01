@@ -1,16 +1,18 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { defaultState } from "../core/store";
-import { progressPage } from "./progress";
+import { renderToolPractice } from "../../../shell/practice-page";
+import { notesTool } from "../tool";
+import { progressPage, progressTimePage } from "./progress";
 import { notesApp } from "../core/testutil";
 
 describe("progressPage", () => {
   // replaces NoteLearner's "both tabs link to each other": practice time and data are the shell's pages now
-  it("tabs lead to the Notes pages and to the shell's practice time and data, back leads to the Notes start", () => {
+  it("tabs: notes and Notes practice time only; back leads to the Notes start", () => {
     const root = document.createElement("div");
     progressPage(root, notesApp());
     const hrefs = [...root.querySelectorAll<HTMLAnchorElement>("[data-tabs] a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["#/notes/fortschritt", "#/zeit", "#/daten", "#/notes/fortschritt/gitarre"]);
+    expect(hrefs).toEqual(["#/notes/fortschritt", "#/notes/fortschritt/zeit"]);
     expect(root.querySelector("[data-tabs] a[aria-current='page']")!.getAttribute("href")).toBe("#/notes/fortschritt");
     expect(root.querySelector("a.back")!.getAttribute("href")).toBe("#/notes");
   });
@@ -62,5 +64,30 @@ describe("progressPage", () => {
     const e = root.querySelector<HTMLElement>("[data-allnote-card=\"gtr6-std:allnote:4\"]")!;
     const c = root.querySelector<HTMLElement>("[data-allnote-card=\"gtr6-std:allnote:0\"]")!;
     expect(e.style.background).not.toBe(c.style.background); // answered vs never answered
+  });
+});
+
+describe("practice time in Notes", () => {
+  it("shows only Notes' areas, links to the log and edits nothing itself", () => {
+    const app = notesApp();
+    const now = Date.now();
+    app.shared.practice.log.push(
+      { start: now - 3_600_000, end: now - 3_000_000, tool: "notes.karten" },
+      { start: now - 2_000_000, end: now - 1_700_000, tool: "notes.drill" },
+      { start: now - 1_000_000, end: now - 400_000, tool: "shell" },
+      { start: now - 900_000, end: now - 800_000, tool: "vibrato.free" },
+    );
+    app.practiceView = (el) => renderToolPractice(el, { version: 1, shared: app.shared, tools: {} }, [notesTool], "notes");
+    const root = document.createElement("div");
+    progressTimePage(root, app);
+    expect(root.querySelector("[data-tabs] [aria-current='page']")!.getAttribute("href")).toBe("#/notes/fortschritt/zeit");
+    expect(root.querySelector("[data-stat='today']")!.textContent).toBe("15 min");
+    const text = root.textContent!;
+    expect(text).toContain("Karten");
+    expect(text).toContain("Drill");
+    expect(text).not.toContain("Inlay Sessions");
+    expect(text).not.toContain("vibrato");
+    expect(root.querySelector("a[href='#/log']")).not.toBeNull();
+    expect(root.querySelector("[data-edit], [data-del]")).toBeNull();
   });
 });

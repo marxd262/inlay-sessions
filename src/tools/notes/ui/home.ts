@@ -168,7 +168,7 @@ function renderPractice(el: HTMLElement, log: Interval[]) {
   const now = Date.now();
   const days = lastDays(log, 7, now);
   const week = totalsByTool(log, days[0].from, now + 1, TOOLS);
-  el.innerHTML = `<div class="practice-head"><h3><a href="#/zeit">${tp.title}</a></h3>
+  el.innerHTML = `<div class="practice-head"><h3><a href="#/notes/fortschritt/zeit">${tp.title}</a></h3>
       <span class="practice-sum">${tp.today} <strong data-p-today>${durationText(sumMs(days[6].totals))}</strong> · ${tp.week} <strong data-p-week>${durationText(sumMs(week))}</strong></span></div>
     ${dayBars(days)}
     <div class="split" data-p-split>${toolSplit(week)}</div>`;
