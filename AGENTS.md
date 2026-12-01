@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Guide for AI coding agents working on NoteLearner. Read this before changing code. For what the app does, see [README.md](README.md); for why it behaves the way it does, see the design documents in [docs/design](docs/design) (German).
+Guide for AI coding agents working on Inlay Sessions. Read this before changing code. For what the app does, see [README.md](README.md); for why it is built this way, see [docs/design](docs/design) and [docs/superpowers/specs](docs/superpowers/specs) (German). Inlay Notes' own design documents (from NoteLearner) are in [docs/notes/design](docs/notes/design).
 
 ## What this is
 
-A fretboard-note trainer that runs entirely in the browser. `npm run build` produces one self-contained `dist/index.html` (via `vite-plugin-singlefile`) that users open from disk over `file://`. There is no server and no backend, and the app has no runtime dependencies. Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
+A set of guitar practice tools on one shell. `npm run build` produces self-contained files (via `vite-plugin-singlefile`) that users open from disk over `file://`: `dist/index.html` with every tool and one file per tool (`dist/notes.html`). There is no server and no backend, and the app has no runtime dependencies. Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
 
 Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template strings. There is no framework, so do not add one.
 
@@ -12,62 +12,73 @@ Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template 
 
 ```sh
 npm install
-npm test                 # vitest run — the whole suite, ~460 tests
-npx tsc --noEmit -p .    # type check (tests do not type-check)
-npm run build            # dist/index.html
-npm run dev              # dev server
+npm test                 # vitest run — the whole suite
+npx tsc --noEmit -p .    # type check (tests included)
+npm run build            # dist/index.html and dist/notes.html, one Vite run per file (scripts/build.mjs)
+npm run check:file       # opens both built files over file:// in headless Edge and fails on errors
+npm run dev              # dev server for the toolkit; npm run dev:notes for Inlay Notes alone
 ```
 
 - **Windows:** run Vitest from a path with an uppercase drive letter (`cd C:/dev/...`); started from `c:/...` the suite fails.
-- Run all three (tests, tsc, build) before you call a change done.
+- Run tests, tsc and build before you call a change done.
 - Every push to `main` runs `.github/workflows/pages.yml`: type check, tests, build, then deploy `dist/` to GitHub Pages. A red suite blocks the deploy.
 
 ## Layout
 
 | Folder | Responsibility |
 |---|---|
-| `src/main.ts` | Boot, hash router (`#/`, `#/drill`, `#/karten`, `#/weak`, `#/fortschritt[/zeit, /daten, /gitarre]`), debounced saving, cross-tab sync via `BroadcastChannel` |
-| `src/core/` | Pure logic: state and migration (`store.ts`), IndexedDB/localStorage persistence (`db.ts`, `persist.ts`), attempt statistics (`stats.ts`), card selection (`select.ts`), unlock order (`unlock.ts`), practice-time log (`practice.ts`), instrument model (`instrument.ts`) |
-| `src/drill/` | Drill engine: string sequences (`sequence.ts`), beat timeline (`timeline.ts`), Web Audio metronome (`metronome.ts`), beat judging (`beat-judge.ts`, `beat-clock.ts`), step-1 follow mode (`follow.ts`), round summary (`tally.ts`) |
-| `src/audio/` | Guitar input: device opening (`input.ts`, `open-saved.ts`), YIN pitch detection (`pitch.ts`), pluck/onset tracking with noise gate (`note-tracker.ts`), turning plucks into answers (`guitar-answers.ts`), synthetic test signals (`test-signals.ts`) |
-| `src/ui/` | Pages and widgets. A page is `(root, app) => cleanup`; see the `Page` and `App` types in `main.ts` |
-| `src/styles.css` | The single stylesheet with all design tokens (see below) |
-| `public/` | Copied next to `index.html` unchanged: `sw.js` (service worker, network first), `manifest.webmanifest`, `icons/*.png`. Registered by `src/ui/pwa.ts` only on https/localhost, never on `file://` or in the dev server |
-| `scripts/make-icons.mjs` | Renders `public/icons/*.png` from the logo shapes (Node built-ins only); run it after changing the logo |
-| `logo/` | SVG marks: `notelearner-mark-mono.svg` is imported with `?raw` by `src/ui/logo.ts` (home mark and favicon, recoloured to the accent); `notelearner-mark.svg` is the full-colour mark used in the README |
+| `src/shell/` | The app around the tools: `boot.ts` (load, render the route, debounced saving, tab sync, legacy imports), `router.ts`, `types.ts` (the tool contract), `whole.ts` (the stored state, normalization, export/import), `db.ts`/`persist.ts` (IndexedDB, localStorage fallback), `legacy.ts` (one-time takeover from old apps), `practice.ts` + `tracker.ts` (practice time), pages `home.ts`, `practice-page.ts`, `data-page.ts`, and `i18n.ts`, `theme.ts`, `logo.ts` |
+| `src/shared/` | What shell and tools both use: `styles.css` (all design tokens), `icons.ts`, `fmt.ts`, `note-names.ts` |
+| `src/tools/notes/` | Inlay Notes (formerly NoteLearner): `tool.ts` (the tool object), `data.ts` (its stored part), `legacy.ts`/`legacy-db.ts` (reading NoteLearner's data), `core/`, `drill/`, `audio/`, `ui/` |
+| `src/entries/` | `toolkit.ts` and `notes.ts`: which tools a build boots |
+| `public/` | Copied next to `index.html` (toolkit build only): `sw.js` (service worker, network first), `manifest.webmanifest`, `icons/*.png`. Registered by `src/shell/pwa.ts` only on https/localhost |
+| `scripts/` | `build.mjs`, `file-check.mjs`, `make-icons.mjs` (renders `public/icons/*.png` from the Inlay mark; run it after changing the mark) |
 
-Logic lives in `core/`, `drill/` and `audio/` with no DOM access, and is tested directly. `ui/` wires it to the DOM.
+**The shell never imports a tool** (`src/shell/boundary.test.ts` checks it). Logic lives without DOM access where it can and is tested directly.
+
+## Adding a tool
+
+A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`) and an entry in `src/entries/toolkit.ts` (plus its own entry and HTML file for a standalone build):
+
+- `id` (lowercase letters; part of routes `#/<id>/<route>`, storage keys and practice areas `<id>.<area>`), `text()` (name, blurb, area names in the current language), `icon`, `routes` (`""` is the tool's start), `area(route)`.
+- `data`: `defaults`, `normalize` (untrusted input, field by field), `serialize` (compact JSON), optional `growth`, and an `idb` adapter: values as `kv`, rows in its own stores (`stores`, `write` only what changed, `committed`, `forget`, `load`). A new row store needs `DB_VERSION` in `src/shell/db.ts` bumped.
+- Optional: `summary` (one line on the start-page tile), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it).
+- Pages get a `ToolCtx`: `shared` (settings, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`.
+- Language, design, note names, practice time and backups belong to the shell; a tool does not store its own copies.
 
 ## Conventions
 
-- **Tests first.** Each behaviour change gets a failing test, then the fix. UI tests mount a page into happy-dom and drive it with real key events and clicks (`window.dispatchEvent(new KeyboardEvent("keydown", …))`). Audio and timing are faked:
+- **Tests first.** Each behaviour change gets a failing test, then the fix. Shell tests use `src/shell/testing/` (a minimal test tool, an in-memory Storage, a shell page context). UI tests mount a page into happy-dom and drive it with real key events and clicks (`window.dispatchEvent(new KeyboardEvent("keydown", …))`). Notes pages get their context from `notesApp()` in `src/tools/notes/core/testutil.ts`. Audio and timing are faked:
   - Fake `AudioContext`: its `currentTime` is driven by the test, and `getOutputTimestamp` maps context seconds to ms.
   - Fake input whose `read()` returns `tone(hz)` or silence.
   - Fake `raf`, plus `vi.useFakeTimers()`.
-  - See `src/ui/drill-guitar.test.ts` for the full harness. Use `seededRng` from `core/testutil.ts` for deterministic shuffles.
-- **Every user-visible string goes through `src/ui/i18n.ts`** with both `de` and `en`. The `en` dictionary is typed against `de`, so a missing key fails tsc. Note names go through `label(pc, pref)`, which respects the user's naming setting (English, German H/B, solfège).
-- **Styling:** use the tokens in `:root` of `styles.css`:
+  - See `src/tools/notes/ui/drill-guitar.test.ts` for the full harness. Use `seededRng` from `core/testutil.ts` for deterministic shuffles.
+- **Every user-visible string goes through i18n** (`src/shell/i18n.ts`, and each tool's own, e.g. `src/tools/notes/ui/i18n.ts`) with both `de` and `en`. The `en` dictionary is typed against `de`, so a missing key fails tsc. The names "Inlay Sessions", the tool names and the claim are English in both languages for now. Note names go through `label(pc, pref)`, which respects the shared naming setting (English, German H/B, solfège).
+- **Styling:** use the tokens in `:root` of `src/shared/styles.css`:
   - Spacing: `--space-*` on a 4 px grid.
   - Type and radius: `--fs-*`, `--radius-*`.
   - Colour: `--text/--text2/--muted`, `--accent`, `--ok/--bad`, `--line*`.
   - Light and dark are each authored explicitly (`[data-theme]` plus `prefers-color-scheme`); never invert one to get the other.
   - Chrome stays neutral graphite with one pearl-blue accent; colour belongs to the fretboard and data.
   - No gradients on chrome, glows, emoji or uppercase labels.
-  - Icons come from `src/ui/icons.ts` (one stroke family).
+  - Icons come from `src/shared/icons.ts` (one stroke family).
 - **New CSS** is appended near related rules. Global `button` styles are strong (height, background, inset shadow), so reset them explicitly for text-like buttons (see `.queue button`).
 - **Comments** explain why, in one line. Code and comments are in English, and UI copy is in both languages.
 - **No new dependencies** for things a few lines of code can do.
 - **Persistence:**
-  - `AppState` (`core/store.ts`) is versioned. `loadState` migrates and normalizes untrusted input field by field.
-  - Never drop user progress silently: corrupt data is backed up under `notelearner.v1.corrupt-<ts>`.
-  - Attempts are stored compactly as `[ts, ms, correct, flags]`.
+  - Everything is one versioned `Whole` (`src/shell/whole.ts`): `shared` plus `tools[id]`. Untrusted input is normalized field by field; data of a tool that is not registered is kept.
+  - Storage names: IndexedDB `inlay-sessions`, localStorage `inlay-sessions.v1`, tab channel `inlay-sessions`, caches `inlay-sessions-*`. Never silently drop progress: a corrupt localStorage save is backed up under `inlay-sessions.v1.corrupt-<ts>`.
+  - **NoteLearner may still run on the same origin** (`marxd262.github.io`): its names (`notelearner`, `notelearner.v1`, `notelearner.probe`, channel `notelearner`, caches `notelearner-*`) are read once by the legacy import and never written.
+  - Notes attempts are stored compactly as `[ts, ms, correct, flags]` and as rows in `notes.attempts`.
 
-## Domain notes that are easy to get wrong
+## Inlay Notes: domain notes that are easy to get wrong
+
+Paths in this section are inside `src/tools/notes/`.
 
 - **Strings are indexed 0 = low E (string 6) … 5 = high e (string 1).** UI labels use guitar numbering via `stringNumber()`.
 - **Drill passes (steps 1–3)** go `6 5 4 3 2 1 2 3 4 5` (10 beats), and the next pass starts on 6 again, so no string is played twice in a row at the seam. Step 4 is `6→1` then `1→6` (12 beats, two notes); step 5 is one half pass per note, alternating direction. `cycleLen()` in `ui/drill.ts` must match `cycleStrings()` in `drill/sequence.ts`.
 - **Card kinds vs directions:** `CardKind` is `pos2name | text2name | name2pos | zone | allnote`, but only `pos2name`/`name2pos` are a `Direction` with their own unlock list and target. `text2name` (the position in words) has its own statistics, unlocks with `pos2name` and uses its target, like `zone` follows `name2pos`. Use `unlockedIdsFor()` and `KEYBOARD_ONLY` instead of indexing by kind. Area cards (`zone`, and `allnote` = every place of a note on frets 0–12) share one `ZoneCard` shape and the `isArea()` check; both unlock when all their places are free in name → position. With the guitar, `allnote` goes string by string from low E, because pitch alone cannot tell strings apart and the same pitch lies on up to three strings there.
-- **Sound on answers:** `src/audio/guitar-voice.ts` renders the note of a place (calibrated Karplus-Strong string, tanh drive, eight biquads). Its numbers are measured on a real guitar recording (design doc `docs/design/2026-12-01-ton-beim-antworten-design.md` §6) — do not retune them by ear without a new recording. `src/ui/voice.ts` plays one note at a time with 30 ms fades and stays silent without Web Audio. Karten plays only with keyboard input (a guitar's microphone would hear the speaker) and silences on the next question, pause, end and leaving.
+- **Sound on answers:** `audio/guitar-voice.ts` renders the note of a place (calibrated Karplus-Strong string, tanh drive, eight biquads). Its numbers are measured on a real guitar recording (design doc `docs/notes/design/2026-12-01-ton-beim-antworten-design.md` §6) — do not retune them by ear without a new recording. `ui/voice.ts` plays one note at a time with 30 ms fades and stays silent without Web Audio. Karten plays only with keyboard input (a guitar's microphone would hear the speaker) and silences on the next question, pause, end and leaving.
 - **Rounds:** a round is one shuffled set: 7 naturals (steps 1, 2, 5), the accidentals (step 3) or 9 pairs (step 4); `roundSize()` gives the size. The drill shows the current round as buttons (`DrillTimeline.round(i)`), and `jumpTo(item, fromBeat)` rewrites the future from a beat on.
 - **Guitar answers:**
   - Only plucks count, not sustained notes. A pluck is a rise over the gate (armed only after the level was ≥ 6 dB below it) or a jump ≥ 12 dB.
@@ -79,7 +90,7 @@ Logic lives in `core/`, `drill/` and `audio/` with no DOM access, and is tested 
 
 ## Verifying UI changes
 
-Unit tests cover behaviour, so check layout in a real browser after visual changes: build, open `dist/index.html`, and try both themes.
+Unit tests cover behaviour, so check layout in a real browser after visual changes: build, open `dist/index.html` (and `dist/notes.html`), and try both themes.
 
 For guitar input without a guitar, Chromium can play a WAV file as the microphone:
 

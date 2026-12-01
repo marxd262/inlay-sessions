@@ -42,3 +42,15 @@ describe("home stand: one board, a switch per direction", () => {
   });
 
 });
+
+describe("way back", () => {
+  it("the way back to Inlay Sessions sits above the header, as on every other page", () => {
+    const root = document.createElement("div");
+    homePage(root, notesApp());
+    const back = root.querySelector<HTMLAnchorElement>("a.back")!;
+    expect(back.getAttribute("href")).toBe("#/");
+    expect(back.textContent).toContain("Inlay Sessions");
+    expect(back.closest(".home-head")).toBeNull();
+    expect(back.nextElementSibling!.classList.contains("home-head")).toBe(true);
+  });
+});

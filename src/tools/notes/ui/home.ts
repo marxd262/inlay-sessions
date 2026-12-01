@@ -89,8 +89,8 @@ export const homePage: Page = (root, app) => {
   };
 
   root.innerHTML = `
+    <a class="back" href="#/">${ICON.arrowLeft} ${tr.shellName}</a>
     <header class="home-head">
-      <a class="back" href="#/">${ICON.arrowLeft} ${tr.shellName}</a>
       <h1 class="wordmark">${logoMark(24)}${tr.toolName}</h1>
     </header>
     <div class="lede-row"><p class="lede">${th.tagline}</p></div>
