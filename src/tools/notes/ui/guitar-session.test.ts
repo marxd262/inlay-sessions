@@ -278,7 +278,7 @@ describe("guitar edge cases", () => {
     const { root } = mount(d);
     await start();
     expect(root.querySelector("[data-stage]")!.textContent).toContain("verweigert");
-    expect(root.querySelector('[data-stage] a[href="#/notes/fortschritt/gitarre"]')).not.toBeNull();
+    expect(root.querySelector('[data-stage] a[href="#/gitarre"]')).not.toBeNull();
   });
 
   it("device unplugged during a question: the session pauses and shows the disconnect text", async () => {

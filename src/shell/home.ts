@@ -1,6 +1,6 @@
 // The start page: name and claim, the shared settings, one tile per tool and the Allgemein tile, then how much and
 // on which days you practised (figures, the week per tool, the year as a calendar), and the backup reminder.
-import { durationText, kbd } from "../shared/fmt";
+import { durationText, esc, kbd } from "../shared/fmt";
 import { ICON } from "../shared/icons";
 import { LANG_NAMES, NAMING_NAMES, t } from "./i18n";
 import { logoMark } from "./logo";
@@ -80,7 +80,7 @@ export const homePage: ShellPage = (root, ctx) => {
         <span class="tool-head"><h2>${tr.general.title}</h2><span class="tool-key">${kbd(String(generalKey))}</span></span>
         <ul class="general-links">
           <li data-general="zeit"><a href="#/zeit">${th.generalTime}</a><span>${durationText(p.d7)} ${th.perWeek}</span></li>
-          <li data-general="gitarre"><a href="#/gitarre">${tr.general.tabs.gitarre}</a><span>${input.deviceLabel ? th.deviceChannel(input.deviceLabel, input.channel) : th.notSetUp}</span></li>
+          <li data-general="gitarre"><a href="#/gitarre">${tr.general.tabs.gitarre}</a><span>${input.deviceLabel ? th.deviceChannel(esc(input.deviceLabel), input.channel) : th.notSetUp}</span></li>
           <li data-general="daten"><a href="#/daten">${tr.general.tabs.daten}</a><span>${backupAge === null ? th.noBackup : th.backupAgo(backupAge)}</span></li>
         </ul>
       </section>

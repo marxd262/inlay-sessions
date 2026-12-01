@@ -312,6 +312,7 @@ describe("drill: judging with the metronome", () => {
     play(ctx, root, COUNT_IN_MS + 500, right);
     d.input.end();
     expect(root.querySelector("[data-guitar-msg]")!.textContent).toContain("Gerät getrennt");
+    expect(root.querySelector('[data-guitar-msg] a')!.getAttribute("href")).toBe("#/gitarre");
     const before = results(root, "right") + results(root, "wrong") + results(root, "none");
     play(ctx, root, 3 * 500, silent);
     expect(vi.getTimerCount()).toBeGreaterThan(0);

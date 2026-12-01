@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homePage } from "./home";
 import { setLocale } from "./i18n";
@@ -179,5 +180,19 @@ describe("shell start page", () => {
     expect([labels[1][0]!.slice(0, 3), labels[1][1]]).toEqual(["Jan", "5"]); // 1 January 2026 is in the fifth week
     expect(labels).toHaveLength(13);
   });
-});
 
+  it("the year's level colours apply to the year only, not to the guitar page's level rows", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).not.toMatch(/^\[data-level=/m);
+  });
+
+  it("an imported device name is shown as text, never as markup", () => {
+    const ctx = shellCtx();
+    ctx.whole.shared.settings.input = { deviceId: "x", deviceLabel: '<img src=x onerror="alert(1)">', channel: 1, gateDb: -50 };
+    const root = document.createElement("div");
+    homePage(root, ctx);
+    const line = root.querySelector("[data-general='gitarre']")!;
+    expect(line.querySelector("img")).toBeNull();
+    expect(line.textContent).toContain("<img src=x");
+  });
+});

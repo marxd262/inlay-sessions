@@ -4,6 +4,8 @@ import { t } from "../shell/i18n";
 export const num = (n: number, digits: number) =>
   n.toLocaleString(t().locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const secs = (ms: number, digits = 2) => `${num(ms / 1000, digits)} s`;
+/** A stored or imported string, shown as text inside HTML. */
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export const kbd = (k: string) => `<span class="kbd">${k}</span>`;
 
 /** "24 min" / "1 h 4 min" */

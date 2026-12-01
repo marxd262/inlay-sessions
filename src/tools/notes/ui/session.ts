@@ -632,7 +632,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       if (evalEl.hidden) popup.hide();
       const micError = gi.error();
       if (micError && (phase === "idle" || phase === "paused"))
-        stage.innerHTML = `<div class="sub">${micError} · <a href="#/notes/fortschritt/gitarre">${tr.session.guitarSetup}</a></div>`;
+        stage.innerHTML = `<div class="sub">${micError} · <a href="#/gitarre">${tr.session.guitarSetup}</a></div>`;
       else if (phase === "idle") stage.innerHTML = `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : tr.session.nothingFree}</div>`;
       else if (phase === "paused") stage.innerHTML = `<div class="sub">${tr.session.paused} · ${kbd("Space")} ${tr.session.toResume}</div>`;
       else if (byName(card)) {

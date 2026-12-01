@@ -115,7 +115,7 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
     /** An open error or "device disconnected", with the way to the guitar settings; the drill stays usable. */
     function renderGuitarMsg() {
       const msg = guitar() ? gi.error() : null;
-      $("[data-guitar-msg]").innerHTML = msg ? `${msg} · <a href="#/notes/fortschritt/gitarre">${tr.session.guitarSetup}</a>` : "";
+      $("[data-guitar-msg]").innerHTML = msg ? `${msg} · <a href="#/gitarre">${tr.session.guitarSetup}</a>` : "";
     }
     function setInput(m: "keyboard" | "guitar") {
       if (app.state.settings.answerInput === m) return;

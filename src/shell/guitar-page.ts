@@ -8,6 +8,7 @@ import type { ShellPage } from "./types";
 import { renderFretboard, stringName } from "../shared/fretboard";
 import { label } from "../shared/note-names";
 import { t } from "./i18n";
+import { esc } from "../shared/fmt";
 import { ICON } from "../shared/icons";
 import { generalHead } from "./general";
 import { createGateMeter } from "../shared/gate-meter";
@@ -25,7 +26,6 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2);
 };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export type ReportData = {
   date: Date;

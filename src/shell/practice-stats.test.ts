@@ -109,4 +109,14 @@ describe("week and colours", () => {
     expect(toolColor(tools, "bends.hold")).toBe("var(--tool-other)");
     expect(weekByTool([entry("2026-12-03T09:00:00", 5, "bends.hold")], NOW)[6].byTool).toEqual({ bends: 5 * MIN });
   });
+
+  it("an absurd entry (an import centuries off) is cut to the needed days", () => {
+    const absurd: Interval = { start: -8e15, end: 9e12, tool: "test.b" };
+    const t0 = performance.now();
+    const y = yearCells([absurd], NOW);
+    const n = streak([absurd], NOW);
+    expect(performance.now() - t0).toBeLessThan(200);
+    expect(y.weeks[52][3].level).toBe(4);
+    expect(n).toBeGreaterThan(365);
+  });
 });
