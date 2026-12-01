@@ -69,6 +69,8 @@ describe("progressPage", () => {
 
 describe("practice time in Notes", () => {
   it("shows only Notes' areas, links to the log and edits nothing itself", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00")); // noon: entries minutes ago are still today
     const app = notesApp();
     const now = Date.now();
     app.shared.practice.log.push(
@@ -90,5 +92,6 @@ describe("practice time in Notes", () => {
     expect(text).not.toContain("vibrato");
     expect(root.querySelector("a[href='#/log']")).not.toBeNull();
     expect(root.querySelector("[data-edit], [data-del]")).toBeNull();
+    vi.useRealTimers();
   });
 });

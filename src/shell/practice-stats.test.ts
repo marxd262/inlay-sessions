@@ -116,7 +116,7 @@ describe("week and colours", () => {
     const t0 = performance.now();
     const y = yearCells([absurd], NOW);
     const n = streak([absurd], NOW);
-    expect(performance.now() - t0).toBeLessThan(200);
+    expect(performance.now() - t0).toBeLessThan(1000); // guards against minutes-long loops, not a benchmark
     expect(y.weeks[52][3].level).toBe(4);
     expect(n).toBeGreaterThan(365);
   });

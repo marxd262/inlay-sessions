@@ -47,6 +47,9 @@ describe("boot", () => {
   });
 
   it("tool pages get a practice view of their own tool", async () => {
+    // noon: entries minutes ago must still be today (only Date is faked; IndexedDB needs real timers)
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T12:00:00"));
     location.hash = "#/test";
     handle = await boot([testTool()], { standalone: false, pwa: false });
     handle.whole().shared.practice.log.push({ start: Date.now() - 600_000, end: Date.now() - 300_000, tool: "test.b" }, { start: Date.now() - 200_000, end: Date.now() - 80_000, tool: "shell" });
@@ -54,6 +57,7 @@ describe("boot", () => {
     handle.ctx("test").practiceView(el);
     expect(el.querySelector("[data-stat='today']")!.textContent).toBe("5 min");
     expect(el.textContent).toContain("Bee");
+    vi.useRealTimers();
   });
 
   it("an unknown route goes to the start page", async () => {
