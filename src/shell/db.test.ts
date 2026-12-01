@@ -101,4 +101,23 @@ describe("ShellDb", () => {
     (await ShellDb.open(f, [])).close();
     await expect(ShellDb.open(f, [testTool()])).rejects.toThrow(/bump DB_VERSION/);
   });
+
+  it("lifts a tool's stored input setting into the shared part on load", async () => {
+    const f = new IDBFactory();
+    const tool = testTool();
+    tool.liftShared = (raw) => ((raw as { input?: unknown })?.input ? { input: (raw as { input: never }).input } : {});
+    (await ShellDb.open(f, [tool])).close();
+    const open = f.open(DB_NAME);
+    const raw = await new Promise<IDBDatabase>((r) => (open.onsuccess = () => r(open.result)));
+    const tx = raw.transaction("state", "readwrite");
+    tx.objectStore("state").put({ key: "shell.settings", value: { lang: "de", theme: "dark" } });
+    tx.objectStore("state").put({ key: "test.n", value: 1 });
+    tx.objectStore("state").put({ key: "test.input", value: { deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40 } });
+    await new Promise((r) => (tx.oncomplete = r));
+    raw.close();
+    const w = (await (await ShellDb.open(f, [tool])).load())!;
+    expect(w.shared.settings.input).toEqual({ deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40 });
+    expect(w.shared.settings.theme).toBe("dark");
+  });
 });
+

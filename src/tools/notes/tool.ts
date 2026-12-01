@@ -44,4 +44,9 @@ export const notesTool: Tool<AppState> = {
   setLocale: (lang, naming) => setLocale({ lang, naming }),
   onState: (st) => setGuitarScale(st.settings.targetMs),
   legacy: [notelearnerLegacy],
+  // before it was shared, the guitar input lived in Notes' settings
+  liftShared: (raw) => {
+    const input = (raw as { settings?: { input?: unknown } } | null)?.settings?.input;
+    return input && typeof input === "object" ? { input: input as never } : {};
+  },
 };

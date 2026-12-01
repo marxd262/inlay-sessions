@@ -27,8 +27,6 @@ export type Settings = {
   /** Karten and Weak Spots play the note of the place on answers (keyboard input only). */
   sound: boolean;
   drill: DrillSettings;
-  /** Audio input for the guitar test page (and later the guitar switch). channel is 1-based. */
-  input: { deviceId: string | null; deviceLabel: string | null; channel: number; gateDb: number };
 };
 /** Inlay Notes' own part of the stored state; language, design, practice time and backups belong to the shell. */
 export type AppState = {
@@ -53,7 +51,6 @@ export function defaultState(): AppState {
       autoNextBy: { keyboard: { on: false, okMs: 800, badMs: 1500 }, guitar: { on: true, okMs: 1500, badMs: 4000 } },
       sound: true,
       drill: { step: 1, bpm: 40, stringOrder: "original", auto: false, autoCycles: 3, autoSeconds: 30, step1Metronome: false },
-      input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -50 },
     },
     unlocked: { [GUITAR_6_STD.id]: initialUnlocked(GUITAR_6_STD) },
     cards: {},
@@ -93,7 +90,6 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
   const s = raw.settings;
   const t = isObj(s.targetMs) ? s.targetMs : {};
   const dr = isObj(s.drill) ? s.drill : {};
-  const inp = isObj(s.input) ? s.input : {};
   const settings: Settings = {
     targetMs: {
       pos2name: num(t.pos2name, d.targetMs.pos2name, 100, 30_000),
@@ -117,12 +113,6 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
       autoCycles: Math.round(num(dr.autoCycles, d.drill.autoCycles, 1, 10)),
       autoSeconds: Math.round(num(dr.autoSeconds, d.drill.autoSeconds, 5, 120)),
       step1Metronome: dr.step1Metronome === true,
-    },
-    input: {
-      deviceId: typeof inp.deviceId === "string" ? inp.deviceId : null,
-      deviceLabel: typeof inp.deviceLabel === "string" ? inp.deviceLabel : null,
-      channel: Number.isInteger(inp.channel) && inp.channel >= 1 && inp.channel <= 32 ? inp.channel : d.input.channel,
-      gateDb: Math.round(num(inp.gateDb, d.input.gateDb, -80, -10)),
     },
   };
   const unlocked: Record<string, Unlocked> = {};

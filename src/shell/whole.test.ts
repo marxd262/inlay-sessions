@@ -133,3 +133,30 @@ describe("storage edge cases", () => {
     expect(loadWhole(full, tools, 1)).toEqual(defaultWhole(tools));
   });
 });
+
+describe("the guitar input setting (shared)", () => {
+  const settingsOf = (input: unknown) => (normalizeWhole({ version: 1, shared: { settings: { input } }, tools: {} }, tools) as Whole).shared.settings.input;
+  // moved from Notes' guitar-test and gate tests
+  it("defaults and normalisation", () => {
+    expect(defaultWhole(tools).shared.settings.input).toEqual({ deviceId: null, deviceLabel: null, channel: 1, gateDb: -50 });
+    expect(settingsOf({ deviceId: 5, deviceLabel: "Helix", channel: 99 })).toEqual({ deviceId: null, deviceLabel: "Helix", channel: 1, gateDb: -50 });
+    expect(settingsOf({ deviceId: "a", deviceLabel: null, channel: 7 }).channel).toBe(7);
+  });
+  it("gateDb is normalised to -80…-10 as a whole number, default -50", () => {
+    expect(settingsOf({ gateDb: 5 }).gateDb).toBe(-10);
+    expect(settingsOf({ gateDb: -200 }).gateDb).toBe(-80);
+    expect(settingsOf({ gateDb: "x" }).gateDb).toBe(-50);
+    expect(settingsOf({ gateDb: -42.6 }).gateDb).toBe(-43);
+    expect(settingsOf({}).gateDb).toBe(-50);
+  });
+  it("lifts a tool's input setting into the shared part when the shared part has none", () => {
+    const tool = testTool();
+    tool.liftShared = (raw) => ((raw as { input?: unknown })?.input ? { input: (raw as { input: never }).input } : {});
+    const input = { deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40 };
+    const lifted = normalizeWhole({ version: 1, shared: { settings: {} }, tools: { test: { n: 1, input } } }, [tool]) as Whole;
+    expect(lifted.shared.settings.input).toEqual(input);
+    const kept = normalizeWhole({ version: 1, shared: { settings: { input: { ...input, deviceId: "y" } } }, tools: { test: { n: 1, input } } }, [tool]) as Whole;
+    expect(kept.shared.settings.input.deviceId).toBe("y");
+  });
+});
+

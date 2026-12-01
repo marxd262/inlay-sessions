@@ -138,7 +138,7 @@ describe("meter row", () => {
     expect($(root, "[data-meter]").classList.contains("is-off")).toBe(false);
     const handle = $(root, '[data-meter] [role="slider"]');
     key("End", handle); // gate to −10 dB
-    expect(app.state.settings.input.gateDb).toBe(-10);
+    expect(app.shared.settings.input.gateDb).toBe(-10);
     expect(app.save).toHaveBeenCalled();
     expect($(root, "[data-gate-label]").textContent).toBe("Gate −10 dB");
     key(" ");

@@ -40,7 +40,7 @@ export function createGuitarInput(opts: {
   onState?: (kind: "opened" | "error" | "ended") => void;
 }): GuitarInput {
   const { app, deps: d } = opts;
-  const cfg = app.state.settings.input;
+  const cfg = app.shared.settings.input;
   const tr = t();
   let mic: AudioInput | null = null;
   let answers: GuitarAnswers | null = null;

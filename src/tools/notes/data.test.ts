@@ -78,7 +78,7 @@ describe("Inlay Notes data in the shell database", () => {
     const st = defaultState() as unknown as Record<string, unknown> & { settings: Record<string, unknown> };
     expect(st.practice).toBeUndefined();
     expect(st.lastExport).toBeUndefined();
-    for (const k of ["lang", "theme", "naming", "tracker", "persistAsked"]) expect(st.settings[k]).toBeUndefined();
+    for (const k of ["lang", "theme", "naming", "tracker", "persistAsked", "input"]) expect(st.settings[k]).toBeUndefined();
   });
 });
 
@@ -122,3 +122,13 @@ describe("guitar attempts in the shell database", () => {
     expect(back.cards["c"].attempts.at(-1)).toEqual({ ts: 5000, ms: 2500, correct: true, input: "guitar", corrected: true });
   });
 });
+
+describe("lifting the guitar input setting", () => {
+  it("Notes hands a stored input setting to the shell (data from before it was shared)", () => {
+    const input = { deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40 };
+    expect(notesTool.liftShared!({ settings: { input } })).toEqual({ input });
+    expect(notesTool.liftShared!({ settings: {} })).toEqual({});
+    expect(notesTool.liftShared!(null)).toEqual({});
+  });
+});
+

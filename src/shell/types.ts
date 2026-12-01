@@ -15,6 +15,8 @@ export type SharedSettings = {
   naming: Naming;
   tracker: { auto: boolean; collapsed: boolean };
   persistAsked: boolean;
+  /** The guitar input every tool uses; channel is 1-based. */
+  input: { deviceId: string | null; deviceLabel: string | null; channel: number; gateDb: number };
 };
 /** migrated: legacy import id → when it ran; an entry means "never import again". */
 export type Shared = { settings: SharedSettings; practice: Practice; lastExport: number | null; migrated: Record<string, number> };
@@ -115,4 +117,9 @@ export type Tool<S = any> = {
   /** After loading, a legacy import or an import (Notes: setGuitarScale). */
   onState?(state: S): void;
   legacy?: Legacy<S>[];
+  /**
+   * Settings this tool stored itself before they became shared (Notes: the guitar input). `raw` is the tool's stored
+   * part: serialized (localStorage, import) or its IndexedDB values. Used only while the shared part lacks them.
+   */
+  liftShared?(raw: unknown): Partial<SharedSettings>;
 };

@@ -1,6 +1,6 @@
 // IndexedDB persistence of the whole state: shared values and practice phases here, each tool's part through its
 // IdbAdapter. Everything is written in one transaction; save() writes only what changed since the last save.
-import { normalizeShared } from "./whole";
+import { liftShared, normalizeShared } from "./whole";
 import type { Interval, RowWriter, Tool, Whole } from "./types";
 
 export const DB_NAME = "inlay-sessions";
@@ -69,19 +69,19 @@ export class ShellDb {
     const kv = Object.fromEntries((byStore.state as StateRow[]).map((r) => [r.key, r.value])) as Record<string, any>;
     if (!kv["shell.settings"]) return null;
 
+    const own = (t: Tool) =>
+      Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith(`${t.id}.`)).map(([k, v]) => [k.slice(t.id.length + 1), v]));
     const clocks = kv["shell.clocks"] ?? {};
     const shared = normalizeShared({
-      settings: kv["shell.settings"],
+      settings: liftShared(kv["shell.settings"], this.tools, Object.fromEntries(this.tools.map((t) => [t.id, own(t)]))),
       practice: { log: byStore.practice, ...clocks },
       lastExport: kv["shell.lastExport"],
       migrated: kv["shell.migrated"],
     });
     const tools: Record<string, unknown> = {};
     for (const t of this.tools) {
-      const prefix = `${t.id}.`;
-      const own = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));
-      const rows = Object.fromEntries(t.data.idb.stores.map((s) => [s.name, byStore[prefix + s.name]]));
-      tools[t.id] = t.data.idb.load(own, rows) ?? t.data.defaults();
+      const rows = Object.fromEntries(t.data.idb.stores.map((s) => [s.name, byStore[`${t.id}.${s.name}`]]));
+      tools[t.id] = t.data.idb.load(own(t), rows) ?? t.data.defaults();
     }
     this.savedPhases = new Map(shared.practice.log.filter((i) => i.id !== undefined).map((i) => [i.id!, phaseSig(i)]));
     this.savedKv = JSON.stringify(this.kvRows({ version: 1, shared, tools }));

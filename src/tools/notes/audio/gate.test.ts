@@ -42,20 +42,6 @@ describe("gate in the NoteTracker", () => {
   });
 });
 
-describe("settings.input.gateDb", () => {
-  it("defaults to -50 and is normalised to -80…-10 as a whole number", () => {
-    expect(defaultState().settings.input.gateDb).toBe(-50);
-    const raw = JSON.parse(JSON.stringify(defaultState()));
-    raw.settings.input.gateDb = 5;
-    expect((normalizeState(raw) as AppState).settings.input.gateDb).toBe(-10);
-    raw.settings.input.gateDb = "x";
-    expect((normalizeState(raw) as AppState).settings.input.gateDb).toBe(-50);
-    raw.settings.input.gateDb = -42.6;
-    expect((normalizeState(raw) as AppState).settings.input.gateDb).toBe(-43);
-    delete raw.settings.input.gateDb;
-    expect((normalizeState(raw) as AppState).settings.input.gateDb).toBe(-50);
-  });
-});
 
 /** A buffer whose last `p` share is the new signal and the rest the old one: how an analyser window fills after a pluck. */
 const mixed = (oldBuf: Float32Array, newBuf: Float32Array, p: number) =>

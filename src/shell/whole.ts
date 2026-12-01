@@ -30,6 +30,7 @@ const defaultSettings = (): SharedSettings => ({
   naming: "en",
   tracker: { auto: true, collapsed: false },
   persistAsked: false,
+  input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: GATE_DB },
 });
 
 export const defaultShared = (): Shared => ({ settings: defaultSettings(), practice: emptyPractice(), lastExport: null, migrated: {} });
@@ -37,6 +38,9 @@ export const defaultShared = (): Shared => ({ settings: defaultSettings(), pract
 export function defaultWhole(tools: Tool[]): Whole {
   return { version: 1, shared: defaultShared(), tools: Object.fromEntries(tools.map((t) => [t.id, t.data.defaults()])) };
 }
+
+/** Default noise gate (dB) of the guitar input. */
+const GATE_DB = -50;
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === "object" && v !== null && !Array.isArray(v);
 const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -64,6 +68,7 @@ export function normalizePractice(raw: unknown): Practice {
 export function normalizeSettings(raw: unknown): SharedSettings {
   const s = isObj(raw) ? raw : {};
   const d = defaultSettings();
+  const inp = isObj(s.input) ? s.input : {};
   return {
     lang: oneOf(s.lang, ["de", "en"] as const, d.lang),
     theme: oneOf(s.theme, ["system", "light", "dark"] as const, d.theme),
@@ -73,7 +78,22 @@ export function normalizeSettings(raw: unknown): SharedSettings {
       collapsed: typeof s.tracker?.collapsed === "boolean" ? s.tracker.collapsed : d.tracker.collapsed,
     },
     persistAsked: s.persistAsked === true,
+    input: {
+      deviceId: typeof inp.deviceId === "string" ? inp.deviceId : null,
+      deviceLabel: typeof inp.deviceLabel === "string" ? inp.deviceLabel : null,
+      channel: Number.isInteger(inp.channel) && inp.channel >= 1 && inp.channel <= 32 ? inp.channel : d.input.channel,
+      gateDb: fin(inp.gateDb) ? Math.round(Math.min(-10, Math.max(-80, inp.gateDb))) : d.input.gateDb,
+    },
   };
+}
+
+/** Raw shared settings plus what tools stored themselves before it became shared; keys already there win. */
+export function liftShared(settings: unknown, tools: Tool[], parts: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = isObj(settings) ? { ...settings } : {};
+  for (const t of tools)
+    if (t.liftShared && t.id in parts)
+      for (const [k, v] of Object.entries(t.liftShared(parts[t.id]))) if (!(k in out)) out[k] = v;
+  return out;
 }
 
 export function normalizeShared(raw: unknown): Shared {
@@ -97,7 +117,8 @@ export function normalizeWhole(raw: unknown, tools: Tool[]): Whole | { error: st
     if (isObj(s) && "error" in s && Object.keys(s).length === 1) return { error: `${t.id}: ${s.error}` };
     parts[t.id] = s;
   }
-  return { version: 1, shared: normalizeShared(raw.shared), tools: parts };
+  const shared = { ...raw.shared, settings: liftShared(raw.shared.settings, tools, isObj(raw.tools) ? raw.tools : {}) };
+  return { version: 1, shared: normalizeShared(shared), tools: parts };
 }
 
 /** Compact JSON: practice log as [start s, end s, tool key], each tool in its own serialized form. */

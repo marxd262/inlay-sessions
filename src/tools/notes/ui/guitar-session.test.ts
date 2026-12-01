@@ -544,7 +544,8 @@ describe("gate and the window in Karten", () => {
 
   it("with the gate above the playing level nothing is judged and the dot stays grey", async () => {
     const d = deps();
-    const { root, app } = mount(d, (s) => (s.settings.input.gateDb = -10));
+    const { root, app } = mount(d);
+    app.shared.settings.input.gateDb = -10;
     await start();
     signal = quiet;
     tick();

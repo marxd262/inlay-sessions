@@ -97,7 +97,7 @@ export function createGuitarTestPage(deps: Partial<GuitarDeps> = {}): Page {
   return (root, app) => {
     const tr = t();
     const tg = tr.guitar;
-    const cfg = app.state.settings.input;
+    const cfg = app.shared.settings.input;
     const inst = INSTRUMENTS.find((i) => i.id === app.state.settings.instrumentId) ?? INSTRUMENTS[0];
     const st: TestState = { input: null, last: null, detections: [], peaks: [], lastError: null };
     let opening = false;

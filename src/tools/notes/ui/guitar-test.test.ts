@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AudioInput, InputError } from "../../../shared/audio/input";
 import { tone } from "../../../shared/audio/test-signals";
-import { defaultState, normalizeState, type Settings } from "../core/store";
+import type { SharedSettings } from "../../../shell/types";
+import { defaultState } from "../core/store";
 import { readFileSync } from "node:fs";
 import { createGuitarTestPage, type GuitarDeps } from "./guitar-test";
 import { sessionPage } from "./session";
@@ -44,13 +45,14 @@ function deps(over: Partial<GuitarDeps> & { input?: AudioInput } = {}) {
   };
 }
 
-function mount(d: ReturnType<typeof deps>, patch: Partial<Settings> = {}) {
+function mount(d: ReturnType<typeof deps>, patch: { input?: SharedSettings["input"] } = {}) {
   const state = defaultState();
-  Object.assign(state.settings, patch);
   const save = vi.fn(() => true);
+  const app = notesApp(state, { save });
+  if (patch.input) app.shared.settings.input = patch.input;
   const root = document.createElement("div");
-  const stop = createGuitarTestPage(d)(root, notesApp(state, { save })) as () => void;
-  return { root, state, save, stop };
+  const stop = createGuitarTestPage(d)(root, app) as () => void;
+  return { root, state, app, save, stop };
 }
 const start = async (root: HTMLElement) => {
   root.querySelector<HTMLButtonElement>("[data-start]")!.click();
@@ -114,19 +116,19 @@ describe("guitar test page", () => {
   });
 
   it("changing the channel is saved in settings.input", async () => {
-    const { root, state, save } = mount(deps({ input: fakeInput({ channels: 4 }) }));
+    const { root, state, app, save } = mount(deps({ input: fakeInput({ channels: 4 }) }));
     await start(root);
     const sel = root.querySelector<HTMLSelectElement>("[data-channel]")!;
     sel.value = "3";
     sel.dispatchEvent(new Event("change"));
-    expect(state.settings.input.channel).toBe(3);
+    expect(app.shared.settings.input.channel).toBe(3);
     expect(save).toHaveBeenCalled();
   });
 
   it("start saves the opened device", async () => {
-    const { root, state } = mount(deps({ input: fakeInput({ id: "helix", label: "Line 6 Helix" }) }));
+    const { root, state, app } = mount(deps({ input: fakeInput({ id: "helix", label: "Line 6 Helix" }) }));
     await start(root);
-    expect(state.settings.input).toMatchObject({ deviceId: "helix", deviceLabel: "Line 6 Helix" });
+    expect(app.shared.settings.input).toMatchObject({ deviceId: "helix", deviceLabel: "Line 6 Helix" });
   });
 
   it("missing getUserMedia shows the unsupported text and keeps the board", async () => {
@@ -178,18 +180,18 @@ describe("guitar test page", () => {
       if (o.deviceId === "old") throw new InputError("notFound", "gone");
       return fakeInput({ id: "new", label: "USB Interface" });
     });
-    const { root, state } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, state, app } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
     await start(root);
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }]);
     expect(root.querySelector("[data-status]")!.textContent).toContain("Helix");
-    expect(state.settings.input.deviceId).toBe("new");
+    expect(app.shared.settings.input.deviceId).toBe("new");
   });
 
   it("a saved channel above the received count falls back to 1 and is saved", async () => {
-    const { root, state } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
+    const { root, state, app } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
     await start(root);
     expect(root.querySelector<HTMLSelectElement>("[data-channel]")!.value).toBe("1");
-    expect(state.settings.input.channel).toBe(1);
+    expect(app.shared.settings.input.channel).toBe(1);
   });
 
   it("device unplugged: stops, shows the text, no frame loop left", async () => {
@@ -219,11 +221,11 @@ describe("review fixes", () => {
       return o.deviceId === "new" ? fakeInput({ id: "new", label: "Helix" }) : fakeInput({ id: "default", label: "Mic" });
     });
     const d = deps({ openInput: open, listInputs: vi.fn(async () => [{ deviceId: "default", label: "Mic" }, { deviceId: "new", label: "Helix" }]) });
-    const { root, state } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, state, app } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
     await start(root);
     await flush();
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }, { deviceId: "new" }]);
-    expect(state.settings.input).toMatchObject({ deviceId: "new", deviceLabel: "Helix" });
+    expect(app.shared.settings.input).toMatchObject({ deviceId: "new", deviceLabel: "Helix" });
     expect(root.querySelector("[data-status]")!.textContent).not.toContain("fehlt");
   });
 
@@ -270,17 +272,6 @@ describe("review fixes", () => {
   });
 });
 
-describe("settings.input", () => {
-  it("defaults and normalisation", () => {
-    expect(defaultState().settings.input).toEqual({ deviceId: null, deviceLabel: null, channel: 1, gateDb: -50 });
-    const raw = JSON.parse(JSON.stringify(defaultState()));
-    raw.settings.input = { deviceId: 5, deviceLabel: "Helix", channel: 99 };
-    const s = normalizeState(raw) as { settings: Settings };
-    expect(s.settings.input).toEqual({ deviceId: null, deviceLabel: "Helix", channel: 1, gateDb: -50 });
-    raw.settings.input = { deviceId: "a", deviceLabel: null, channel: 7 };
-    expect((normalizeState(raw) as { settings: Settings }).settings.input.channel).toBe(7);
-  });
-});
 
 describe("gate on the test page", () => {
   it("a gate meter for the chosen channel; under the gate no note is shown", async () => {
@@ -295,11 +286,11 @@ describe("gate on the test page", () => {
 
   it("moving the gate saves settings.input.gateDb, shows it and applies at once", async () => {
     const d = deps({ input: fakeInput({ ch: 0, buf: tone(110).map((v) => v * 0.1) }) });
-    const { root, state, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10 } });
+    const { root, state, app, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10 } });
     await start(root);
     const handle = root.querySelector<HTMLElement>('[data-gate-row] [role="slider"]')!;
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); // −80 dB
-    expect(state.settings.input.gateDb).toBe(-80);
+    expect(app.shared.settings.input.gateDb).toBe(-80);
     expect(save).toHaveBeenCalled();
     expect(root.querySelector("[data-gate-row]")!.textContent).toContain("−80 dB");
     for (const t of [0, 16, 32, 48, 64]) tick(t);
@@ -374,7 +365,7 @@ describe("cleanup round: test page", () => {
       }),
       listInputs: vi.fn(async () => [{ deviceId: "a", label: "A" }, { deviceId: "b", label: "B" }]),
     });
-    const { root, state } = mount(d);
+    const { root, state, app } = mount(d);
     await flush();
     root.querySelector<HTMLButtonElement>("[data-start]")!.click();
     const sel = root.querySelector<HTMLSelectElement>("[data-device]")!;
@@ -387,7 +378,7 @@ describe("cleanup round: test page", () => {
     await flush();
     await flush();
     expect(opened.at(-1)).toBe("b");
-    expect(state.settings.input.deviceId).toBe("b");
+    expect(app.shared.settings.input.deviceId).toBe("b");
   });
 
   it("many channels keep readable, wrapping level bars", () => {
@@ -397,14 +388,14 @@ describe("cleanup round: test page", () => {
   });
 
   it("Karten and the test page share one gate setting", async () => {
-    const { root, state, stop } = mount(deps());
+    const { root, state, app, stop } = mount(deps());
     root.querySelector<HTMLElement>('.gmeter [role="slider"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(state.settings.input.gateDb).toBe(-49);
+    expect(app.shared.settings.input.gateDb).toBe(-49);
     stop();
     const r2 = document.createElement("div");
     document.body.replaceChildren(r2);
     state.settings.answerInput = "guitar";
-    const off = sessionPage("learn", deps())(r2, notesApp(state, { save: vi.fn(() => true) }));
+    const off = sessionPage("learn", deps())(r2, notesApp(state, { save: vi.fn(() => true), shared: app.shared }));
     expect(r2.querySelector('.gmeter [role="slider"]')!.getAttribute("aria-valuenow")).toBe("-49");
     off?.();
   });
