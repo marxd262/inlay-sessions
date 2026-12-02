@@ -103,6 +103,19 @@ describe("the start page", () => {
 });
 
 describe("Inlay Metronome's stylesheet", () => {
+  it("the mode's fields are all the same width: equal columns, the number fills a stepper, sliders run the full width", () => {
+    const css = readFileSync("src/tools/metronome/styles.css", "utf8");
+    expect(css).toMatch(/\.met-fields \{[^}]*display: grid; grid-template-columns: repeat\(auto-fill, minmax\(288px, 1fr\)\)/);
+    expect(css).toMatch(/\.met-fields \.stepper > input\[type="number"\] \{ flex: 1 1 72px;/);
+    expect(css).toMatch(/\.met-fields \.field > input\[type="range"\] \{ max-width: none; \}/);
+  });
+  it("wide screens: the settings on the left, the tempo with start/stop on the right, half the width each", () => {
+    const css = readFileSync("src/tools/metronome/styles.css", "utf8");
+    expect(css).toMatch(/@media \(min-width: 1000px\) \{ \[data-tool="metronome"\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); grid-auto-flow: row dense;/);
+    expect(css).toMatch(/> \.met-stage \{ grid-column: 2;/);
+    expect(css).toMatch(/> \.met-fields \{ grid-column: 1;/);
+    expect(css).not.toMatch(/grid-row: 5/); // no row numbers: the fields find the row next to the tempo themselves
+  });
   it("in the grid the beat is a square, its subdivisions a little smaller, centred on it", () => {
     const css = readFileSync("src/tools/metronome/styles.css", "utf8");
     expect(css).toMatch(/\.met-beat \{[^}]*align-items: center/);
