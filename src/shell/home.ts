@@ -7,7 +7,7 @@ import { logoMark } from "./logo";
 import { periodTotals, streak, weekByTool, yearCells } from "./practice-stats";
 import { dayBars, toolKeys, toolSplit } from "./practice-view";
 import { storageUsage } from "./storage-stats";
-import type { Lang, Naming, ShellCtx, ShellPage, Theme } from "./types";
+import type { Lang, Naming, ShellCtx, ShellPage, Theme, Tool } from "./types";
 
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
@@ -39,6 +39,18 @@ function yearHtml(ctx: ShellCtx, now: number): string {
       <span class="year-nav"><button type="button" class="icon-btn" data-year-prev aria-label="${th.olderMonths}"${older ? "" : " disabled"}>‹</button><button type="button" class="icon-btn" data-year-next aria-label="${th.newerMonths}"${calendarBack ? "" : " disabled"}>›</button></span></div>
     <div class="year-scroll"><div class="year-months">${months}</div><div class="year" data-year role="img" aria-label="${summary}">${cells}</div></div>
     <div class="year-scale">${th.less} ${[0, 1, 2, 3, 4].map((l) => `<span data-level="${l}"></span>`).join("")} ${th.more}</div></section>`;
+}
+
+/** The tools in tile order: the one with the latest practice time first, the others as built. */
+function tileOrder(ctx: ShellCtx): { tool: Tool; key: number }[] {
+  const tiles = ctx.tools.map((tool, i) => ({ tool, key: i + 1 }));
+  let last: string | undefined, end = -Infinity;
+  for (const i of ctx.whole.shared.practice.log) {
+    const id = i.tool.split(".")[0];
+    if (i.end > end && ctx.tools.some((tool) => tool.id === id)) (last = id), (end = i.end);
+  }
+  const lead = tiles.findIndex((x) => x.tool.id === last);
+  return lead > 0 ? [tiles[lead], ...tiles.filter((_, i) => i !== lead)] : tiles;
 }
 
 export const homePage: ShellPage = (root, ctx) => {
@@ -76,12 +88,12 @@ export const homePage: ShellPage = (root, ctx) => {
     </header>
     <div class="lede-row"><p class="lede">${tr.claim}</p>${backupHint}</div>
     ${ctx.storage !== "indexeddb" && usage > 0.8 ? `<p class="warn" role="alert"><a href="#/daten">${th.storageWarn(Math.round(usage * 100))}</a></p>` : ""}
-    <nav class="tools" aria-label="${th.tools}">
-      ${ctx.tools.map((tool, i) => {
+    <nav class="tools home-tiles" aria-label="${th.tools}">
+      ${tileOrder(ctx).map(({ tool, key }, i) => {
         const text = tool.text();
         const summary = tool.summary?.(ctx.whole.tools[tool.id], shared);
-        return `<a class="tool" href="#/${tool.id}" data-tool-tile aria-keyshortcuts="${i + 1}">
-        <span class="tool-head">${tool.icon}<h2>${text.name}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
+        return `<a class="tool${i === 0 ? " tool-lead" : ""}" href="#/${tool.id}" data-tool-tile aria-keyshortcuts="${key}">
+        <span class="tool-head">${tool.icon}<h2>${text.name}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(key))}</span></span>
         <p>${text.blurb}</p>
         ${summary ? `<span class="tool-piece piece-text">${summary}</span>` : ""}</a>`;
       }).join("")}

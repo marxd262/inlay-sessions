@@ -6,6 +6,8 @@ import { setLocale } from "./i18n";
 import { durationText } from "../shared/fmt";
 import { periodTotals } from "./practice-stats";
 import { shellCtx } from "./testing/shell-ctx";
+import { testTool } from "./testing/test-tool";
+import { defaultWhole } from "./whole";
 
 const DAY = 86_400_000;
 afterEach(() => {
@@ -33,6 +35,21 @@ describe("shell start page", () => {
     expect(tiles[0].textContent).toContain("Test Tool");
     expect(tiles[0].textContent).toContain("for shell tests");
     expect(tiles[0].textContent).toContain("0 done");
+  });
+
+  it("the tool used last leads: first tile, highlighted; the others keep their order, every tool keeps its key", () => {
+    const tools = [testTool(), { ...testTool(), id: "two" }, { ...testTool(), id: "three" }];
+    const tiles = (log: { start: number; end: number; tool: string }[]) => {
+      const whole = defaultWhole(tools);
+      whole.shared.practice.log = log;
+      const root = document.createElement("div");
+      homePage(root, shellCtx(tools, whole));
+      return [...root.querySelectorAll<HTMLAnchorElement>("[data-tool-tile]")].map((a) => [a.getAttribute("href"), a.getAttribute("aria-keyshortcuts"), a.classList.contains("tool-lead")]);
+    };
+    expect(tiles([])).toEqual([["#/test", "1", true], ["#/two", "2", false], ["#/three", "3", false]]);
+    // the latest practice time belongs to "three"; time on shell pages and of tools no longer built does not count
+    expect(tiles([{ start: 0, end: 1000, tool: "two.b" }, { start: 2000, end: 3000, tool: "three.other" }, { start: 4000, end: 5000, tool: "shell" }, { start: 6000, end: 7000, tool: "gone.x" }]))
+      .toEqual([["#/three", "3", true], ["#/test", "1", false], ["#/two", "2", false]]);
   });
 
   it("key 1 opens the first tool", () => {

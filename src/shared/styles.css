@@ -501,6 +501,12 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .actions .pause-hint { margin-left: var(--space-3); color: var(--muted); font-size: var(--fs-s); }
 
 /* start page: Allgemein tile, figures, the week and the year */
+/* the tool tiles: all the same size, the tool used last first and a little larger (one row on wide screens) */
+.home-tiles { grid-template-columns: 1fr; }
+@media (min-width: 640px) { .home-tiles { grid-template-columns: 1fr 1fr; } .home-tiles > .tool-lead { grid-column: 1 / -1; } }
+@media (min-width: 1000px) { .home-tiles { display: flex; } .home-tiles > * { flex: 1 1 0; min-width: 0; } .home-tiles > .tool-lead { flex-grow: 1.4; } }
+.home-tiles .tool-piece { height: auto; min-height: 37px; } /* narrow tiles: the summary wraps instead of being cut */
+.home-tiles .piece-text { white-space: normal; line-height: 20px; }
 .general-tile { background: var(--raised); cursor: default; }
 .general-links { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
 .general-links li { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-s); }
