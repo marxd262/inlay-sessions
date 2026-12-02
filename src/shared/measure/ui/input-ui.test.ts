@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AudioInput } from "../../audio/input";
+import { type AudioInput, InputError } from "../../audio/input";
 import { defaultShared } from "../../../shell/whole";
 import { setLocale } from "../../../shell/i18n";
 import { engine } from "../engine";
@@ -94,5 +94,66 @@ describe("the measuring input row", () => {
     for (const l of fake.stateListeners) l();
     expect(el.querySelector("[data-resume]")).toBeNull();
     row.destroy();
+  });
+
+  it("the automatic start never switches to another input when the saved one is missing", async () => {
+    openShared.mockImplementation(async ({ deviceId }: { deviceId: string | null }) => {
+      if (deviceId === "helix") throw new InputError("notFound", "gone");
+      return { ...input(), deviceId: "laptop", deviceLabel: "Laptop" };
+    });
+    const c = ctx();
+    const el = document.createElement("div");
+    const row = inputRow(el, c, () => {});
+    await flush();
+    expect(openShared).toHaveBeenCalledTimes(1);
+    expect(engine.state.open).toBe(false);
+    expect(el.querySelector("[data-open]")).not.toBeNull();
+    expect(el.querySelector("[data-err]")!.textContent).not.toBe("");
+    expect(c.shared.settings.input.deviceId).toBe("helix");
+    row.destroy();
+  });
+
+  it("a click may fall back to the default input: it says so and keeps the saved device", async () => {
+    openShared.mockImplementation(async ({ deviceId }: { deviceId: string | null }) => {
+      if (deviceId === "helix") throw new InputError("notFound", "gone");
+      return { ...input(), deviceId: "laptop", deviceLabel: "Laptop" };
+    });
+    const c = ctx();
+    c.shared.settings.input.deviceLabel = "Helix";
+    const el = document.createElement("div");
+    const row = inputRow(el, c, () => {});
+    await flush();
+    el.querySelector<HTMLButtonElement>("[data-open]")!.click();
+    await flush();
+    expect(engine.state.open).toBe(true);
+    expect(el.textContent).toContain("Helix"); // "the saved device Helix is missing …"
+    expect(c.shared.settings.input).toMatchObject({ deviceId: "helix", deviceLabel: "Helix" });
+    expect(c.save).not.toHaveBeenCalled();
+    row.destroy();
+  });
+
+  it("leaving while the input still opens closes it again and saves nothing", async () => {
+    let release!: (i: AudioInput) => void;
+    const closed = vi.fn();
+    openShared.mockImplementation(({ deviceId }: { deviceId: string | null }) => {
+      if (deviceId === "helix") return Promise.reject(new InputError("notFound", "gone"));
+      return new Promise<AudioInput>((r) => (release = (i) => r({ ...i, close: closed })));
+    });
+    const c = ctx();
+    c.shared.settings.input.deviceLabel = "Helix";
+    const el = document.createElement("div");
+    const row = inputRow(el, c, () => {});
+    await flush();
+    el.querySelector<HTMLButtonElement>("[data-open]")!.click();
+    await flush();
+    row.destroy();
+    engine.close(); // what the page does on leaving
+    release({ ...input(), deviceId: "laptop", deviceLabel: "Helix" });
+    await flush();
+    await flush();
+    expect(engine.state.open).toBe(false);
+    expect(closed).toHaveBeenCalled();
+    expect(openShared).toHaveBeenCalledTimes(3); // automatic try, then the click: saved, default; nothing after leaving
+    expect(c.save).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DB_NAME, ShellDb } from "./db";
 import { ping, removeEntry, updateEntry } from "./practice";
 import { testTool } from "./testing/test-tool";
@@ -82,6 +82,25 @@ describe("ShellDb", () => {
     expect((await db.load())!.tools.test).toEqual({ n: 5, rows: [7] });
   });
 
+  it("an import in a file with fewer tools replaces only its own tools: the others keep their progress", async () => {
+    const f = new IDBFactory();
+    const a = testTool(), b = { ...testTool(), id: "other" };
+    const full = await ShellDb.open(f, [a, b]);
+    const w = defaultWhole([a, b]);
+    (w.tools.test as { n: number }).n = 3;
+    (w.tools.other as { n: number }).n = 7;
+    await full.save(w);
+    full.close();
+    const single = await ShellDb.open(f, [a]); // e.g. bends.html: only one tool
+    const imported = defaultWhole([a]);
+    (imported.tools.test as { n: number }).n = 5;
+    await single.replaceAll(imported);
+    single.close();
+    const back = (await (await ShellDb.open(f, [a, b])).load())!;
+    expect((back.tools.test as { n: number }).n).toBe(5);
+    expect((back.tools.other as { n: number }).n).toBe(7);
+  });
+
   it("a replaceAll that fails while writing keeps the data that was there (import on the data page)", async () => {
     const { tools, db } = await setup();
     const w = defaultWhole(tools);
@@ -94,6 +113,20 @@ describe("ShellDb", () => {
     await expect(db.replaceAll(next)).rejects.toThrow();
     tools[0].data.idb.write = write;
     expect((await db.load())!.tools.test).toEqual({ n: 2, rows: [1, 2] });
+  });
+
+  it("an old tab blocking the upgrade is reported, and loading goes on once it closes", async () => {
+    const f = new IDBFactory();
+    (await ShellDb.open(f, [testTool()])).close();
+    const old = await new Promise<IDBDatabase>((res) => { const o = f.open(DB_NAME); o.onsuccess = () => res(o.result); }); // an old build: no onversionchange
+    const blocked = vi.fn();
+    const opening = ShellDb.open(f, [testTool(), { ...testTool(), id: "other" }], DB_NAME, blocked);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(blocked).toHaveBeenCalled();
+    old.close();
+    const db = await opening;
+    expect(Object.keys((await db.stats()).stores)).toContain("other.rows");
+    db.close();
   });
 
   it("builds opened in any order add the stores they miss (notes.html first, then the toolkit)", async () => {

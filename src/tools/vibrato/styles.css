@@ -41,3 +41,6 @@
 [data-tool="vibrato"] .trend .pt-miss { fill: var(--bad); }
 [data-tool="vibrato"] .trend .pt-near { fill: var(--near); }
 [data-tool="vibrato"] .trend-last { font: var(--fs-xs) var(--mono); color: var(--muted); margin-top: var(--space-1); }
+[data-tool="vibrato"] .stand-meta .kicker { color: var(--muted); font-size: var(--fs-s); }
+[data-tool="vibrato"] .stand-meta .name { font-size: var(--fs-l); font-weight: 500; }
+[data-tool="vibrato"] .stand-goal { color: var(--text2); font-size: var(--fs-s); line-height: 20px; margin-top: var(--space-3); }

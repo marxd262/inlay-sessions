@@ -34,7 +34,12 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   const stopSkeleton = scheduleSkeleton(root, location.hash); // only appears if loading is slow
   const ls = localStorage;
-  const p = await openPersistence({ idb: typeof indexedDB !== "undefined" ? indexedDB : undefined, ls, now: Date.now(), tools });
+  const onBlocked = () => {
+    banner.hidden = false;
+    banner.textContent = t().dbBlocked; // loading goes on by itself once the other tab is closed
+  };
+  const p = await openPersistence({ idb: typeof indexedDB !== "undefined" ? indexedDB : undefined, ls, now: Date.now(), tools, onBlocked });
+  if (banner.textContent === t().dbBlocked) banner.hidden = true;
   const db = p.db;
   let whole = p.whole;
 

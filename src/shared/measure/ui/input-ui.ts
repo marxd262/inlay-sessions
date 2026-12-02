@@ -13,27 +13,52 @@ export type MeasureCtx = { shared: Shared; save(): boolean; ping?(): void };
 
 const calibration = (ctx: MeasureCtx) => ctx.shared.settings.calibration;
 
-/** Opens the saved device (by id, else by name, else the default) on the saved channel. Returns an error text or null. */
-export async function openSaved(ctx: MeasureCtx, eng: Engine = engine): Promise<string | null> {
+/**
+ * Opens the saved device on the saved channel. When it is missing, opts.fallback (an explicit click) looks for it by
+ * name (browsers sometimes give a device a new id) and otherwise opens the default input, reports that through
+ * opts.onFallback and saves nothing; without it (automatic start, calibration) a missing device is an error and no
+ * other input is opened: never a silent switch.
+ * opts.gone: the page was left meanwhile, so the input is given back. Returns an error text or null.
+ */
+export async function openSaved(
+  ctx: MeasureCtx,
+  eng: Engine = engine,
+  opts: { fallback?: boolean; onFallback?: (missing: string) => void; gone?: () => boolean } = {},
+): Promise<string | null> {
   const s = ctx.shared.settings.input, channel0 = s.channel - 1;
+  const left = () => {
+    if (!opts.gone?.()) return false;
+    eng.close();
+    return true;
+  };
+  const E = t().guitar.errors;
   try {
+    let substitute = false;
     try {
       await eng.open(s.deviceId, channel0);
     } catch (e) {
       if (!(e instanceof InputError && e.kind === "notFound" && s.deviceId)) throw e;
-      await eng.open(null, channel0);
-      const match = (await Engine.listInputs()).find((d) => d.label && d.label === s.deviceLabel);
+      if (!opts.fallback) return E.notFound; // no automatic look around: that would open another input
+      await eng.open(null, channel0); // grants access, so the inputs can be listed by name
+      if (left()) return null;
+      const match = (await Engine.listInputs().catch(() => [])).find((d) => d.label && d.label === s.deviceLabel);
+      if (left()) return null;
       if (match && match.label !== eng.state.deviceLabel) await eng.open(match.deviceId, channel0);
+      substitute = !match && eng.state.deviceLabel !== s.deviceLabel;
     }
-    // keep what was really opened (a new id, a fallback device, a channel it lacks), as Notes does
+    if (left() || !eng.state.open) return null;
+    if (substitute) {
+      opts.onFallback?.(s.deviceLabel ?? s.deviceId ?? "");
+      return null; // the default input stands in for this session only; the saved device stays the choice
+    }
+    // keep what was really opened (a new id of the same device, a channel it lacks), as Notes does
     const st = eng.state, next = { deviceId: st.deviceId, deviceLabel: st.deviceLabel || s.deviceLabel, channel: st.channel + 1 };
-    if (st.open && (next.deviceId !== s.deviceId || next.deviceLabel !== s.deviceLabel || next.channel !== s.channel)) {
+    if (next.deviceId !== s.deviceId || next.deviceLabel !== s.deviceLabel || next.channel !== s.channel) {
       Object.assign(s, next);
       ctx.save();
     }
     return null;
   } catch (e) {
-    const E = t().guitar.errors;
     if (!(e instanceof InputError)) return String(e);
     return e.kind === "other" ? E.other(e.message) : E[e.kind];
   }
@@ -80,16 +105,18 @@ const TUNED_CENTS = P.tuningTolCents.value;
  */
 export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) {
   const T = t().measure;
-  let raf = 0, gone = false, opening = false;
-  const start = async () => {
+  let raf = 0, gone = false, opening = false, fallback: string | null = null;
+  /** fallback: only on a click; the automatic start never switches to another input */
+  const start = async (allowFallback: boolean) => {
     if (opening) return;
     opening = true;
-    const err = await openSaved(ctx);
+    fallback = null;
+    const err = await openSaved(ctx, engine, { fallback: allowFallback, onFallback: (m) => (fallback = m), gone: () => gone });
     opening = false;
     if (gone) return;
     render();
     if (err) el.querySelector("[data-err]")!.textContent = err;
-    else onReady();
+    else if (engine.state.open) onReady();
   };
   const floor = () => calibration(ctx).floorRms;
   const render = () => {
@@ -99,7 +126,7 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
     }
     if (!engine.state.open) {
       el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(ctx.shared.settings.input.deviceLabel ?? t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-open>${T.start}</button><span class="err" data-err>${engine.state.lost ? esc(t().guitar.ended) : ""}</span>`;
-      el.querySelector("[data-open]")!.addEventListener("click", () => void start());
+      el.querySelector("[data-open]")!.addEventListener("click", () => void start(true));
       return;
     }
     if (engine.ctx?.state === "suspended") {
@@ -110,6 +137,7 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
     const thr = threshold(floor()!);
     el.innerHTML = `<span class="signal" data-sig></span><span class="meter-dev">${esc(engine.state.deviceLabel || t().guitar.defaultDevice)}${engine.state.channels > 1 ? ` · ${T.channel(engine.state.channel + 1)}` : ""}</span>
       <span class="meter-slot"><span class="gmeter"><span class="gmeter-track"><span class="gmeter-fill" data-fill></span><span class="gmeter-gate" style="left:${pct(dbfs(thr))}%"></span></span></span></span>
+      ${fallback ? `<span class="err" data-fallback>${esc(t().guitar.fallback(fallback))}</span>` : ""}
       <span class="tuner tuner-compact" aria-live="off"><b data-note>–</b><span class="tuner-scale"><span class="tuner-mark" data-mark hidden></span></span><span class="tuner-cents" data-cents></span></span>`;
   };
   render();
@@ -118,7 +146,7 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
   const wake = () => engine.ctx?.state === "suspended" && void engine.resume();
   document.addEventListener("pointerdown", wake);
   document.addEventListener("keydown", wake);
-  if (isSetUp(ctx) && !engine.state.open && !engine.state.lost) void start();
+  if (isSetUp(ctx) && !engine.state.open && !engine.state.lost) void start(false);
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const fill = el.querySelector<HTMLElement>("[data-fill]");

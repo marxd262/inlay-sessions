@@ -30,7 +30,8 @@ export class ShellDb {
 
   private constructor(private db: IDBDatabase, private tools: Tool[], private stores: string[]) {}
 
-  static async open(factory: IDBFactory, tools: Tool[], name = DB_NAME): Promise<ShellDb> {
+  /** onBlocked: another tab (an older build without onversionchange) holds the database; the upgrade waits for it. */
+  static async open(factory: IDBFactory, tools: Tool[], name = DB_NAME, onBlocked?: () => void): Promise<ShellDb> {
     const toolStores = tools.flatMap((t) => t.data.idb.stores.map((s) => ({ ...s, name: `${t.id}.${s.name}` })));
     const stores = ["state", "practice", ...toolStores.map((s) => s.name)];
     const openAt = (version?: number) => {
@@ -49,6 +50,7 @@ export class ShellDb {
           for (const i of s.indexes) store.createIndex(i, i);
         }
       };
+      open.onblocked = () => onBlocked?.();
       return req(open);
     };
     let db: IDBDatabase;
@@ -58,7 +60,8 @@ export class ShellDb {
       if ((e as DOMException)?.name !== "VersionError") throw e;
       db = await openAt(); // another build already upgraded it further
     }
-    if (stores.some((s) => !db.objectStoreNames.contains(s))) {
+    // another build may upgrade at the same moment (and win the race): check again until every store is there
+    for (let tries = 0; tries < 3 && stores.some((s) => !db.objectStoreNames.contains(s)); tries++) {
       const next = db.version + 1;
       db.close();
       db = await openAt(next);
@@ -113,7 +116,9 @@ export class ShellDb {
     const practice = tx.objectStore("practice");
     let wrote = false;
     if (replace) {
-      for (const s of this.stores) tx.objectStore(s).clear();
+      // the values of the shell and of this build's tools are all written again below (put overwrites); the state
+      // store is not cleared, so a tool this file does not contain (bends.html importing) keeps its progress
+      for (const s of this.stores) if (s !== "state") tx.objectStore(s).clear();
       for (const t of this.tools) t.data.idb.forget();
     }
     // after a clear nothing counts as stored: phases keep their ids and are put back under them

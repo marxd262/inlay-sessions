@@ -47,7 +47,6 @@ export function yin(buf: Float32Array, sampleRate: number, opts: { minHz?: numbe
   return { hz: sampleRate / (tau + Math.max(-1, Math.min(1, shift))), clarity };
 }
 
-/** a4: the concert pitch (shared calibration); 440 Hz unless the guitar is tuned to another. */
 /** Clarity a McLeod estimate needs to count (as the measuring layer's clarityMin). */
 export const MCLEOD_CLARITY = 0.7;
 const mcleodBy = new Map<number, PitchDetector<Float32Array>>(); // one detector per buffer length
@@ -65,6 +64,7 @@ export function mcleod(buf: Float32Array, sampleRate: number, opts: { minHz?: nu
 export type Detector = "yin" | "pitchy";
 export const detector = (d: Detector) => (d === "pitchy" ? mcleod : yin);
 
+/** a4: the concert pitch (shared calibration); 440 Hz unless the guitar is tuned to another. */
 export const midiFromHz = (hz: number, a4 = 440): number => 69 + 12 * Math.log2(hz / a4);
 
 /** Cents from the nearest equal-tempered note at concert pitch a4, −50 … +50. */

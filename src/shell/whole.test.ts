@@ -85,6 +85,9 @@ describe("guitar calibration", () => {
     const c = normalizeSettings({ calibration: { inputType: "usb", floorRms: 1.5, latencySec: -1.2, bleed: { startSec: "x", endSec: 0.1 }, bleedMeasured: "yes", a4: 452 } }).calibration;
     expect(c).toEqual({ inputType: "di", floorRms: null, latencySec: null, bleed: null, bleedMeasured: false, a4: 440 });
     expect(normalizeSettings({ calibration: "junk" }).calibration.a4).toBe(440);
+    // the click bleed window: 0 … 1 s after the click, its end not before its start
+    for (const bleed of [{ startSec: -0.1, endSec: 0.05 }, { startSec: 0.05, endSec: 0.01 }, { startSec: 0.01, endSec: 3 }])
+      expect(normalizeSettings({ calibration: { bleed } }).calibration.bleed, JSON.stringify(bleed)).toBeNull();
   });
 });
 

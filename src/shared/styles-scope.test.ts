@@ -15,6 +15,10 @@ const selectorsOf = (rule: string) => {
 };
 
 describe("tool styles stay on their tool's pages", () => {
+  it("Vibrato's 'up next' panel styles stay on Vibrato (Notes' start-page tabs use .stand-meta .name too)", () => {
+    const shared = rules(readFileSync("src/shared/styles.css", "utf8")).flatMap(selectorsOf);
+    expect(shared.filter((s) => /^\.stand-(meta \.(name|kicker)|goal)\b/.test(s))).toEqual([]);
+  });
   it("every rule of the Vibrato stylesheet is scoped to [data-tool=vibrato]", () => {
     const unscoped = rules(readFileSync("src/tools/vibrato/styles.css", "utf8")).flatMap(selectorsOf).filter((s) => !s.startsWith('[data-tool="vibrato"]'));
     expect(unscoped).toEqual([]);

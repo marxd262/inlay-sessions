@@ -63,7 +63,7 @@ export function renderCalibration(el: HTMLElement, ctx: ShellCtx): () => void {
   const ready = async (msg: HTMLElement): Promise<boolean> => {
     const mctx = { shared: ctx.whole.shared, save: ctx.save };
     if (matchesSaved(mctx)) return true; // else reopen: the device or channel changed above meanwhile
-    const err = await openSaved(mctx);
+    const err = await openSaved(mctx, engine, { gone: () => disposed }); // measures only on the saved device
     if (err && !disposed) msg.textContent = err;
     return !err && !disposed;
   };

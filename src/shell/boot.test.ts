@@ -143,6 +143,7 @@ describe("boot", () => {
   it("an import that cannot be saved leaves the app on the data it had", async () => {
     location.hash = "#/daten";
     handle = await boot([testTool()], { standalone: false, pwa: false });
+    await wait(50); // happy-dom delivers the hashchange of the line above late: let it re-render before importing
     handle.ctx("test").state.n = 3;
     const next = structuredClone(handle.whole());
     next.tools.test = { n: 99, rows: [] };
@@ -151,11 +152,11 @@ describe("boot", () => {
     const input = document.querySelector<HTMLInputElement>("[data-import]")!;
     Object.defineProperty(input, "files", { value: [new File([JSON.stringify({ ...next, shared: { ...next.shared, practice: { log: [] } } })], "b.json")] });
     input.dispatchEvent(new Event("change"));
-    await until(() => !!document.querySelector(".msg")?.textContent, 5000); // a database write under a loaded test run
+    await until(() => !!document.querySelector(".msg")?.textContent, 5000);
     expect(handle.ctx("test").state.n).toBe(3);
     fail.mockRestore();
     vi.unstubAllGlobals();
-  }, 15_000); // the wait above alone may take 5 s under a loaded run
+  });
 
   it("marks the page's tool on #app, so tool styles stay on their pages", async () => {
     location.hash = "#/test";

@@ -79,7 +79,7 @@ export function measureBend(n: Note, a4: number, targetCents: number, windowSec 
       if (t[j] - t[i] >= SETTLE_SEC - 1e-9 || t[j + 1] === undefined || t[j + 1] >= end) settleI = i;
       else i = j;
     }
-    const overEnd = settleI < 0 ? end : t[settleI];
+    const overEnd = settleI < 0 ? Math.min(end, t[len - 1]) : t[settleI]; // never settled: until the release or the last frame
     const over = c.filter((_, i) => i >= reachI && t[i] < overEnd);
     const above = t.filter((x, i) => i >= reachI && x < overEnd && c[i] > targetCents + tol);
     row.overshootCents = Math.max(0, Math.max(targetCents, ...over) - targetCents);
@@ -96,7 +96,7 @@ export function measureBend(n: Note, a4: number, targetCents: number, windowSec 
       row.holdVibrato = v.status === "ok";
       if (!row.holdVibrato) row.holdStdCents = std(hold.c);
       heldAt = median(hold.c);
-    } else heldAt = median(over);
+    } else heldAt = over.length ? median(over) : c[reachI]; // a touch of the target: no hold, no overshoot
   }
   const semitones = Math.max(0, Math.round(heldAt / 100));
   row.step = { semitones, offsetCents: Math.round(heldAt - semitones * 100) };

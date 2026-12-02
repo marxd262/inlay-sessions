@@ -545,9 +545,6 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .unv { margin-left: 2px; color: var(--muted); }
-.stand-meta .kicker { color: var(--muted); font-size: var(--fs-s); }
-.stand-meta .name { font-size: var(--fs-l); font-weight: 500; }
-.stand-goal { color: var(--text2); font-size: var(--fs-s); line-height: 20px; margin-top: var(--space-3); }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .big { font-size: var(--fs-xl); line-height: 36px; font-weight: 500; }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .sub { font-size: var(--fs-l); line-height: 28px; color: var(--text2); }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .note-big { font-size: var(--fs-display); line-height: 1; letter-spacing: -0.02em; font-weight: 400; }

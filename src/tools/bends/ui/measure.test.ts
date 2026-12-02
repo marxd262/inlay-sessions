@@ -87,6 +87,27 @@ describe("measuring one bend", () => {
     expect(Math.abs(r.step.offsetCents)).toBeLessThanOrEqual(5);
   });
 
+  it("quick bends that only touch the target: always a step, never NaN", () => {
+    let reached = 0;
+    for (const at of [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08]) {
+      const touch = (t: number) => (t < PRE_BEND ? 0 : t < PRE_BEND + 0.1 ? (200 * (t - PRE_BEND)) / 0.1 : t < PRE_BEND + 0.1 + at ? 200 : t < PRE_BEND + 0.2 + at ? 200 - ((t - PRE_BEND - 0.1 - at) / 0.1) * 200 : 0);
+      const r = measureBend(held(touch, 1), 440, 200, WIN)!;
+      expect(Number.isFinite(r.step.semitones) && Number.isFinite(r.step.offsetCents), `${at * 1000} ms at the target`).toBe(true);
+      if (r.reached) (reached++, expect(r.step.semitones).toBe(2));
+    }
+    expect(reached).toBeGreaterThan(2); // the window smooths the shortest touches below the target
+  });
+
+  it("a bend held sharp without a release: the overshoot lasts as long as the note, not a second more", () => {
+    const sharp = (t: number) => (t < PRE_BEND ? 0 : t < PRE_BEND + 0.15 ? (230 * (t - PRE_BEND)) / 0.15 : 230);
+    const n = held(sharp, 1);
+    const r = measureBend(n, 440, 200, WIN)!;
+    const reachToEnd = (n.frames.at(-1)!.t - (n.attackTime + PRE_BEND + 0.15 * (185 / 230))) * 1000;
+    expect(r.overshootTooLong).toBe(true);
+    expect(r.overshootMs!).toBeLessThan(reachToEnd + 50);
+    expect(r.overshootMs!).toBeGreaterThan(reachToEnd - 150);
+  });
+
   it("vibrato on the held bend is recognised as vibrato", () => {
     const vib = (t: number) => (t < 0.4 ? up(200)(t) : t < 1.6 ? 200 - 20 + 20 * Math.cos(2 * Math.PI * 5.5 * (t - 0.4)) : t < 1.75 ? 200 - ((t - 1.6) / 0.15) * 200 : 0);
     const r = measureBend(held(vib, 2.2), 440, 200, WIN)!;

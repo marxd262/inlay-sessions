@@ -98,7 +98,7 @@ export function normalizeSettings(raw: unknown): SharedSettings {
       inputType: c.inputType === "mic" ? "mic" : "di",
       floorRms: within(c.floorRms, 0, 1) ? c.floorRms : null,
       latencySec: within(c.latencySec, -1, 1) ? c.latencySec : null,
-      bleed: fin(b.startSec) && fin(b.endSec) ? { startSec: b.startSec, endSec: b.endSec } : null,
+      bleed: within(b.startSec, 0, 1) && within(b.endSec, 0, 1) && b.endSec >= b.startSec ? { startSec: b.startSec, endSec: b.endSec } : null,
       bleedMeasured: c.bleedMeasured === true,
       a4: within(c.a4, 430, 450) ? c.a4 : d.calibration.a4,
     },

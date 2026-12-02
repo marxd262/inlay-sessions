@@ -7,11 +7,11 @@ export type Persistence =
   | { kind: "localStorage"; db: null; whole: Whole; error?: string };
 
 /** IndexedDB when available (taking over an inlay-sessions localStorage save once), otherwise localStorage. */
-export async function openPersistence(env: { idb?: IDBFactory; ls: Storage; now: number; tools: Tool[] }): Promise<Persistence> {
+export async function openPersistence(env: { idb?: IDBFactory; ls: Storage; now: number; tools: Tool[]; onBlocked?: () => void }): Promise<Persistence> {
   const fallback = (error?: string): Persistence => ({ kind: "localStorage", db: null, whole: loadWhole(env.ls, env.tools, env.now), ...(error && { error }) });
   if (!env.idb) return fallback();
   try {
-    const db = await ShellDb.open(env.idb, env.tools);
+    const db = await ShellDb.open(env.idb, env.tools, undefined, env.onBlocked);
     const stored = await db.load();
     if (stored) return { kind: "indexeddb", db, whole: stored };
     if (env.ls.getItem(STORAGE_KEY) === null) {
