@@ -17,6 +17,14 @@ describe("progressPage", () => {
     expect(root.querySelector("a.back")!.getAttribute("href")).toBe("#/notes");
     expect(root.querySelector("a.back")!.textContent!.trim()).toBe("Inlay Notes"); // names where it leads, not "Start"
   });
+  it("the unlock order is folded away: 78 rows must not outweigh the heatmaps", () => {
+    const root = document.createElement("div");
+    progressPage(root, notesApp());
+    const details = root.querySelector("[data-order]")!.closest("details")!;
+    expect(details).not.toBeNull();
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")!.textContent).toBe("Reihenfolge der Freischaltung");
+  });
   it("shows three heatmaps and the unlock list with statuses", () => {
     const state = defaultState();
     for (let i = 0; i < 3; i++)

@@ -94,6 +94,14 @@ describe("page titles", () => {
   });
 });
 
+describe("a tool's practice panel", () => {
+  it("is a narrow week of real bars like the start page's, not seven small squares across the page", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).toMatch(/^\[data-practice\] \{ max-width: 560px; \}/m);
+    expect(css).not.toMatch(/\[data-practice\] \.days \{ height: 72px/);
+  });
+});
+
 describe("the start page", () => {
   it("the general cards are the quietest part: no surface of their own, only a hairline; on wide screens they sit on the tiles' columns", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");

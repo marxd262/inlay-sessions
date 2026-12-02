@@ -39,3 +39,7 @@
 [data-tool="notes"] .guitar-msg { min-height: 20px; margin: var(--space-1) 0 0; } /* reserved: an input error never shifts the drill */
 [data-tool="notes"] .beat-off { position: absolute; bottom: -6px; width: 2px; height: 4px; margin-left: -1px; background: var(--text2); border-radius: 1px; }
 [data-tool="notes"] .seq span.cur { color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+[data-tool="notes"] .fold > summary { cursor: pointer; list-style: none; margin: var(--space-8) 0 var(--space-3); font-size: var(--fs-m); line-height: 22px; font-weight: 500; }
+[data-tool="notes"] .fold > summary::-webkit-details-marker { display: none; }
+[data-tool="notes"] .fold > summary::after { content: " ▾"; color: var(--muted); }
+[data-tool="notes"] .fold[open] > summary::after { content: " ▴"; }

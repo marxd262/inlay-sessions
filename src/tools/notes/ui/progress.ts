@@ -92,8 +92,10 @@ export const progressPage: Page = (root, app) => {
     if (!unlockedCardIds(inst, dir, u[dir]).has(id)) return `<td class="st-next">${tr.progress.upcoming}</td>`;
     return isSeated(stats(id), target(dir)) ? `<td class="st-done">${tr.progress.done}</td>` : `<td class="st-cur">${tr.progress.current}</td>`;
   };
-  const h = document.createElement("h2");
-  h.textContent = tr.progress.order;
+  // folded: 78 rows would outweigh the heatmaps above; a heading-like summary opens it
+  const fold = document.createElement("details");
+  fold.className = "fold";
+  fold.innerHTML = `<summary>${tr.progress.order}</summary>`;
   const table = document.createElement("table");
   table.setAttribute("data-order", "");
   table.innerHTML = `<thead><tr>${tr.progress.cols.map((c) => `<th>${c}</th>`).join("")}<th>${tr.dir.pos2name}</th><th>${tr.dir.name2pos}</th></tr></thead>
@@ -103,7 +105,8 @@ export const progressPage: Page = (root, app) => {
           `<tr><td>${i + 1}</td><td>${stringNumber(inst, p.string)}</td><td>${p.fret}</td><td>${label(pitchClass(inst, p.string, p.fret), "sharp")}</td>${status("pos2name", i)}${status("name2pos", i)}</tr>`,
       )
       .join("")}</tbody>`;
-  root.append(h, table);
+  fold.append(table);
+  root.append(fold);
 };
 
 /** Progress › Practice time: Notes' share, drawn by the shell (figures, days, areas; editing is in Allgemein › Log). */
