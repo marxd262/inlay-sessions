@@ -125,11 +125,14 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
       [...new Set([...start, ...(intArray(v) ? (v as number[]) : []).filter((i) => i >= 0 && i < size)])].sort((a, b) => a - b);
     unlocked[inst.id] = { pos2name: clean(u.pos2name), name2pos: clean(u.name2pos) };
   }
+  // a moment a Date can hold, and a count or a duration that is not absurd: a broken file must not turn into Infinity
+  const moment = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 8.64e15;
+  const amount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1e9;
   // v2 stores [ts in s, ms, 1|0]; v1 stored {ts, ms, correct}
   const toAttempt = (a: unknown): Attempt | null => {
-    if (Array.isArray(a) && (a.length === 3 || a.length === 4) && Number.isFinite(a[0]) && Number.isFinite(a[1]) && (a[2] === 0 || a[2] === 1))
+    if (Array.isArray(a) && (a.length === 3 || a.length === 4) && Number.isFinite(a[0]) && moment(a[0] * 1000) && amount(a[1]) && (a[2] === 0 || a[2] === 1))
       return withFlags({ ts: a[0] * 1000, ms: a[1], correct: a[2] === 1 }, a[3] & 1 ? "guitar" : undefined, a[3] & 2 ? true : undefined);
-    if (isObj(a) && Number.isFinite(a.ts) && Number.isFinite(a.ms) && typeof a.correct === "boolean")
+    if (isObj(a) && moment(a.ts) && amount(a.ms) && typeof a.correct === "boolean")
       return withFlags({ ts: a.ts, ms: a.ms, correct: a.correct }, a.input === "guitar" ? "guitar" : undefined, a.corrected === true ? true : undefined);
     return null;
   };
@@ -139,9 +142,9 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
       const attempts = c.attempts.map(toAttempt).filter((a): a is Attempt => a !== null);
       cards[id] = {
         attempts,
-        total: Number.isFinite(c.total) ? c.total : attempts.length,
-        wrong: Number.isFinite(c.wrong) ? c.wrong : attempts.filter((a: { correct: boolean }) => !a.correct).length,
-        firstSeen: Number.isFinite(c.firstSeen) ? c.firstSeen : (attempts[0]?.ts ?? 0),
+        total: amount(c.total) ? c.total : attempts.length,
+        wrong: amount(c.wrong) ? c.wrong : attempts.filter((a: { correct: boolean }) => !a.correct).length,
+        firstSeen: moment(c.firstSeen) ? c.firstSeen : (attempts[0]?.ts ?? 0),
       };
     }
   const state: AppState = { version: 2, settings, unlocked, cards };

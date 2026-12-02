@@ -20,8 +20,33 @@ export const defaultState = (): VibratoState => ({
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : d);
-const isAttempt = (a: unknown): a is StoredAttempt =>
-  isObj(a) && typeof a.ts === "number" && typeof a.ex === "string" && typeof a.pass === "boolean" && Array.isArray(a.notes);
+const VALUE = (v: unknown) => v === null || typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v));
+
+/** One stored note of a run, field by field (pages print every field: a wrong type must not reach them). */
+function noteOf(raw: unknown): StoredNote | null {
+  if (!isObj(raw)) return null;
+  return {
+    slot: num(raw.slot, 0, 1e4, 0),
+    ...(typeof raw.label === "string" && { label: raw.label }),
+    note: typeof raw.note === "string" ? raw.note : "",
+    found: raw.found === true,
+    values: Object.fromEntries(Object.entries(isObj(raw.values) ? raw.values : {}).filter(([, v]) => VALUE(v))) as StoredNote["values"],
+    failed: (Array.isArray(raw.failed) ? raw.failed : []).filter((f): f is string => typeof f === "string"),
+  };
+}
+
+/** One run, field by field; null without the parts that make it a run (time, exercise, result). */
+function attemptOf(raw: unknown): StoredAttempt | null {
+  if (!isObj(raw) || typeof raw.ts !== "number" || !Number.isFinite(raw.ts) || typeof raw.ex !== "string" || typeof raw.pass !== "boolean") return null;
+  return {
+    ts: raw.ts,
+    ex: raw.ex,
+    bpm: num(raw.bpm, 1, 400, 60),
+    pass: raw.pass,
+    issue: typeof raw.issue === "string" ? raw.issue : null,
+    notes: (Array.isArray(raw.notes) ? raw.notes : []).map(noteOf).filter((n): n is StoredNote => n !== null),
+  };
+}
 
 /** Untrusted input (stored, imported) → state, field by field (as the Vibrato Coach's normalize). */
 export function normalizeState(raw: unknown): VibratoState | { error: string } {
@@ -33,7 +58,7 @@ export function normalizeState(raw: unknown): VibratoState | { error: string } {
       nearMissMargin: num(s.nearMissMargin, 0, 1, d.nearMissMargin),
       tuningTolCents: num(s.tuningTolCents, 0, 50, d.tuningTolCents),
     },
-    attempts: (Array.isArray(raw.attempts) ? raw.attempts : []).filter(isAttempt),
+    attempts: (Array.isArray(raw.attempts) ? raw.attempts : []).map(attemptOf).filter((x): x is StoredAttempt => x !== null),
   };
 }
 

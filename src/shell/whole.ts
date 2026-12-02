@@ -46,8 +46,13 @@ const GATE_DB = -50;
 const isObj = (v: unknown): v is Record<string, any> => typeof v === "object" && v !== null && !Array.isArray(v);
 const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const oneOf = <T>(v: unknown, opts: readonly T[], def: T): T => (opts.includes(v as T) ? (v as T) : def);
+/** A moment in ms that a Date can hold (0 … 8.64e15): absurd numbers from a broken file would turn into Infinity. */
+const ms = (v: unknown): v is number => fin(v) && v >= 0 && v <= 8.64e15;
+/** No practice phase is longer than a day: a longer one (a broken file) is cut back instead of being split day by day. */
+const MAX_PHASE_MS = 86_400_000;
+const phaseEnd = (start: number, end: number) => Math.min(end, start + MAX_PHASE_MS);
 const clock = (v: unknown): Clock =>
-  isObj(v) && fin(v.acc) && v.acc >= 0 ? { acc: v.acc, since: fin(v.since) ? v.since : null } : { acc: 0, since: null };
+  isObj(v) && ms(v.acc) ? { acc: v.acc, since: ms(v.since) ? v.since : null } : { acc: 0, since: null };
 
 /** Log stored as [start s, end s, tool key] or, from IndexedDB, as objects in ms with their record id. */
 export function normalizePractice(raw: unknown): Practice {
@@ -55,14 +60,14 @@ export function normalizePractice(raw: unknown): Practice {
   if (!isObj(raw)) return p;
   if (Array.isArray(raw.log))
     for (const e of raw.log)
-      if (Array.isArray(e) && fin(e[0]) && fin(e[1]) && e[1] >= e[0] && typeof e[2] === "string" && TOOL_KEY.test(e[2]))
-        p.log.push({ start: e[0] * 1000, end: e[1] * 1000, tool: e[2] });
-      else if (isObj(e) && fin(e.start) && fin(e.end) && e.end >= e.start && typeof e.tool === "string" && TOOL_KEY.test(e.tool))
-        p.log.push(fin(e.id) ? { start: e.start, end: e.end, tool: e.tool, id: e.id } : { start: e.start, end: e.end, tool: e.tool });
+      if (Array.isArray(e) && fin(e[0]) && fin(e[1]) && ms(e[0] * 1000) && ms(e[1] * 1000) && e[1] >= e[0] && typeof e[2] === "string" && TOOL_KEY.test(e[2]))
+        p.log.push({ start: e[0] * 1000, end: phaseEnd(e[0] * 1000, e[1] * 1000), tool: e[2] });
+      else if (isObj(e) && ms(e.start) && ms(e.end) && e.end >= e.start && typeof e.tool === "string" && TOOL_KEY.test(e.tool))
+        p.log.push(fin(e.id) ? { start: e.start, end: phaseEnd(e.start, e.end), tool: e.tool, id: e.id } : { start: e.start, end: phaseEnd(e.start, e.end), tool: e.tool });
   p.stopwatch = clock(raw.stopwatch);
   const t = isObj(raw.timer) ? raw.timer : {};
-  p.timer = { ...clock(t), duration: fin(t.duration) && t.duration >= 0 ? t.duration : 0 };
-  p.lastSeen = fin(raw.lastSeen) ? raw.lastSeen : 0;
+  p.timer = { ...clock(t), duration: ms(t.duration) ? t.duration : 0 };
+  p.lastSeen = ms(raw.lastSeen) ? raw.lastSeen : 0;
   return p; // autoOpen is not restored: a reload starts a new auto phase
 }
 
