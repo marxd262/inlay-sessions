@@ -55,3 +55,9 @@ Damit bleibt Notes' Erkennung geschützt, bis der Vergleich an der echten Gitarr
 - `#/gitarre` hat die Auswahl „Erkennung“; ein Wechsel startet die Reihe „Erkannt nach“ neu.
 - Karten und Drill nutzen dieselbe Einstellung.
 - `NoteTracker` tauscht nur die Funktion, die die Frequenz liest (`yin` oder `mcleod` in `shared/audio/pitch.ts`).
+
+## Ergebnis des Vergleichs am Helix (2026-12-02)
+
+- Beide Verfahren erkennen alle Töne; pitchy war im Test 30 ms schneller („im Drill merkt man das nicht“) und kam mit dem einen Problemton etwas besser zurecht.
+- Problemton: F#2 (tiefe E-Saite, 2. Bund) sprang bei beiden zwischen F#2 und F#4 hin und her, also auf den 4. Oberton. Behoben im `NoteTracker`: Solange ein Ton klingt (kein neuer Anschlag, keine Stille), bleibt eine Lesung mit gleichem Tonnamen in anderer Oktave beim schon erkannten Ton. Grenze: Ein Slide über genau eine Oktave ohne neuen Anschlag bleibt in der alten Oktave.
+- Entscheidung des Nutzers: **pitchy ist der Standard** (`"pitchy"` bei neuen und bei Ständen ohne Einstellung). YIN bleibt vorerst als Auswahl auf `#/gitarre`, statt wie oben geplant zu entfallen.

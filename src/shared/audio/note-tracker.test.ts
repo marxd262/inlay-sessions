@@ -38,6 +38,24 @@ describe("NoteTracker", () => {
     expect(f.detectionMs).toBe(32);
   });
 
+  it.each(["yin", "pitchy"] as const)("%s: a ringing note that flips to its overtone two octaves up keeps its octave (F#2 on the low E, 2nd fret)", (method) => {
+    const nt = new NoteTracker(48000, GATE_DB, 440, method);
+    nt.frame(quiet, 0);
+    let t = 0;
+    for (let i = 0; i < 3; i++) nt.frame(tone(92.5), (t += 16));
+    expect(nt.frame(tone(92.5), (t += 16)).stable).toBe(42);
+    // the fundamental fades, the 4th harmonic remains: same level, so no new pluck
+    for (let i = 0; i < 5; i++) {
+      const f = nt.frame(tone(370), (t += 16));
+      expect([f.stable, f.fresh, f.onset]).toEqual([42, false, false]);
+    }
+    // a real F#4, plucked after a pause, is F#4
+    for (let i = 0; i < 10; i++) nt.frame(quiet, (t += 16));
+    let f = nt.frame(tone(370), (t += 16));
+    for (let i = 0; i < 2; i++) f = nt.frame(tone(370), (t += 16));
+    expect(f.stable).toBe(66);
+  });
+
   it("below the gate nothing is shown", () => {
     const nt = new NoteTracker(48000);
     const f = nt.frame(tone(110).map((v) => v * 0.001), 0);

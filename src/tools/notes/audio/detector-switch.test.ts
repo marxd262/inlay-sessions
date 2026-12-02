@@ -19,13 +19,13 @@ const run = (nt: { frame(b: Float32Array, t: number): unknown }) => {
 };
 
 describe("the detector switch", () => {
-  it("pitchy reads the pitch when chosen; YIN stays the default", () => {
+  it("YIN reads the pitch when chosen; pitchy is the default", () => {
     calls.yin = calls.mcleod = 0;
-    run(new NoteTracker(48000, GATE_DB, 440, "pitchy"));
-    expect(calls).toEqual({ yin: 0, mcleod: 3 });
+    run(new NoteTracker(48000, GATE_DB, 440, "yin"));
+    expect(calls).toEqual({ yin: 3, mcleod: 0 });
     calls.yin = calls.mcleod = 0;
     run(new NoteTracker(48000));
-    expect(calls).toEqual({ yin: 3, mcleod: 0 });
+    expect(calls).toEqual({ yin: 0, mcleod: 3 });
   });
 
   it("Notes' guitar answers use the chosen detector", () => {

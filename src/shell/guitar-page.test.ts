@@ -111,24 +111,24 @@ describe("guitar test page", () => {
     expect(root.querySelector("[data-detect]")!.textContent).toContain("32 ms");
   });
 
-  it("the detector can be switched for a comparison: saved, used from the next frame, detection times start over", async () => {
+  it("the detector can be switched (pitchy by default, YIN to compare): saved, used from the next frame, detection times start over", async () => {
     const quiet = new Float32Array(2048);
     let buf = quiet;
     const inp = fakeInput();
     inp.read = (_c, out) => out.set(buf);
     const { root, app, save } = mount(deps({ input: inp }));
     const sel = root.querySelector<HTMLSelectElement>("[data-detector]")!;
-    expect(sel.value).toBe("yin");
+    expect(sel.value).toBe("pitchy");
     await start(root);
     tick(0);
     buf = tone(110);
     for (const t of [16, 32, 48]) tick(t);
     expect(root.querySelector("[data-detect]")!.textContent).toContain("32 ms");
-    sel.value = "pitchy";
+    sel.value = "yin";
     sel.dispatchEvent(new Event("change"));
-    expect(app.shared.settings.input.detector).toBe("pitchy");
+    expect(app.shared.settings.input.detector).toBe("yin");
     expect(save).toHaveBeenCalled();
-    expect(root.querySelector("[data-detect]")!.textContent).not.toContain("32 ms"); // a new series for pitchy
+    expect(root.querySelector("[data-detect]")!.textContent).not.toContain("32 ms"); // a new series for YIN
     buf = quiet;
     for (const t of [64, 80, 96, 112, 128, 144]) tick(t);
     buf = tone(110);

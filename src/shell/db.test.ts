@@ -170,7 +170,7 @@ describe("ShellDb", () => {
     await new Promise((r) => (tx.oncomplete = r));
     raw.close();
     const w = (await (await ShellDb.open(f, [tool])).load())!;
-    expect(w.shared.settings.input).toEqual({ deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40, detector: "yin" });
+    expect(w.shared.settings.input).toEqual({ deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40, detector: "pitchy" });
     expect(w.shared.settings.theme).toBe("dark");
   });
 });

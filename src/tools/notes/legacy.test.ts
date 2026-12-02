@@ -81,7 +81,7 @@ describe("taking over NoteLearner's data", () => {
     expect(r.state.settings.targetMs.pos2name).toBe(2500);
     expect(r.state.settings.drill.step).toBe(3);
     expect(r.shared.settings).toMatchObject({ lang: "en", naming: "de", theme: "dark", tracker: { auto: false, collapsed: true } });
-    expect(r.shared.settings!.input).toEqual({ ...OLD_SETTINGS.input, detector: "yin" });
+    expect(r.shared.settings!.input).toEqual({ ...OLD_SETTINGS.input, detector: "pitchy" });
     expect(r.shared.practice!.log.map((i) => i.tool)).toEqual(["notes.karten", "notes.drill", "notes.other"]);
     expect(r.shared.practice!.log.every((i) => i.id === undefined)).toBe(true); // new rows in the new database
     expect(unionMs(r.shared.practice!.log)).toBe(unionMs(PHASES));

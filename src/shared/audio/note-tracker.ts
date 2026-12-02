@@ -30,10 +30,11 @@ export class NoteTracker {
   private armed = true; // the level was clearly under the gate since the last pluck
   private recent: { t: number; db: number }[] = []; // levels of the last ONSET_LOOKBACK_MS
   private lastOnset = -Infinity;
+  private held: number | null = null; // the stable note of the string that sounds now (since its pluck)
 
   private detect: ReturnType<typeof detector>;
 
-  constructor(private sampleRate: number, private gate = GATE_DB, private a4 = 440, method: Detector = "yin") {
+  constructor(private sampleRate: number, private gate = GATE_DB, private a4 = 440, method: Detector = "pitchy") {
     this.detect = detector(method);
   }
 
@@ -58,6 +59,7 @@ export class NoteTracker {
     this.onsetAt = null;
     this.last = null;
     this.count = 0;
+    this.held = null;
   }
 
   frame(buf: Float32Array, tMs: number): NoteFrame {
@@ -79,27 +81,37 @@ export class NoteTracker {
     if (db < this.gate - GATE_HYSTERESIS_DB) this.armed = true;
     this.recent.push({ t: tMs, db });
     if (onset) {
-      this.onsetAt = tMs; // a new pluck: measure again, even for the same note // a new pluck: measure again, even for the same note
+      this.onsetAt = tMs; // a new pluck: measure again, even for the same note
       this.last = null;
       this.count = 0;
+      this.held = null;
     }
+    if (!loud) this.held = null;
     this.prevDb = db;
     this.wasAbove = loud;
     if (this.onsetAt !== null && tMs - this.onsetAt > ONSET_TIMEOUT_MS) this.onsetAt = null;
 
     const p = loud ? this.detect(buf, this.sampleRate) : null;
-    const midi = p ? Math.round(midiFromHz(p.hz, this.a4)) : null;
+    let midi = p ? Math.round(midiFromHz(p.hz, this.a4)) : null;
+    let hz = p?.hz ?? null;
+    // whole octaves away from the ringing note, without a new pluck: the same note. Where a string's fundamental is
+    // weak (F#2 on the low E of the user's guitar) both detectors read an overtone for a while.
+    if (midi !== null && this.held !== null && midi !== this.held && (midi - this.held) % 12 === 0) {
+      hz = hz! * 2 ** ((this.held - midi) / 12);
+      midi = this.held;
+    }
     if (midi !== null && midi === this.last) this.count++;
     else {
       this.last = midi;
       this.count = midi === null ? 0 : 1;
     }
     const stable = this.count >= STABLE_FRAMES ? this.last : null;
+    if (stable !== null) this.held = stable;
     let detectionMs: number | null = null;
     if (stable !== null && this.count === STABLE_FRAMES && this.onsetAt !== null) {
       detectionMs = tMs - this.onsetAt;
       this.onsetAt = null;
     }
-    return { db, hz: p?.hz ?? null, cents: p ? centsOff(p.hz, this.a4) : null, stable, detectionMs, fresh: stable !== null && this.count === STABLE_FRAMES, onset };
+    return { db, hz, cents: hz !== null ? centsOff(hz, this.a4) : null, stable, detectionMs, fresh: stable !== null && this.count === STABLE_FRAMES, onset };
   }
 }

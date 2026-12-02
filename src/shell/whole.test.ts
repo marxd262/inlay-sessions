@@ -92,10 +92,11 @@ describe("guitar calibration", () => {
 });
 
 describe("pitch detector setting", () => {
-  it("YIN by default; pitchy is kept; anything else falls back to YIN", () => {
-    expect(defaultWhole(tools).shared.settings.input.detector).toBe("yin");
-    expect(normalizeSettings({ input: { detector: "pitchy" } }).input.detector).toBe("pitchy");
-    expect(normalizeSettings({ input: { detector: "crepe" } }).input.detector).toBe("yin");
+  it("pitchy by default (compared on the Helix: as reliable, faster); YIN is kept; anything else falls back to pitchy", () => {
+    expect(defaultWhole(tools).shared.settings.input.detector).toBe("pitchy");
+    expect(normalizeSettings({ input: { detector: "yin" } }).input.detector).toBe("yin");
+    expect(normalizeSettings({ input: { detector: "crepe" } }).input.detector).toBe("pitchy");
+    expect(normalizeSettings({ input: {} }).input.detector).toBe("pitchy");
   });
 });
 
@@ -167,8 +168,8 @@ describe("the guitar input setting (shared)", () => {
   const settingsOf = (input: unknown) => (normalizeWhole({ version: 1, shared: { settings: { input } }, tools: {} }, tools) as Whole).shared.settings.input;
   // moved from Notes' guitar-test and gate tests
   it("defaults and normalisation", () => {
-    expect(defaultWhole(tools).shared.settings.input).toEqual({ deviceId: null, deviceLabel: null, channel: 1, gateDb: -50, detector: "yin" });
-    expect(settingsOf({ deviceId: 5, deviceLabel: "Helix", channel: 99 })).toEqual({ deviceId: null, deviceLabel: "Helix", channel: 1, gateDb: -50, detector: "yin" });
+    expect(defaultWhole(tools).shared.settings.input).toEqual({ deviceId: null, deviceLabel: null, channel: 1, gateDb: -50, detector: "pitchy" });
+    expect(settingsOf({ deviceId: 5, deviceLabel: "Helix", channel: 99 })).toEqual({ deviceId: null, deviceLabel: "Helix", channel: 1, gateDb: -50, detector: "pitchy" });
     expect(settingsOf({ deviceId: "a", deviceLabel: null, channel: 7 }).channel).toBe(7);
   });
   it("gateDb is normalised to -80…-10 as a whole number, default -50", () => {
@@ -183,7 +184,7 @@ describe("the guitar input setting (shared)", () => {
     tool.liftShared = (raw) => ((raw as { input?: unknown })?.input ? { input: (raw as { input: never }).input } : {});
     const input = { deviceId: "x", deviceLabel: "Helix", channel: 2, gateDb: -40 };
     const lifted = normalizeWhole({ version: 1, shared: { settings: {} }, tools: { test: { n: 1, input } } }, [tool]) as Whole;
-    expect(lifted.shared.settings.input).toEqual({ ...input, detector: "yin" }); // stored before the setting existed
+    expect(lifted.shared.settings.input).toEqual({ ...input, detector: "pitchy" }); // stored before the setting existed
     const kept = normalizeWhole({ version: 1, shared: { settings: { input: { ...input, deviceId: "y" } } }, tools: { test: { n: 1, input } } }, [tool]) as Whole;
     expect(kept.shared.settings.input.deviceId).toBe("y");
   });
