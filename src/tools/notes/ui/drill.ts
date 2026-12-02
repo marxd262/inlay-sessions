@@ -66,16 +66,17 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
     root.innerHTML = `
       <a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
       <h1>${td.title}</h1>
-      <div class="bar">
-        <span class="inseg" role="group" aria-label="${tr.session.input}" data-input-mode><span class="inseg-label">${tr.session.input}</span>
-          <button type="button" data-mode="keyboard">${tr.session.keyboard}</button><button type="button" data-mode="guitar">${tr.session.guitar}</button></span>
-        <label>${td.step} ${kbd(td.stepKeys[0])}${kbd(td.stepKeys[1])} <select data-step>${[1, 2, 3, 4, 5, 6].map((s) => `<option value="${s}">${s}</option>`).join("")}</select></label>
-        <label>${td.tempo} <input type="range" min="30" max="200" step="1" data-bpm> <span data-bpmv></span> BPM</label>
-        <label><input type="checkbox" data-random> ${td.random} ${kbd("R")}</label>
-        <label data-step1-metro-wrap><input type="checkbox" data-step1-metro> ${td.step1Metronome}</label>
-        <label><input type="checkbox" data-auto> ${tr.autoNext}</label>
-        <label data-autowrap><input type="number" data-autoval> <span class="unit" data-autounit></span></label>
-        <span class="unit" data-autoinfo></span>
+      <div class="fields-bar">
+        <div class="field"><span class="field-title" id="drill-input">${tr.session.input}</span>
+          <span class="inseg" role="group" aria-labelledby="drill-input" data-input-mode><button type="button" data-mode="keyboard">${tr.session.keyboard}</button><button type="button" data-mode="guitar">${tr.session.guitar}</button></span></div>
+        <div class="field"><label for="drill-step">${td.step} ${kbd(td.stepKeys[0])}${kbd(td.stepKeys[1])}</label><select id="drill-step" data-step>${[1, 2, 3, 4, 5, 6].map((s) => `<option value="${s}">${s}</option>`).join("")}</select></div>
+        <div class="field"><label for="drill-bpm">${td.tempo}</label><span class="field-row"><input id="drill-bpm" type="range" min="30" max="200" step="1" data-bpm> <span class="mono"><span data-bpmv></span> BPM</span></span></div>
+        <div class="field" role="group" aria-labelledby="drill-flow"><span class="field-title" id="drill-flow">${td.flow}</span>
+          <span class="field-row"><label><input type="checkbox" data-random> ${td.random} ${kbd("R")}</label>
+          <label data-step1-metro-wrap><input type="checkbox" data-step1-metro> ${td.step1Metronome}</label>
+          <label><input type="checkbox" data-auto> ${tr.autoNext}</label>
+          <span class="unit" data-autoinfo></span></span></div>
+        <div class="field" data-autowrap><label for="drill-autoval" data-autounit></label><input id="drill-autoval" type="number" data-autoval></div>
       </div>
       <p class="status guitar-msg" data-guitar-msg></p>
       <div data-body></div>`;
@@ -106,7 +107,7 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
         }
       },
     });
-    $(".bar").after(gi.row);
+    $(".fields-bar").after(gi.row);
     const modeBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-input-mode] button")];
     function renderInput() {
       for (const b of modeBtns) b.setAttribute("aria-pressed", String(b.dataset.mode === app.state.settings.answerInput));
@@ -168,7 +169,7 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
       val.max = step1 ? "120" : "10";
       val.value = String(step1 ? ds.autoSeconds : ds.autoCycles);
       $<HTMLElement>("[data-autowrap]").hidden = ds.step >= 5;
-      $("[data-autounit]").textContent = step1 ? "s" : td.cycles;
+      $("[data-autounit]").textContent = step1 ? td.seconds : td.cycles;
       $("[data-autoinfo]").textContent =
         ds.step >= 2 && ds.step <= 4
           ? td.perNote(Math.round((ds.autoCycles * cycleLen() * 60) / ds.bpm))

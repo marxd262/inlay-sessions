@@ -150,12 +150,12 @@ export const exercisePage: Page = (root, app, id) => {
   root.innerHTML = `${backLink("#/vibrato/uebungen", E.list)}
     <h1><span class="mono" style="color:var(--muted);font-size:var(--fs-l)">${esc(ex.step)}</span> ${esc(tx(ex.title))}</h1>
     <div class="head">
-      <div class="head-row">
-        ${perSegment ? `<span>${E.tempos(ex.segments.map((g) => g.bpm).join(" → "))}</span>`
-          : fixedBpm ? `<span>${E.tempo} <strong class="mono">${ex.bpm.default}</strong> BPM${unvTag(ex.bpm.source)}</span>`
-          : `<label>${E.tempo} <input type="range" data-bpm min="${ex.bpm.min}" max="${ex.bpm.max}" value="${ex.bpm.default}"> <strong class="mono" data-bpm-val>${ex.bpm.default}</strong> BPM${unvTag(ex.bpm.source)}</label>`}
-        <label><input type="checkbox" data-sub> ${E.sub}</label>
-        <label class="pick">${E.count} <select data-rule><option value="row">${E.inRow(ex.passRule.count)}</option><option value="total">${E.inTotal(ex.passRule.count)}</option></select></label>
+      <div class="fields-bar">
+        ${perSegment ? `<div class="field"><span class="field-title">${E.tempo}</span><span class="field-row">${E.tempos(ex.segments.map((g) => g.bpm).join(" → "))}</span></div>`
+          : fixedBpm ? `<div class="field"><span class="field-title">${E.tempo}</span><span class="field-row"><span><strong class="mono">${ex.bpm.default}</strong> BPM${unvTag(ex.bpm.source)}</span></span></div>`
+          : `<div class="field"><label for="ex-bpm">${E.tempo}</label><span class="field-row"><input id="ex-bpm" type="range" data-bpm min="${ex.bpm.min}" max="${ex.bpm.max}" value="${ex.bpm.default}"><span><strong class="mono" data-bpm-val>${ex.bpm.default}</strong> BPM${unvTag(ex.bpm.source)}</span></span></div>`}
+        <div class="field" role="group" aria-labelledby="ex-click"><span class="field-title" id="ex-click">${E.click}</span><span class="field-row"><label><input type="checkbox" data-sub> ${E.sub}</label></span></div>
+        <div class="field"><label for="ex-rule">${E.count}</label><select id="ex-rule" data-rule><option value="row">${E.inRow(ex.passRule.count)}</option><option value="total">${E.inTotal(ex.passRule.count)}</option></select></div>
       </div>
       <div class="meter-row" data-input></div>
     </div>

@@ -38,6 +38,19 @@ describe("drill page", () => {
     expect(root.querySelectorAll("circle.mark.same").length).toBeGreaterThanOrEqual(6);
     expect(root.querySelector("[data-seq]")!.textContent).toBe("6 5 4 3 2 1 2 3 4 5");
   });
+  it("the bar: every control has its title above it, the switches share one field \"Ablauf\"", () => {
+    const { root } = mount(1);
+    const title = (sel: string) => {
+      const f = root.querySelector(sel)!.closest(".field")!;
+      return f?.firstElementChild!.textContent!.trim();
+    };
+    expect(title("[data-input-mode]")).toBe("Eingabe");
+    expect(title("[data-step]")).toMatch(/^Schritt/);
+    expect(title("[data-bpm]")).toBe("Tempo");
+    for (const sel of ["[data-random]", "[data-step1-metro]", "[data-auto]"]) expect(title(sel), sel).toBe("Ablauf");
+    expect(root.querySelector("[data-autoval]")!.closest(".field")!.firstElementChild).toBe(root.querySelector("[data-autounit]"));
+    expect(root.querySelector(".fields-bar")).not.toBeNull();
+  });
   it("R toggles random string order and saves", () => {
     const { root, app } = mount(1);
     key("r");

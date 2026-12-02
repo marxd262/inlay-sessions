@@ -66,6 +66,18 @@ describe("leaving a measuring page", () => {
   });
 });
 
+describe("the exercise bar", () => {
+  it("every control has its title above it, like the metronome's fields", () => {
+    const root = document.createElement("div");
+    const leave = exercisePage(root, { state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true }, ORDER[0]);
+    const title = (sel: string) => root.querySelector(sel)!.closest(".field")?.firstElementChild?.textContent?.trim();
+    expect(title("[data-bpm]")).toBe("Tempo");
+    expect(title("[data-sub]")).toBe("Klick");
+    expect(title("[data-rule]")).toBe("Zählen");
+    leave?.();
+  });
+});
+
 describe("unverified starting values", () => {
   it("the * is explained right under the goal line, on the exercise page and on the start page, not only on hover", async () => {
     const app = () => ({ state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
