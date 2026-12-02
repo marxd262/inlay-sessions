@@ -136,7 +136,7 @@ Notes' Lese-Weg bleibt damit technisch derselbe.
 ### Inlay Bend Coach (`src/tools/bends/`, id `bends`)
 
 - **Eine Seite** `#/bends`, aufgebaut wie Vibratos „Frei spielen“:
-  - Werkzeugleiste mit **Ziel ½ / 1 / 1½ / 2 Töne** (50/100/150/200 Cent), gespeichert im Datenteil `{ targetCents }`, Standard 1 Ton.
+  - Werkzeugleiste mit **Ziel ½ / 1 / 1½ / 2 Töne** (100/200/300/400 Cent), gespeichert im Datenteil `{ targetCents }`, Standard 1 Ton (200 Cent).
   - Eingabezeile aus der Messschicht.
   - Groß der klingende Ton, darunter die Kurve mit Zielband.
   - Eine Tabelle gemessener Bends, neuester oben.
