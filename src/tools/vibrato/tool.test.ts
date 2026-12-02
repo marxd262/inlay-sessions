@@ -66,6 +66,22 @@ describe("leaving a measuring page", () => {
   });
 });
 
+describe("unverified starting values", () => {
+  it("the * is explained right under the goal line, on the exercise page and on the start page, not only on hover", async () => {
+    const app = () => ({ state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
+    const { homePage } = await import("./ui/home");
+    for (const mount of [(r: HTMLElement) => exercisePage(r, app(), ORDER[0]), (r: HTMLElement) => homePage(r, app())]) {
+      const root = document.createElement("div");
+      const leave = mount(root);
+      expect(root.querySelector(".unv"), "the goal line has an unverified value").not.toBeNull();
+      const foot = root.querySelector("[data-unv-foot]");
+      expect(foot?.textContent).toContain("ungeprüft: Startwert");
+      expect(foot?.closest("details")).toBeNull();
+      leave?.();
+    }
+  });
+});
+
 describe("not calibrated links to #/gitarre", () => {
   const app = () => ({ state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
   it("on an exercise page and in free play without a noise floor", () => {

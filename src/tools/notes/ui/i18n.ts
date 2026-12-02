@@ -7,7 +7,7 @@ export type Lang = "de" | "en";
 
 const de = {
   locale: "de-DE",
-  back: "← Start",
+  back: "← Inlay Notes",
   dir: { pos2name: "Bild → Name", name2pos: "Name → Bild" } as Record<Direction, string>,
   string: (k: number) => `Saite ${k}`,
   stringFret: (k: number, f: number) => `Saite ${k}, Bund ${f}`,
@@ -33,7 +33,7 @@ const de = {
     tools: {
       drill: ["Drill", "Mit Metronom an der Gitarre, sechs Schritte"],
       karten: ["Karten", "Bild → Name und Name → Bild auf Zeit, neue Positionen kommen nach und nach dazu"],
-      weak: ["Weak Spots", "Nur die Karten, die gerade am wackligsten sitzen"],
+      weak: ["Schwachstellen", "Nur die Karten, die gerade am wackligsten sitzen"],
       fortschritt: ["Fortschritt", "Heatmap, Verlauf und Freischaltung"],
     } as Record<string, [string, string]>,
   },
@@ -59,7 +59,7 @@ const de = {
     autoOk: "nach richtig",
     autoBad: "nach falsch",
     titleLearn: "Karten",
-    titleWeak: "Weak Spots",
+    titleWeak: "Schwachstellen",
     direction: "Richtung",
     both: "beide",
     count: "Anzahl",
@@ -166,7 +166,7 @@ const de = {
     expand: "Ausgeklappt lassen",
     title: "Übungszeit",
     week: "Woche",
-    tools: { karten: "Karten", drill: "Drill", weak: "Weak Spots", other: "Sonstiges" } as Record<string, string>,
+    tools: { karten: "Karten", drill: "Drill", weak: "Schwachstellen", other: "Sonstiges" } as Record<string, string>,
     days: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
   },
   popup: {
@@ -190,7 +190,7 @@ type Dict = typeof de;
 
 const en: Dict = {
   locale: "en-US",
-  back: "← Start",
+  back: "← Inlay Notes",
   dir: { pos2name: "Position → Name", name2pos: "Name → Position" },
   string: (k) => `String ${k}`,
   stringFret: (k, f) => `String ${k}, fret ${f}`,
@@ -215,7 +215,7 @@ const en: Dict = {
     tools: {
       drill: ["Drill", "On the guitar with a metronome, six steps"],
       karten: ["Cards", "Position → Name and Name → Position against the clock, new positions unlock step by step"],
-      weak: ["Weak Spots", "Only the cards that are shakiest right now"],
+      weak: ["Weak spots", "Only the cards that are shakiest right now"],
       fortschritt: ["Progress", "Heatmap, history and unlocks"],
     },
   },
@@ -241,7 +241,7 @@ const en: Dict = {
     autoOk: "after right",
     autoBad: "after wrong",
     titleLearn: "Cards",
-    titleWeak: "Weak Spots",
+    titleWeak: "Weak spots",
     direction: "Direction",
     both: "both",
     count: "Count",
@@ -348,7 +348,7 @@ const en: Dict = {
     expand: "Keep open",
     title: "Practice time",
     week: "Week",
-    tools: { karten: "Cards", drill: "Drill", weak: "Weak Spots", other: "Other" },
+    tools: { karten: "Cards", drill: "Drill", weak: "Weak spots", other: "Other" },
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   },
   popup: {

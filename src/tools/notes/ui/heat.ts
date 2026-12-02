@@ -13,7 +13,7 @@ export const UNSEEN = "#d9d2c4"; // unlocked but never answered: pearl, not "bad
 export const LOCKED = "rgba(237, 230, 218, 0.22)"; // unlit pearl on the rosewood
 
 /** 0 → red, ≥1 → green. */
-export const heat = (c: number) => `hsl(${Math.round(Math.min(1, c) * 130)} 60% 50%)`;
+export const heat = (c: number) => `hsl(${Math.round(Math.min(1, c) * 130)} 42% 50%)`; // red → green, calm on the wood
 
 /** A heatmap board: a direction, or text → name (one card per position, unlocked and timed like position → name). */
 export type HeatKind = Direction | "text2name";

@@ -15,6 +15,7 @@ describe("progressPage", () => {
     expect(hrefs).toEqual(["#/notes/fortschritt", "#/notes/fortschritt/zeit"]);
     expect(root.querySelector("[data-tabs] a[aria-current='page']")!.getAttribute("href")).toBe("#/notes/fortschritt");
     expect(root.querySelector("a.back")!.getAttribute("href")).toBe("#/notes");
+    expect(root.querySelector("a.back")!.textContent!.trim()).toBe("Inlay Notes"); // names where it leads, not "Start"
   });
   it("shows three heatmaps and the unlock list with statuses", () => {
     const state = defaultState();

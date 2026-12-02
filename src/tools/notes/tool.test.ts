@@ -23,7 +23,7 @@ describe("Inlay Notes as a tool", () => {
   it("names its routes and practice areas", () => {
     expect(Object.keys(notesTool.routes).sort()).toEqual(["", "drill", "fortschritt", "fortschritt/zeit", "karten", "weak"]);
     expect(["karten", "drill", "weak", "fortschritt", "fortschritt/zeit", ""].map(notesTool.area)).toEqual(["karten", "drill", "weak", "other", "other", "other"]);
-    expect(notesTool.text().areas).toMatchObject({ karten: "Karten", drill: "Drill" });
+    expect(notesTool.text().areas).toMatchObject({ karten: "Karten", drill: "Drill", weak: "Schwachstellen" }); // German, like the others
   });
 
   it("the tile summary counts the unlocked cards", () => {

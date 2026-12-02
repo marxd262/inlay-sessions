@@ -28,6 +28,9 @@ export const ORDER = Object.keys(EXERCISES).sort((a, b) => EXERCISES[a].step.loc
 const ARROW_LEFT = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg>`;
 export const backLink = (href: string, text: string) => `<a class="back" href="${href}">${ARROW_LEFT} ${esc(text)}</a>`;
 
+/** The * explained right under a goal line that has one (a hover title alone never reaches a phone). */
+export const unvFoot = (line: string) => (line.includes('class="unv"') ? `<p class="foot" data-unv-foot>${t().exercise.unvFoot}</p>` : "");
+
 /** All targets of an exercise in one line ("Täler ±10 c · Breite 30–70 c · …"), with unverified markers. */
 export function goalLine(ex: Exercise): string {
   const parts: string[] = [];
@@ -162,7 +165,7 @@ export const exercisePage: Page = (root, app, id) => {
     ${legend([["line", E.legend.target], ["zone", E.legend.zone], ...(hasBend ? [["bend", E.legend.bend] as ["bend", string]] : []), ["mark", E.legend.mark], ["window", E.legend.window]])}
     <ul class="chips" data-chips aria-live="polite"></ul>
     <div class="actions"><button type="button" class="primary" data-go>${E.start} ${kbd("Space")}</button></div>
-    <p class="instr">${E.goalLine}: ${goalLine(ex)}</p>
+    <p class="instr">${E.goalLine}: ${goalLine(ex)}</p>${unvFoot(goalLine(ex))}
     <p class="instr" data-msg></p>
     <details class="details">
       <summary>${E.details}</summary>

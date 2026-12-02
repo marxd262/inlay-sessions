@@ -87,6 +87,13 @@ describe("Inlay Notes' stylesheet", () => {
   });
 });
 
+describe("page titles", () => {
+  it("every page title has the size of the tool names on their start pages (a sub page is not louder than its tool)", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).toMatch(/^h1 \{ font-size: var\(--fs-l\);/m);
+  });
+});
+
 describe("the start page", () => {
   it("the general cards are the quietest part: no surface of their own, only a hairline; on wide screens they sit on the tiles' columns", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");

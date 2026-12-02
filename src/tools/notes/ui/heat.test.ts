@@ -2,9 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { GUITAR_6_STD } from "../../../shared/instrument";
 import { defaultState } from "../core/store";
-import { cardPopupHtml } from "./heat";
+import { cardPopupHtml, heat } from "./heat";
 import { progressPage } from "./progress";
 import { notesApp } from "../core/testutil";
+
+describe("heat", () => {
+  it("keeps its meaning, red (unsure) to green (sure), in calm colours: never neon on the wood", () => {
+    expect([heat(0), heat(0.5), heat(1), heat(2)]).toEqual(["hsl(0 42% 50%)", "hsl(65 42% 50%)", "hsl(130 42% 50%)", "hsl(130 42% 50%)"]);
+  });
+});
 
 describe("cardPopupHtml", () => {
   it("name → position: says which other fret the same card covers", () => {

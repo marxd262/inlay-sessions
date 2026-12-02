@@ -9,7 +9,7 @@ import { AREAS, type App, type Page } from "../app";
 import { EXERCISES } from "../exercises/config";
 import { passCount } from "../exercises/grade";
 import { exampleCurve } from "./explain";
-import { attemptsOf, goalLine, inARow, ORDER } from "./exercises";
+import { attemptsOf, goalLine, inARow, ORDER, unvFoot } from "./exercises";
 import { durationText, esc, kbd } from "./fmt";
 import { t, tx } from "./i18n";
 import { logoMark } from "./logo";
@@ -63,7 +63,7 @@ export const homePage: Page = (root, app) => {
           <span class="meta">${T.exercise.passCount(passCount(attemptsOf(app, nextId), inARow(app, nextId)), next.passRule.count, inARow(app, nextId))}</span></div>
         <p class="msg">${H.example}</p>
         <canvas class="curve" data-example role="img" aria-label="${H.example}"></canvas>
-        <p class="stand-goal"><span class="msg">${H.goal}:</span> ${goalLine(next)}</p>
+        <p class="stand-goal"><span class="msg">${H.goal}:</span> ${goalLine(next)}</p>${unvFoot(goalLine(next))}
         <div class="stand-cta">${isSetUp(app)
           ? `<a class="button primary" href="#/vibrato/uebung/${nextId}">${H.continue}</a>`
           : `<a class="button primary" href="#/gitarre">${H.setupAction}</a><span class="msg">${H.setupFirst}</span>`}</div>`
