@@ -145,7 +145,6 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
 /* the core mode gets the accent; progress is information and stays quieter */
 .tool-lead { background: var(--raised); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
 .tool-lead h2 { font-size: var(--fs-l); }
-.tool-lead .tool-head svg { color: var(--accent); }
 .tool-quiet { background: transparent; border-color: var(--line); }
 @media (hover: hover) and (pointer: fine) {
   .tool:hover { background: var(--card-hover); border-color: var(--line-hover); color: var(--text); }
@@ -486,14 +485,14 @@ h1.wordmark { font-size: var(--fs-l); line-height: 1.2; margin: 0; }
 .beats { min-height: 12px; } /* the beat dots keep their row before the start too: nothing shifts when they appear */
 .beats span[data-result="none"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); } /* nothing played: a hollow ring, not a dot like the beats still to come */
 h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } .logo-mark { flex: none; }
-/* the logos in mother of pearl; on the start page's tiles they stay grey and quiet until the tile is hovered */
+/* the logos in mother of pearl; a tile's icon stays grey and quiet until the tile is hovered (the highlighted tile's always) */
 .logo-mark[stroke="currentColor"] { stroke: var(--pearl); }
 .logo-mark [fill="currentColor"] { fill: var(--pearl); }
 .logo-mark .rim { stroke: var(--line-strong); }
-.tool-head .logo-mark[stroke="currentColor"] { stroke: currentColor; }
-.tool-head .logo-mark [fill="currentColor"] { fill: currentColor; }
-.tool:hover .tool-head .logo-mark[stroke="currentColor"] { stroke: var(--pearl); }
-.tool:hover .tool-head .logo-mark [fill="currentColor"] { fill: var(--pearl); }
+.tool-head > svg[stroke="currentColor"] { stroke: currentColor; }
+.tool-head > svg [fill="currentColor"] { fill: currentColor; }
+.tool:hover .tool-head > svg[stroke="currentColor"], .tool-lead .tool-head > svg[stroke="currentColor"] { stroke: var(--pearl); }
+.tool:hover .tool-head > svg [fill="currentColor"], .tool-lead .tool-head > svg [fill="currentColor"] { fill: var(--pearl); }
 /* drill: the notes of the round are buttons; the pass counter sits right of the centred beat dots */
 .queue { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
 .queue button { height: auto; font: inherit; color: inherit; background: none; border: 0; box-shadow: none; border-radius: 6px; padding: 2px var(--space-2); }

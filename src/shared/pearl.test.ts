@@ -52,8 +52,11 @@ describe("mother of pearl (option B of the pearl study)", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");
     expect(css).toMatch(/\.logo-mark\[stroke="currentColor"\] \{ stroke: var\(--pearl\); \}/);
     expect(css).toMatch(/\.logo-mark \[fill="currentColor"\] \{ fill: var\(--pearl\); \}/);
-    expect(css).toMatch(/\.tool-head \.logo-mark\[stroke="currentColor"\] \{ stroke: currentColor; \}/);
-    expect(css).toMatch(/\.tool:hover \.tool-head \.logo-mark\[stroke="currentColor"\] \{ stroke: var\(--pearl\); \}/);
+    // every tile's icon (the start page's tool logos, the modes of Notes and Vibrato): grey, pearl on hover; the
+    // highlighted tile's icon always pearl; the arrow (inside .tool-go) is no icon of the tile
+    expect(css).toMatch(/\.tool-head > svg\[stroke="currentColor"\] \{ stroke: currentColor; \}/);
+    expect(css).toMatch(/\.tool:hover \.tool-head > svg\[stroke="currentColor"\], \.tool-lead \.tool-head > svg\[stroke="currentColor"\] \{ stroke: var\(--pearl\); \}/);
+    expect(css).not.toMatch(/\.tool-lead \.tool-head svg \{ color: var\(--accent\)/);
     expect(css.match(/--pearl: url\(#inlay-pearl(-deep)?\)/g)!.length).toBeGreaterThanOrEqual(3); // dark, light, light by system
   });
 });
