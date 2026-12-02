@@ -10,7 +10,8 @@
     "build": "node scripts/build.mjs",
     "dev:notes": "vite --open /notes.html",
     "check:file": "node scripts/file-check.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sweep": "vitest run src/shared/measure/choose-params.test.ts --silent=false"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.8",
@@ -19,5 +20,8 @@
     "vite": "^8.4.0",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "pitchy": "^4.1.0"
   }
 }

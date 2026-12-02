@@ -112,6 +112,13 @@ const de = {
     levelLabel: "Pegel",
     gate: (db: number) => `Gate ${db < 0 ? "−" : ""}${Math.abs(db)} dB`,
   },
+  measure: {
+    notReady: "Gitarre nicht eingerichtet",
+    setup: "Einrichten",
+    start: "Eingang starten",
+    off: "Eingang aus",
+    channel: (k: number) => `Kanal ${k}`,
+  },
   general: {
     title: "Allgemein",
     tabs: { zeit: "Übungszeit", log: "Log", gitarre: "Gitarre", daten: "Daten" } as Record<string, string>,
@@ -298,6 +305,13 @@ const en: Dict = {
     gateLabel: "Noise gate",
     levelLabel: "Level",
     gate: (db) => `Gate ${db < 0 ? "−" : ""}${Math.abs(db)} dB`,
+  },
+  measure: {
+    notReady: "Guitar not set up",
+    setup: "Set up",
+    start: "Start input",
+    off: "Input off",
+    channel: (k) => `Channel ${k}`,
   },
   general: {
     title: "General",
