@@ -1,0 +1,144 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CaptureChunk } from "../../../shared/audio/capture";
+import type { AudioInput } from "../../../shared/audio/input";
+import { note, run, windowFor } from "../../../shared/measure/cases";
+import { engine } from "../../../shared/measure/engine";
+import { concat } from "../../../shared/measure/test-signals";
+import { createFrameAnalyzer, measureFloor, type Frame } from "../../../shared/measure/tracker";
+import { openSaved } from "../../../shared/measure/ui/input-ui";
+import { defaultShared } from "../../../shell/whole";
+import { bendsTool } from "../tool";
+import { measureBend, measurePage, notReachedText, stepText } from "./measure";
+
+const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 } }));
+vi.mock("../../../shared/audio/hub", () => ({
+  openShared: vi.fn(async (): Promise<AudioInput> => ({
+    sampleRate: 48000, bufferSize: 2048, channels: 1, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
+    filters: {}, baseLatency: null, outputLatency: null,
+    ctx: Object.assign(fake.ctx, { sampleRate: 48000, addEventListener() {}, removeEventListener() {} }) as unknown as AudioContext,
+    read() {},
+    onChunk: (l) => ((fake.listener = l as (c: unknown) => void), () => (fake.listener = null)),
+    setChannel() {},
+    onEnded() {},
+    close() {},
+  })),
+}));
+
+const SR = 48000;
+/** One synthetic note at A4 (440 Hz) following cents(t), through the tracker; its held note. */
+function held(cents: (t: number) => number, len: number) {
+  const s = note({ sr: SR, cents, len });
+  const r = run(s.signal, SR, { ...s, windowSamples: windowFor(SR, "free", 440) });
+  expect(r.held).toHaveLength(1);
+  return r.held[0];
+}
+/** The fretted note for 120 ms (the start pitch is taken from the first 100 ms), then a bend up over d s to `to` c. */
+const PRE_BEND = 0.12;
+const up = (to: number, d = 0.15) => (t: number) => (t < PRE_BEND ? 0 : t < PRE_BEND + d ? (to * (t - PRE_BEND)) / d : to);
+/** Rise to 220 c (185 c crossed 150 ms into the bend), settle at 200 c within ≈80 ms (a 30 ms spike reads ≈13 c: the free-play window spans the low E), hold to 1.3 s, release over 150 ms, rest at 0 c. */
+const T = (0.15 * 220) / 185;
+const fullBend = (t: number) => {
+  const b = t - PRE_BEND;
+  return b < 0 ? 0 : b < T ? (220 * b) / T : t < 1.3 ? 200 + 20 * Math.exp(-(b - T) / 0.08) : t < 1.45 ? 200 - ((t - 1.3) / 0.15) * 200 : 0;
+};
+
+afterEach(() => {
+  engine.close();
+  fake.listener = null;
+  fake.ctx.currentTime = 0;
+  bendsTool.setLocale!("de", "en");
+});
+
+describe("measuring one bend", () => {
+  it("a whole-tone bend: reached ≈150 ms into the bend, 20 c overshoot, a steady hold, released, landing ±5 c", () => {
+    const r = measureBend(held(fullBend, 1.95), 440, 200)!;
+    expect(r.startNote).toBe("A4");
+    expect(r.targetCents).toBe(200);
+    expect(r.reached).toBe(true);
+    expect(r.reachMs! - PRE_BEND * 1000).toBeGreaterThan(130); // from the pick
+    expect(r.reachMs! - PRE_BEND * 1000).toBeLessThan(170);
+    expect(r.overshootCents!).toBeGreaterThan(15);
+    expect(r.overshootCents!).toBeLessThan(25);
+    expect(r.holdVibrato).toBe(false);
+    expect(r.holdStdCents!).toBeLessThan(10); // the spread from the reach on includes the settling overshoot
+    expect(r.released).toBe(true);
+    expect(Math.abs(r.landingCents!)).toBeLessThanOrEqual(5);
+    expect(r.step).toEqual({ semitones: 2, offsetCents: expect.any(Number) });
+    expect(Math.abs(r.step.offsetCents)).toBeLessThanOrEqual(5);
+  });
+
+  it("target 200, held at 165 c: step 1 tone −35 c", () => {
+    const r = measureBend(held(up(165), 1), 440, 200)!;
+    expect(r.reached).toBe(false);
+    expect(r.step.semitones).toBe(2);
+    expect(Math.abs(r.step.offsetCents + 35)).toBeLessThanOrEqual(3);
+    expect(stepText({ semitones: 2, offsetCents: -35 })).toBe("1 Ton, −35 c");
+  });
+
+  it("straight note and short bend: not reached, with the highest point", () => {
+    const straight = measureBend(held(() => 0, 1), 440, 200)!;
+    expect(straight.reached).toBe(false);
+    expect(Math.abs(straight.peakCents)).toBeLessThanOrEqual(3);
+    expect(notReachedText(0)).toBe("nicht erreicht · höchster Punkt ±0 c");
+    const short = measureBend(held(up(120), 1), 440, 300)!;
+    expect(short.reached).toBe(false);
+    expect(short.peakCents).toBeGreaterThan(115);
+    expect(short.peakCents).toBeLessThan(125);
+    expect(short.step.semitones).toBe(1); // the nearest semitone to 120 c (spec), not the target's step
+    expect(stepText({ semitones: 1, offsetCents: 20 })).toBe("½ Ton, +20 c");
+    expect(stepText({ semitones: 3, offsetCents: 0 })).toBe("1½ Töne, ±0 c");
+  });
+});
+
+describe("the measuring page", () => {
+  const app = (floorRms: number | null = null) => {
+    const shared = defaultShared();
+    shared.settings.calibration.floorRms = floorRms;
+    return { state: bendsTool.data.defaults(), shared, save: vi.fn(() => true) };
+  };
+
+  it("choosing the target stores targetCents and saves", () => {
+    const a = app();
+    const root = document.createElement("div");
+    const leave = measurePage(root, a);
+    const pick = root.querySelector<HTMLSelectElement>("[data-target]")!;
+    expect(pick.value).toBe("200");
+    expect([...pick.options].map((o) => o.value)).toEqual(["100", "200", "300", "400"]);
+    pick.value = "300";
+    pick.dispatchEvent(new Event("change"));
+    expect(a.state.targetCents).toBe(300);
+    expect(a.save).toHaveBeenCalled();
+    leave?.();
+  });
+
+  it("not calibrated links to #/gitarre", () => {
+    const root = document.createElement("div");
+    const leave = measurePage(root, app());
+    expect(root.querySelector('a[href="#/gitarre"]')).not.toBeNull();
+    leave?.();
+  });
+
+  it("the table shows the newest bend on top and is empty after leaving", async () => {
+    const first = note({ sr: SR, cents: fullBend, len: 1.95 }), second = note({ sr: SR, cents: up(100), len: 1 });
+    const fr: Frame[] = [];
+    createFrameAnalyzer({ sampleRate: SR }).push(first.floorSig, 0, (f) => fr.push(f));
+    const a = app(measureFloor(fr));
+    await openSaved(a);
+    const root = document.createElement("div");
+    let leave = measurePage(root, a);
+    const sig = concat(first.signal, second.signal);
+    for (let i = 0; i < sig.length; i += 512) {
+      fake.ctx.currentTime = i / SR;
+      fake.listener!({ frame: i, samples: sig.slice(i, i + 512), peaks: Float32Array.of(0.3) } satisfies CaptureChunk);
+    }
+    const rows = [...root.querySelectorAll("[data-rows] tr")];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.querySelector("[data-step]")!.textContent)).toEqual([expect.stringMatching(/^½ Ton, /), expect.stringMatching(/^1 Ton, /)]);
+    expect(rows.map((r) => r.firstElementChild!.textContent)).toEqual(["A4", "A4"]);
+    leave?.();
+    leave = measurePage(root, a);
+    expect(root.querySelectorAll("[data-rows] tr[data-bend]")).toHaveLength(0);
+    leave?.();
+  });
+});

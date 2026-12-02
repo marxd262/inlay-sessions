@@ -1,8 +1,8 @@
-// Builds dist/index.html (toolkit) and one file per tool on its own (notes.html, vibrato.html), each self-contained.
+// Builds dist/index.html (toolkit) and one file per tool on its own (notes.html, vibrato.html, bends.html), each self-contained.
 import { readFileSync } from "node:fs";
 import { build } from "vite";
 
-const TARGETS = [["toolkit", "index.html"], ["notes", "notes.html"], ["vibrato", "vibrato.html"]];
+const TARGETS = [["toolkit", "index.html"], ["notes", "notes.html"], ["vibrato", "vibrato.html"], ["bends", "bends.html"]];
 
 for (const [target] of TARGETS) {
   process.env.TARGET = target;

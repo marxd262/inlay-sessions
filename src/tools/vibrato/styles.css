@@ -18,13 +18,10 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 td.num { font-family: var(--mono); }
 .data-actions .quiet { margin-left: auto; }
 .gt > p:empty, .gt > .gt-levels:empty { display: none; }
-.head-row .spacer { flex: 1 1 0; }
-.head-row input[type="range"] { width: 140px; }
 .beats span.in { background: var(--text2); }
 .pips { display: inline-flex; gap: var(--space-1); }
 .pips span { width: 10px; height: 10px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-hover); }
 .pips span.on { background: var(--ok); border-color: transparent; }
-@media (max-width: 640px) { .stage .note-big { font-size: 48px; } }
 .chips { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5); font-size: var(--fs-s); min-height: 24px; }
 .chips li { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text2); }
 .instr .goal { color: var(--text); }
@@ -58,9 +55,6 @@ table.results td.k { color: var(--text2); }
 table.results td.tg { color: var(--muted); }
 table.results tr.info td { color: var(--muted); }
 table.results tr.sep td { height: 24px; color: var(--muted); font-size: var(--fs-xs); border-bottom: 0; padding-top: var(--space-3); }
-table.freelog tbody tr:first-child td { color: var(--text); }
-table.freelog tbody tr:first-child { animation: rise-in var(--dur-enter) var(--ease); }
-table.freelog td { white-space: nowrap; }
 .exrow { border-bottom: 1px solid var(--line); }
 .exrow > summary { display: grid; grid-template-columns: 56px 1fr auto auto; align-items: center; gap: var(--space-4); min-height: 48px; cursor: pointer; list-style: none; font-size: var(--fs-s); }
 .exrow > summary::-webkit-details-marker { display: none; }

@@ -604,3 +604,9 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .stage .note-cents { font: var(--fs-l) var(--mono); color: var(--text2); }
 canvas.curve { width: 100%; height: 280px; display: block; }
 @media (max-width: 640px) { canvas.curve { height: 200px; } }
+.head-row .spacer { flex: 1 1 0; }
+.head-row input[type="range"] { width: 140px; }
+@media (max-width: 640px) { .stage .note-big { font-size: 48px; } }
+table.freelog tbody tr:first-child td { color: var(--text); }
+table.freelog tbody tr:first-child { animation: rise-in var(--dur-enter) var(--ease); }
+table.freelog td { white-space: nowrap; }
