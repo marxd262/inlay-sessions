@@ -6,7 +6,7 @@
 const quickValues = (presets: number[], current: number) => (presets.includes(current) ? [...presets] : [...presets, current]).sort((a, b) => a - b);
 
 let uid = 0;
-let openPop: { close(): void } | null = null;
+let openPop: { close(): void; pop: HTMLElement } | null = null;
 
 export type StepperOpts = {
   id: string;
@@ -83,7 +83,7 @@ export function stepper(o: StepperOpts) {
       if (openPop === handle) openPop = null;
     };
     const outside = (e: Event) => !pop.contains(e.target as Node) && e.target !== quickBtn && close();
-    const handle = { close };
+    const handle = { close, pop };
     openPop = handle;
     document.addEventListener("pointerdown", outside, true);
     pop.addEventListener("click", (e) => {
@@ -92,6 +92,11 @@ export function stepper(o: StepperOpts) {
       close();
       commit(Number(b.dataset.quickValue));
       quickBtn.focus();
+    });
+    // tabbing out closes it (a pointer outside is handled above; no target: a click that may still land in the list)
+    pop.addEventListener("focusout", (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (to && !pop.contains(to) && to !== quickBtn) close();
     });
     pop.addEventListener("keydown", (e) => {
       const items = [...pop.querySelectorAll<HTMLButtonElement>("button")], i = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -115,4 +120,4 @@ export function stepper(o: StepperOpts) {
 }
 
 /** A quick list is open (keyboard shortcuts of the page wait). */
-export const quickListOpen = () => openPop !== null;
+export const quickListOpen = () => !!openPop?.pop.isConnected; // a list removed with its page does not count

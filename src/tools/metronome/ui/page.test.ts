@@ -5,12 +5,12 @@ import { defaultState, type MetronomeState, type Mode } from "../data";
 import { setLocale } from "./i18n";
 import { metronomePage } from "./page";
 
-const audio = vi.hoisted(() => ({ started: [] as number[], now: 0 }));
+const audio = vi.hoisted(() => ({ started: [] as number[], now: 0, state: "running", resume: async () => {} }));
 class FakeAudioContext {
-  state = "running";
+  get state() { return audio.state; }
   destination = {};
   get currentTime() { return audio.now; }
-  resume = async () => {};
+  resume = () => audio.resume();
   createOscillator() {
     return { type: "", frequency: { value: 0 }, connect: (n: unknown) => n, start: (t: number) => audio.started.push(t), stop() {} };
   }
@@ -44,6 +44,8 @@ beforeEach(() => {
   vi.stubGlobal("AudioContext", FakeAudioContext);
   audio.started = [];
   audio.now = 0;
+  audio.state = "running";
+  audio.resume = async () => {};
 });
 afterEach(() => {
   leave?.();
@@ -111,6 +113,17 @@ describe("the metronome page", () => {
     expect($("[data-slot-count]").textContent).toBe("4 Felder");
   });
 
+  it("after a mouse click on a slot, space starts playing instead of changing the slot (the old app's blur on click)", () => {
+    const { app, $, root } = mount("metronom", (s) => (s.pattern = { beats: 2, division: 2, preset: "eighths", levels: [3, 1, 2, 1] }));
+    const slot = root.querySelector<HTMLButtonElement>('[data-slot="1"]')!;
+    slot.focus(); // a browser focuses the button it clicks
+    slot.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(app.state.pattern.levels[1]).toBe(2);
+    key(" ");
+    expect($("[data-start]").textContent).toBe("Stopp");
+    expect(app.state.pattern.levels[1]).toBe(2);
+  });
+
   it("a preset sets division and levels; more beats keep the levels already set", () => {
     const { app, $ } = mount();
     const preset = $<HTMLSelectElement>("[data-preset]");
@@ -161,6 +174,21 @@ describe("the metronome page", () => {
     expect($("[data-hero]").textContent).toBe("1");
     run(0.6);
     expect($("[data-hero]").textContent).toBe("120");
+  });
+
+  it("audio the browser will not start: a hint, the button back on Start, no clicks", async () => {
+    const { $ } = mount();
+    audio.state = "suspended";
+    audio.resume = () => Promise.reject(new Error("not allowed"));
+    $<HTMLButtonElement>("[data-start]").click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect($("[data-note]").hidden).toBe(false);
+    expect($("[data-note]").textContent).toContain("Der Ton ist nicht gestartet");
+    expect($("[data-start]").textContent).toBe("Start");
+    const n = audio.started.length;
+    run(1);
+    expect(audio.started.length).toBe(n);
   });
 
   it("leaving the page stops it at once", () => {

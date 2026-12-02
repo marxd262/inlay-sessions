@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { stepper } from "./stepper";
+import { quickListOpen, stepper } from "./stepper";
 
 afterEach(() => (document.body.innerHTML = ""));
 
@@ -54,6 +54,20 @@ describe("the stepper", () => {
     range.dispatchEvent(new Event("input"));
     expect(changes).toEqual([150]);
     expect($<HTMLInputElement>("input[type=number]").value).toBe("150");
+  });
+
+  it("a quick list left behind (tabbed away, page left) no longer counts as open, so the page's keys work again", () => {
+    const { s, $ } = mount();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    $<HTMLButtonElement>("[data-quick]").click();
+    expect(quickListOpen()).toBe(true);
+    document.querySelector("[data-quick-pop]")!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: outside }));
+    expect(document.querySelector("[data-quick-pop]")).toBeNull();
+    expect(quickListOpen()).toBe(false);
+    $<HTMLButtonElement>("[data-quick]").click();
+    s.el.remove(); // the page was left with the list open
+    expect(quickListOpen()).toBe(false);
   });
 
   it("an extra button (tap) sits inside the group", () => {

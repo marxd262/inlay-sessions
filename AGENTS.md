@@ -15,7 +15,7 @@ npm install
 npm test                 # vitest run — the whole suite
 npx tsc --noEmit -p .    # type check (tests included)
 npm run build            # dist/index.html, notes.html, vibrato.html, bends.html, metronome.html: one Vite run per file (scripts/build.mjs)
-npm run check:file       # opens the four built files over file:// in headless Edge and fails on errors
+npm run check:file       # opens the five built files over file:// in headless Edge and fails on errors
 npm run sweep            # parameter sweep of the measuring layer (SWEEP=1 to run it)
 npm run dev              # dev server for the toolkit; npm run dev:notes for Inlay Notes alone
 ```

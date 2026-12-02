@@ -330,7 +330,7 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || quickListOpen()) return;
     const el = document.activeElement as HTMLElement | null;
-    if (el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.closest(".met-grid"))) return;
+    if (el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.closest(".met-pattern"))) return;
     if (e.code === "Space" || e.key === " ") {
       e.preventDefault();
       return void (player.playing() ? stop() : start());
@@ -343,6 +343,11 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
     changed();
   };
   document.addEventListener("keydown", onKey);
+  // a button clicked with the mouse lets go of the focus, so space plays instead of pressing it again (the old app's rule)
+  root.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest("button");
+    if (b && e.detail !== 0) b.blur();
+  });
 
   showPreset();
   renderGrid();

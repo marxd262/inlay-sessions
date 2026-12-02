@@ -101,6 +101,22 @@ describe("boot", () => {
     expect(document.querySelector("[data-notice]")!.textContent).toMatch(/Tab|tab/);
   });
 
+  it("a save in another tab that does not touch the open tool's page leaves the page running (the metronome keeps playing)", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    await wait(50);
+    const page = app().querySelector("[data-page]"), state = handle.ctx("test").state;
+    const other = await ShellDb.open(indexedDB, [testTool()]);
+    const w = (await other.load()) ?? structuredClone(handle.whole());
+    w.shared.lastExport = 123; // another tool's save (practice time, its own rows) changes only what this page does not show
+    await other.replaceAll(w);
+    new RealChannel("inlay-sessions").postMessage("saved");
+    await until(() => handle!.whole().shared.lastExport === 123);
+    expect(app().querySelector("[data-page]")).toBe(page);
+    expect(handle.ctx("test").state).toBe(state); // the page's later writes still land
+    expect(document.querySelector("[data-notice]")?.textContent ?? "").not.toMatch(/Tab|tab/);
+  });
+
   it("takes over old data once on the first start and says so", async () => {
     localStorage.setItem("old-test", JSON.stringify({ n: 7, rows: [1] }));
     location.hash = "#/test";

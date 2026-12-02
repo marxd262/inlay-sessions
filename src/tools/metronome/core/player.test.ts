@@ -3,20 +3,20 @@ import { defaultState, type MetronomeState, type Mode } from "../data";
 import { type BeatView, createPlayer } from "./player";
 
 function fakeCtx() {
-  const clicks: { t: number; hz: number; gain: number; type: string }[] = [];
+  const clicks: { t: number; hz: number; gain: number; type: string; stops: number[] }[] = [];
   const ctx = {
     currentTime: 0,
     state: "running",
     destination: {},
     resume: vi.fn(async () => {}),
     createOscillator() {
-      const c = { t: NaN, hz: 0, gain: 0, type: "" };
+      const c = { t: NaN, hz: 0, gain: 0, type: "", stops: [] as number[] };
       return {
         set type(v: string) { c.type = v; },
         frequency: { set value(v: number) { c.hz = v; } },
         connect: (n: unknown) => n,
         start: (t: number) => ((c.t = t), (c.gain = lastGain), clicks.push(c)),
-        stop() {},
+        stop: (t?: number) => c.stops.push(t ?? ctx.currentTime),
       };
     },
     createGain() {
@@ -117,6 +117,20 @@ describe("playing the metronome", () => {
     expect(clicks.length).toBe(n);
     expect(beats.length).toBe(b);
     expect(player.playing()).toBe(false);
+  });
+
+  it("stop silences the clicks already scheduled (slow sixteenths schedule a whole beat ahead)", () => {
+    const { ctx, clicks, player } = setup((s) => {
+      s.metronome.bpm = 40;
+      s.pattern = { beats: 1, division: 4, preset: "custom", levels: [3, 2, 2, 2] };
+    });
+    player.start();
+    run(ctx, 0.1);
+    const now = ctx.currentTime;
+    player.stop();
+    const ahead = clicks.filter((c) => c.t > now);
+    expect(ahead.length).toBeGreaterThan(0);
+    for (const c of ahead) expect(Math.min(...c.stops)).toBeLessThanOrEqual(now);
   });
 
   it("knows which slot sounds now (the grid's playhead); none before the first and after stop", () => {

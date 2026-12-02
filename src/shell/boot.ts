@@ -180,6 +180,16 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   }
 
   function takeOver(w: Whole) {
+    // a tool page whose own state and settings did not change keeps running (the metronome, a measurement): the rest
+    // is taken over under it, with its objects kept so the page's later writes still land
+    const id = root.dataset.tool, same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    if (id && id !== "shell" && same(w.tools[id], whole.tools[id]) && same(w.shared.settings, whole.shared.settings)) {
+      w.tools[id] = whole.tools[id];
+      w.shared.settings = whole.shared.settings;
+      whole = w;
+      applyState();
+      return;
+    }
     whole = w;
     applyState();
     onLocale();

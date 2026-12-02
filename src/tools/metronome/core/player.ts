@@ -44,6 +44,8 @@ export function createPlayer(o: {
   let practice: { sequence: Phase[]; beatsPerPhase: number; breakBeats: number; index: number } | null = null;
   let scheduler: { stop(): void } | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
+  /** Clicks scheduled but not yet over: stop silences them (a slow beat schedules all its slots at once). */
+  const sounding = new Set<OscillatorNode>();
   let ring: (PlayheadEntry | null)[] = new Array(PLAYHEAD_RING).fill(null), ringAt = 0;
 
   const st = () => o.state();
@@ -53,7 +55,9 @@ export function createPlayer(o: {
   };
   const click = (time: number, level: number) => {
     const s = st(), [plain, accent] = PITCH[s.sound];
-    voice(ctx!, time, { ...CLICK, hz: levelIsAccent(level) ? accent : plain, gain: (s.volume / 100) * levelGainFactor(level), type: s.sound === "wood" ? "triangle" : "sine" });
+    const osc = voice(ctx!, time, { ...CLICK, hz: levelIsAccent(level) ? accent : plain, gain: (s.volume / 100) * levelGainFactor(level), type: s.sound === "wood" ? "triangle" : "sine" });
+    sounding.add(osc);
+    osc.onended = () => sounding.delete(osc);
   };
   /** Runs `show` when audio reaches `time`, unless playback stopped or restarted meanwhile. */
   const at = (time: number, show: () => void) => {
@@ -122,6 +126,8 @@ export function createPlayer(o: {
     scheduler = null;
     for (const tm of timers) clearTimeout(tm);
     timers.clear();
+    for (const osc of sounding) osc.stop();
+    sounding.clear();
     ring = new Array(PLAYHEAD_RING).fill(null);
     countInRemaining = 0;
     ramp = practice = null;
