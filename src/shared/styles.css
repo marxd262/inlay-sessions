@@ -590,3 +590,17 @@ td.num { font-family: var(--mono); }
 .st.pass { color: var(--ok); }
 .st.near { color: var(--near); }
 .st.miss { color: var(--bad); }
+
+/* stepper: one joined control (−5 − value ▾ tap + +5), an optional range slider under it, and its quick list */
+.field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.field > label { color: var(--text2); font-size: var(--fs-s); }
+.stepper { position: relative; display: inline-flex; align-items: stretch; }
+.stepper > button { height: 36px; min-width: 36px; padding: 0 var(--space-2); border-radius: 0; margin-left: -1px; font-variant-numeric: tabular-nums; }
+.stepper > button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+.stepper > button:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
+.stepper > input[type="number"] { width: 72px; height: 36px; border-radius: 0; margin-left: -1px; text-align: center; font: var(--fs-m) var(--mono); }
+.field > input[type="range"] { width: 100%; max-width: 320px; accent-color: var(--accent); }
+.quick-pop { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: var(--z-menu); display: flex; flex-direction: column; min-width: 80px; padding: var(--space-1); background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.quick-pop button { height: 32px; border: 0; background: none; box-shadow: none; justify-content: center; font-family: var(--mono); }
+.quick-pop button[aria-selected="true"] { color: var(--accent); }
+.quick-pop button:hover, .quick-pop button:focus-visible { background: var(--hover); }

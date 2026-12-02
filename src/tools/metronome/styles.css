@@ -1,3 +1,35 @@
 /* Inlay Metronome: its page's own pieces (stage, beat dots, rhythm grid, mode readouts). Every rule is scoped to
    [data-tool="metronome"] (set by the shell on #app): the toolkit bundles this file for every page. General controls
    (stepper, quick select) live in shared/styles.css. */
+[data-tool="metronome"] .met-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); margin: var(--space-4) 0; }
+[data-tool="metronome"] .met-volume input { width: 140px; accent-color: var(--accent); }
+[data-tool="metronome"] .met-stage { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m); margin-bottom: var(--space-4); }
+[data-tool="metronome"] .met-hero { position: relative; display: grid; justify-items: center; padding: var(--space-3) var(--space-8); border-radius: var(--radius-m); }
+[data-tool="metronome"] .met-hero b { position: relative; font-size: var(--fs-display); line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+[data-tool="metronome"] .met-hero [data-hero-label] { position: relative; color: var(--muted); font-size: var(--fs-s); }
+[data-tool="metronome"] .met-flash { position: absolute; inset: 0; border-radius: var(--radius-m); pointer-events: none; opacity: 0; background: var(--band); }
+[data-tool="metronome"] .met-flash[data-beat] { animation: met-flash 200ms var(--ease) forwards; }
+[data-tool="metronome"] .met-flash[data-beat="accent"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+[data-tool="metronome"] .met-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 14px; max-width: 520px; }
+[data-tool="metronome"] .met-dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-strong); }
+[data-tool="metronome"] .met-dots span[data-on] { background: var(--text2); border-color: transparent; }
+[data-tool="metronome"] .met-dots span[data-on][data-accent] { background: var(--accent); }
+[data-tool="metronome"] .met-readout { color: var(--text2); font: var(--fs-s) var(--mono); }
+[data-tool="metronome"] .met-readout [data-on] { color: var(--text); font-weight: 600; }
+[data-tool="metronome"] .met-start { min-width: 160px; height: 44px; font-size: var(--fs-l); }
+[data-tool="metronome"] .met-pattern { padding: var(--space-4) var(--space-5); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m); margin-bottom: var(--space-4); }
+[data-tool="metronome"] .met-pattern-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+[data-tool="metronome"] .met-meta { margin-left: auto; align-self: center; color: var(--muted); font: var(--fs-s) var(--mono); }
+[data-tool="metronome"] .met-grid { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+[data-tool="metronome"] .met-beat { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
+[data-tool="metronome"] .met-slot { width: 28px; height: 40px; min-width: 0; padding: 0; border-radius: var(--radius-s); border: 1px solid var(--line-strong); box-shadow: none; }
+[data-tool="metronome"] .met-slot.lvl-muted, [data-tool="metronome"] .met-swatch.lvl-muted { background: transparent; border-style: dashed; }
+[data-tool="metronome"] .met-slot.lvl-quiet, [data-tool="metronome"] .met-swatch.lvl-quiet { background: color-mix(in srgb, var(--text2) 22%, var(--card)); }
+[data-tool="metronome"] .met-slot.lvl-normal, [data-tool="metronome"] .met-swatch.lvl-normal { background: color-mix(in srgb, var(--text2) 62%, var(--card)); }
+[data-tool="metronome"] .met-slot.lvl-accent, [data-tool="metronome"] .met-swatch.lvl-accent { background: var(--accent); border-color: transparent; }
+[data-tool="metronome"] .met-slot[data-playhead] { outline: 2px solid var(--text); outline-offset: 1px; }
+[data-tool="metronome"] .met-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; border-radius: 3px; border: 1px solid var(--line-strong); }
+[data-tool="metronome"] .met-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--text2); font-size: var(--fs-s); margin-top: var(--space-3); }
+[data-tool="metronome"] .met-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); padding: var(--space-2) 0 var(--space-4); }
+@keyframes met-flash { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-tool="metronome"] .met-flash[data-beat] { animation: none; opacity: 0.6; } }

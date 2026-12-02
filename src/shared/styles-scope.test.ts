@@ -35,7 +35,7 @@ describe("tool styles stay on their tool's pages", () => {
 
 // building blocks any page may use: defined once in shared, never inside a tool's stylesheet
 const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tool h3", ".tool .step",
-  ".st", ".tuner", ".tuner-scale", ".tuner-compact", ".head-spacer", ".tool-lead", ".tool-quiet"];
+  ".st", ".tuner", ".tuner-scale", ".tuner-compact", ".head-spacer", ".tool-lead", ".tool-quiet", ".stepper", ".quick-pop", ".field"];
 const starts = (sels: string[], g: string) => sels.some((s) => s === g || s.startsWith(`${g} `) || s.startsWith(`${g}:`) || s.startsWith(`${g}.`) || s.startsWith(`${g}[`) || s.startsWith(`${g} >`));
 
 describe("general building blocks live in shared", () => {
@@ -84,5 +84,12 @@ describe("Inlay Notes' stylesheet", () => {
   });
   it.each(NOTES_GENERAL)("%s stays a building block in shared", (c) => {
     expect(starts(shared, c)).toBe(true);
+  });
+});
+
+describe("Inlay Metronome's stylesheet", () => {
+  it("every rule is scoped to [data-tool=metronome]", () => {
+    const sels = rules(readFileSync("src/tools/metronome/styles.css", "utf8")).filter((r) => !r.startsWith("@keyframes")).flatMap(selectorsOf);
+    expect(sels.filter((s) => !s.startsWith('[data-tool="metronome"]'))).toEqual([]);
   });
 });
