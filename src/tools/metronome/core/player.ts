@@ -53,7 +53,10 @@ export function createPlayer(o: {
     ring[ringAt] = { time, slot, runId, generation };
     ringAt = (ringAt + 1) % PLAYHEAD_RING;
   };
+  // past: its time is gone (the page hung); it is skipped instead of sounding with the others at once
+  const past = (time: number) => time < ctx!.currentTime;
   const click = (time: number, level: number) => {
+    if (past(time)) return;
     const s = st(), [plain, accent] = PITCH[s.sound];
     const osc = voice(ctx!, time, { ...CLICK, hz: levelIsAccent(level) ? accent : plain, gain: (s.volume / 100) * levelGainFactor(level), type: s.sound === "wood" ? "triangle" : "sine" });
     sounding.add(osc);
@@ -83,7 +86,7 @@ export function createPlayer(o: {
     const remaining = countInRemaining, dot = countInTotal - remaining, dots = countInTotal;
     push(time, -1); // no slot lights while the pattern is not playing
     click(time, LEVEL_NORMAL);
-    at(time, () => o.onBeat({ kind: "countin", dot, dots, accent: false, bpm, countIn: remaining }));
+    if (!past(time)) at(time, () => o.onBeat({ kind: "countin", dot, dots, accent: false, bpm, countIn: remaining }));
     countInRemaining--;
     nextNoteTime = time + beatIntervalSeconds(bpm);
   }
@@ -110,7 +113,7 @@ export function createPlayer(o: {
       view.dot = practicePhasePosition(practice.index, practice.beatsPerPhase, practice.breakBeats);
       view.dots = isBreak ? practice.breakBeats : practice.beatsPerPhase;
     }
-    at(time, () => o.onBeat(view));
+    if (!past(time)) at(time, () => o.onBeat(view));
     // A practice break does not consume a bar position: freezing the counter across the break resumes the next phase
     // where the previous one ended, and since a phase is always a whole number of bars, that is the top of the bar.
     if (!isBreak) beatIndexInBar = (beatIndexInBar + 1) % pattern.beats;

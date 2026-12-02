@@ -1,5 +1,7 @@
 // Every user-visible string of the metronome, German and English (the English dictionary is typed against the German
 // one, so a missing key fails the type check).
+import type { Mode, Sound } from "../data";
+
 export type Lang = "de" | "en";
 
 const de = {
@@ -7,10 +9,10 @@ const de = {
   toolName: "Inlay Metronome",
   shellName: "Inlay Sessions",
   blurb: "Metronom mit Rhythmus-Raster, Tempo-Rampe und Wechsel langsam/schnell",
-  modes: { metronom: "Metronom", ramp: "Ramp", practice: "Practice" } as Record<string, string>,
+  modes: { metronom: "Metronom", ramp: "Ramp", practice: "Practice" } as Record<Mode, string>,
   modesLabel: "Modus",
   sound: "Klang",
-  sounds: { click: "Click", beep: "Beep", wood: "Holzblock" } as Record<string, string>,
+  sounds: { click: "Click", beep: "Beep", wood: "Holzblock" } as Record<Sound, string>,
   volume: "Lautstärke",
   countIn: "Einzählen",
   start: "Start",
@@ -59,12 +61,14 @@ const de = {
     "triplet-middle": "Triole, nur Mitte", sixteenths: "Sechzehntel", "offbeat-sixteenths": "Sechzehntel auf der Off-Beat",
     gallop: "Galopp", "reverse-gallop": "Galopp umgekehrt", "sixteenth-eighth-sixteenth": "16tel-8tel-16tel",
     "dotted-eighth-sixteenth": "Punktierte Achtel + 16tel", "sixteenth-dotted-eighth": "16tel + punktierte Achtel",
-  } as Record<string, string>,
+  },
   summary: (bpm: number, rhythm: string) => `${bpm} BPM · ${rhythm}`,
   resume: (mode: string, tempo: string) => `Weiter: ${mode} ${tempo} BPM`,
   keys: "Leertaste: Start/Stopp · ↑↓: Tempo (Shift: ±5)",
 };
 export type Dict = typeof de;
+/** A preset's name as the texts know it (every preset of PATTERN_PRESETS has one, see i18n.test). */
+export type PresetName = keyof Dict["presets"];
 
 const en: Dict = {
   locale: "en-GB",

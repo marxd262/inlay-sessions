@@ -11,7 +11,7 @@ import {
 } from "../core/logic";
 import { type BeatView, createPlayer } from "../core/player";
 import type { MetronomeState, Mode } from "../data";
-import { t } from "./i18n";
+import { type PresetName, t } from "./i18n";
 
 /** The mark: a metronome's pendulum over its base. */
 const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="M12 17l5-10"/></svg>`;
@@ -170,7 +170,7 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
   const showPreset = () => {
     const custom = presetByName(s.pattern.preset) === null;
     presetSel.innerHTML = (custom ? `<option value="custom">${T.pattern.custom}</option>` : "") +
-      PATTERN_PRESETS.map((p) => `<option value="${p.name}">${p.glyph} ${esc(T.presets[p.name])}</option>`).join("");
+      PATTERN_PRESETS.map((p) => `<option value="${p.name}">${p.glyph} ${esc(T.presets[p.name as PresetName])}</option>`).join("");
     presetSel.value = custom ? "custom" : s.pattern.preset;
   };
   const slotLabel = (i: number) => {

@@ -133,6 +133,20 @@ describe("playing the metronome", () => {
     for (const c of ahead) expect(Math.min(...c.stops)).toBeLessThanOrEqual(now);
   });
 
+  it("after a stall of the page, the beats it missed are skipped, not played all at once; it goes on in time", () => {
+    const { ctx, clicks, beats, player } = setup(() => {}); // 120 BPM quarters: 50, 550, 1050 …
+    player.start();
+    run(ctx, 0.3);
+    ctx.currentTime += 2; // the main thread hung: no timer ran for 2 s
+    const resumedAt = ctx.currentTime, before = clicks.length, beatsBefore = beats.length;
+    run(ctx, 1);
+    player.stop();
+    const after = clicks.slice(before).map((c) => ms(c.t));
+    expect(after.every((t) => t >= ms(resumedAt))).toBe(true);
+    expect(after).toEqual([2550, 3050]); // the grid keeps its place
+    expect(beats.length - beatsBefore).toBe(2);
+  });
+
   it("knows which slot sounds now (the grid's playhead); none before the first and after stop", () => {
     const { ctx, player } = setup((s) => (s.pattern = { beats: 2, division: 2, preset: "custom", levels: [3, 1, 2, 1] }));
     player.start();

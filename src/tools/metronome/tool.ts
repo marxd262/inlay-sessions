@@ -4,7 +4,7 @@ import type { Tool } from "../../shell/types";
 import { computeEffectiveBpm, computeSlowBpm, presetByName } from "./core/logic";
 import { type MetronomeState, metronomeData } from "./data";
 import { metronomeLegacy } from "./legacy";
-import { setLocale, t } from "./ui/i18n";
+import { type PresetName, setLocale, t } from "./ui/i18n";
 import { logoMark, metronomePage } from "./ui/page";
 
 /** After a run "Weiter: Ramp 80 → 140 BPM" (the mode last started, its tempo); before any "120 BPM · ♩ Viertel". */
@@ -16,7 +16,7 @@ function summary(st: MetronomeState): string {
     return t().resume(t().modes[st.lastMode], tempo);
   }
   const p = presetByName(st.pattern.preset);
-  return t().summary(st.metronome.bpm, p ? `${p.glyph} ${t().presets[p.name]}` : t().pattern.custom);
+  return t().summary(st.metronome.bpm, p ? `${p.glyph} ${t().presets[p.name as PresetName]}` : t().pattern.custom);
 }
 
 export const metronomeTool: Tool<MetronomeState> = {
