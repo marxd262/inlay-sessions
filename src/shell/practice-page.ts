@@ -50,6 +50,6 @@ export function renderToolPractice(el: HTMLElement, whole: Whole, tools: Tool[],
   k.label = (key) => areas[key.split(".")[1]] ?? key.split(".")[1];
   const days30 = lastDays(log, 30, now, k.keys);
   el.innerHTML = `${statsRow(periodTotals(log, now))}
-    <section class="practice"><div class="practice-head"><h2>${tp.last30}</h2></div>${dayBars(days30, k)}<div class="split">${toolSplit(totalsByTool(log, 0, now + 1, k.keys), k)}</div></section>
+    <section class="practice"><div class="practice-head"><h2>${tp.last30}</h2></div>${dayBars(days30, k)}<div class="split">${toolSplit(totalsByTool(log, days30[0].from, now + 1, k.keys), k)}</div></section>
     <p class="actions"><a href="#/log">${tp.toLog}</a></p>`;
 }

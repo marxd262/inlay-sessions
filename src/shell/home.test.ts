@@ -194,6 +194,24 @@ describe("shell start page", () => {
     expect(root.textContent).toContain("Speicher fast voll");
   });
 
+  it("the Allgemein strip is no link itself: its key sits on the practice-time link; the month row is not read out", () => {
+    const root = document.createElement("div");
+    homePage(root, shellCtx());
+    expect(root.querySelector("[data-general-tile]")!.hasAttribute("aria-keyshortcuts")).toBe(false);
+    expect(root.querySelector("[data-general='zeit'] a")!.getAttribute("aria-keyshortcuts")).toBe("2");
+    expect(root.querySelector(".year-months")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("the first week names its month only when the second does not start one (two names would overlap)", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-18T12:00:00"));
+    const root = document.createElement("div");
+    homePage(root, shellCtx());
+    const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent!.slice(0, 3), s.style.gridColumn]);
+    // 13 weeks from Monday, 24 August 2026: September starts in week 2, October in week 6, November in week 10
+    expect(labels).toEqual([["Sep", "2"], ["Okt", "6"], ["Nov", "10"]]);
+  });
+
   it("month names sit over the week a month starts in", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-03T12:00:00"));

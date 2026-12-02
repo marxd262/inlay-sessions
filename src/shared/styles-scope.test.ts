@@ -87,6 +87,14 @@ describe("Inlay Notes' stylesheet", () => {
   });
 });
 
+describe("the start page", () => {
+  it("the Allgemein strip does not react like a link (it holds links, it is none)", () => {
+    const shared = rules(readFileSync("src/shared/styles.css", "utf8")).flatMap(selectorsOf);
+    expect(shared).toContain(".general-tile:hover");
+    expect(shared).toContain(".general-tile:active");
+  });
+});
+
 describe("Inlay Metronome's stylesheet", () => {
   it("every rule is scoped to [data-tool=metronome]", () => {
     const sels = rules(readFileSync("src/tools/metronome/styles.css", "utf8")).filter((r) => !r.startsWith("@keyframes")).flatMap(selectorsOf);

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { durationText } from "../shared/fmt";
-import { practicePage } from "./practice-page";
+import { practicePage, renderToolPractice } from "./practice-page";
 import { periodTotals } from "./practice-stats";
 import { shellCtx } from "./testing/shell-ctx";
 
@@ -51,6 +51,15 @@ describe("practice time page", () => {
     practicePage(root, ctx);
     expect(root.querySelector<HTMLElement>("[data-bytool] .bytool-bar span")!.style.background).toBe("var(--tool-1)");
     expect(root.querySelector<HTMLElement>(".seg")!.style.background).toMatch(/var\(--tool-(1|other)\)/);
+  });
+
+  it("a tool's own practice view splits only the last 30 days, as its heading says", () => {
+    const ctx = seeded();
+    const el = document.createElement("div");
+    renderToolPractice(el, ctx.whole, ctx.tools, "test");
+    const split = el.querySelector(".split")!.textContent!;
+    expect(split).toContain("24 min"); // test.b in the last 30 days; the 30 min of 1 September are older
+    expect(split).not.toContain("54 min");
   });
 
   it("shows a note with a way back when nothing is recorded", () => {

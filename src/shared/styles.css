@@ -520,6 +520,8 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .home-tiles .tool-piece { height: auto; min-height: 37px; margin-top: 0; align-items: flex-start; } /* the summary wraps instead of being cut */
 .home-tiles .piece-text { white-space: normal; line-height: 20px; }
 .general-tile { background: var(--raised); cursor: default; }
+.general-tile:hover { background: var(--raised); border-color: var(--line-strong); } /* holds links, is none: no hover, no press */
+.general-tile:active { transform: none; }
 .general-links { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
 .general-links li { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-s); }
 .general-links li span { color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); text-align: right; }

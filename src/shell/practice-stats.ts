@@ -110,5 +110,5 @@ export function weekByTool(log: Interval[], now: number): { from: number; byTool
 /** Colour of a tool (id or "<id>.<area>"): its place in the registry picks --tool-n; shell and unknown are neutral. */
 export function toolColor(tools: Tool[], key: string): string {
   const i = tools.findIndex((t) => t.id === key.split(".")[0]);
-  return i < 0 ? "var(--tool-other)" : `var(--tool-${i + 1})`;
+  return i < 0 || i >= 6 ? "var(--tool-other)" : `var(--tool-${i + 1})`; // six colours in styles.css
 }

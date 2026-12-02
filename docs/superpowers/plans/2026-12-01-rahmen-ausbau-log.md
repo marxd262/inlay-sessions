@@ -37,3 +37,13 @@ Final: minor (deferred): perDay runs twice per start-page render
 Final: Ruling: declined-to-judge items (two versions side by side, reserved tool ids zeit/log/gitarre/daten, n+1 key beyond 9 tools, #/gitarre time now counted as shell) stand: outside phase scope or intended by the spec — cost if wrong: small, noted for later phases.
 Final review: subagent (opus), verdict "With fixes"; all Important fixed.
 Final: Ruling: user asked mid-run to replace the year with a three-month view with paging — done as 13 weeks (Mon–Sun), ‹ › by 13 weeks, back to the oldest entry, forward to today, a new render starts at the newest; spec note added — tests RED→GREEN (practice-stats "13 weeks, paged back", home "pages through the practice calendar", month names), suite 664/664 — cost if wrong: window length or paging rules differ from what the user pictured.
+
+Sweep 2026-12-02 (deferred minors re-checked against the code):
+- fixed: a 7th tool gets the neutral colour — practice-stats.test "unknown tool key" RED→GREEN
+- fixed: month names no longer overlap (the first week names its month only when the second does not start one) — home.test RED→GREEN
+- fixed: the Allgemein strip has no hover/press, its key sits on the practice-time link, the month row is aria-hidden — home.test, styles-scope.test RED→GREEN
+- fixed: a tool's practice view splits only the last 30 days, as its heading says — practice-page.test RED→GREEN
+- fixed: tests run in Europe/Berlin on every machine (vite.config.ts test.env), the summer-time test asserts a zone with summer time — RED under TZ=UTC → GREEN
+- Ruling: legacy input only taken while fresh — left; first start only, done — cost if wrong: the old device choice is asked again.
+- Ruling: shared/fretboard.ts and Notes' guitar-input import the shell i18n — left; layering only, no effect for the user — cost if wrong: a refactor when shared must build without the shell.
+- Ruling: perDay twice per start-page render — left; 20 000 entries stay under 300 ms (practice-stats.test) — cost if wrong: none measurable.

@@ -76,4 +76,14 @@ describe("not calibrated links to #/gitarre", () => {
       leave?.();
     }
   });
+  it("calibrated: no such link", () => {
+    for (const [page, arg] of [[exercisePage, ORDER[0]], [freePage, undefined]] as const) {
+      const a = app();
+      a.shared.settings.calibration.floorRms = 0.001;
+      const root = document.createElement("div");
+      const leave = page(root, a, arg);
+      expect(root.querySelector('[data-input] a[href="#/gitarre"]'), String(arg)).toBeNull();
+      leave?.();
+    }
+  });
 });

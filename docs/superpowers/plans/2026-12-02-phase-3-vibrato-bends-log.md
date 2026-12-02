@@ -66,3 +66,8 @@ Final: minor (fixed later): rise time included the attack when the fretted note 
 Final: Ruling: vibrato centred above the target counts as a too-long overshoot — it is held sharp, and the column says so — cost if wrong: one more rule
 Final: minor (fixed later): bend results and input-row messages are announced (aria-live) — measure.test RED→GREEN
 Final: minor (fixed later): leaving a measuring page no longer books a ping for the sounding note (bends, vibrato free) — measure.test RED→GREEN
+
+Sweep 2026-12-02 (deferred minors re-checked against the code):
+- done earlier: device loss shows "ended" in the input row (input-ui subscribes to engine.onChange); a failed worklet load falls back to the script processor; an out-of-range channel opens the first one, as in Notes; the boot import flake (wait after boot).
+- Ruling: measuring openSaved does not save the device it fell back to — now the user's rule (the automatic start never switches devices; a click may fall back for the session without saving).
+- strengthened: the "not calibrated" Vibrato test also checks that a calibrated input row has no such link.

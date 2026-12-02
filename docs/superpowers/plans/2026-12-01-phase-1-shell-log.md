@@ -52,3 +52,7 @@ Final: minor (deferred): after a failed save during the takeover the notice says
 Final: Ruling: reviewer "declined to judge" items (stale tab flush after another tab replaceAll, cardMeta last-writer-wins, seconds rounding in exports, takeOver re-rendering a running session, corrupt toolkit save re-triggering takeover) are pre-existing NoteLearner behaviour or recorded decisions; they stand for phase 1 — cost if wrong: same as NoteLearner today.
 Final: observed: NoteLearner throws "AudioContext is closed" when leaving Karten during an answer sound (seen in the browser check, old app); voice code is unchanged in Inlay Notes, so likely there too — not fixed in phase 1.
 Final review: subagent (opus), verdict "With fixes"; all Critical/Important fixed.
+
+Sweep 2026-12-02 (deferred minors re-checked against the code):
+- unregistered tools on an IndexedDB save — Ruling: stands; since the Phase 3 fix a single-tool file imports and writes only its own tools, other tools' stored data stays untouched in the database; only the parts of a backup this build does not know are not written — cost if wrong: such a part must be imported in a build that has the tool.
+- transient read error / failed save during the takeover — Ruling: left; both only touch the one-time takeover of NoteLearner's data on the first start, which is done — cost if wrong: a wrong notice on a first start.

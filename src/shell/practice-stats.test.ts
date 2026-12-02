@@ -72,6 +72,8 @@ describe("year", () => {
     expect([ms("2026-12-01"), ms("2026-12-02")]).toEqual([30 * MIN, 30 * MIN]);
   });
   it("the end of summer time moves no day", () => {
+    // only meaningful where clocks change: the tests run in Europe/Berlin (vite.config.ts test.env), on any machine
+    expect(new Date(2025, 0, 15).getTimezoneOffset()).not.toBe(new Date(2025, 6, 15).getTimezoneOffset());
     const y = yearCells([entry("2025-10-25T10:00:00", 20), entry("2025-10-26T10:00:00", 20), entry("2025-10-27T10:00:00", 20)], at("2025-10-30T12:00:00"));
     const days = y.weeks.flat().filter((c) => c.ms > 0).map((c) => new Date(c.day).getDate());
     expect(days).toEqual([25, 26, 27]);
@@ -108,6 +110,9 @@ describe("week and colours", () => {
     expect(toolColor(tools, "test.b")).toBe("var(--tool-1)");
     expect(toolColor(tools, "shell")).toBe("var(--tool-other)");
     expect(toolColor(tools, "bends.hold")).toBe("var(--tool-other)");
+    // six tool colours: a seventh tool shares the neutral one instead of an undefined variable
+    const seven = [..."abcdefg"].map((id) => ({ ...testTool(), id }));
+    expect([toolColor(seven, "f"), toolColor(seven, "g")]).toEqual(["var(--tool-6)", "var(--tool-other)"]);
     expect(weekByTool([entry("2026-12-03T09:00:00", 5, "bends.hold")], NOW)[6].byTool).toEqual({ bends: 5 * MIN });
   });
 

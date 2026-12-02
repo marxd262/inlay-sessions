@@ -21,7 +21,7 @@ Plan: [2026-12-02-phase-5-metronome.md](2026-12-02-phase-5-metronome.md). Commit
 - **Liste fester Werte:** Eine offene Liste, von der man weggetabbt oder deren Seite man verlassen hat, blockiert die Tasten der Seite nicht mehr.
 - **AGENTS:** spricht jetzt von fünf gebauten Dateien.
 
-## Zurückgestellt (klein)
+## Zurückgestellt (klein), nachgezogen am 2026-12-02
 
-- **Klicks nach Hänger:** Nach einem Hänger des Hauptthreads klingen verpasste Schläge gesammelt nach. Das Original tut das auch; Vibrato überspringt sie.
-- **Übersetzungs-Typen:** Die i18n-Tabellen `modes`, `sounds` und `presets` sind als `Record<string, string>` typisiert. Ein fehlender en-Schlüssel ließe tsc also nicht scheitern. Heute fehlt keiner.
+- **Klicks nach Hänger:** Verpasste Schläge werden übersprungen statt gesammelt nachzuklingen; das Raster bleibt an seinem Platz (player.test, erst rot, dann grün).
+- **Übersetzungs-Typen:** Modi und Klänge sind gegen ihre Schlüssel typisiert, die Vorlagen-Namen über das deutsche Wörterbuch. Ein fehlender englischer Text lässt tsc scheitern (geprüft durch Löschen eines Eintrags); i18n.test prüft, dass jede Vorlage in beiden Sprachen einen Namen hat.

@@ -29,7 +29,9 @@ function yearHtml(ctx: ShellCtx, now: number): string {
   const date = (d: number) => new Date(d).toLocaleDateString(t().locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   const months = y.weeks.map((w, i) => {
     const first = w.find((c) => new Date(c.day).getDate() === 1);
-    return first || i === 0 ? `<span style="grid-column:${i + 1}">${new Date((first ?? w[0]).day).toLocaleDateString(t().locale, { month: "short" })}</span>` : "";
+    // the first week names its month only when the second does not start one: two names would overlap
+    const lead = i === 0 && !y.weeks[1]?.some((c) => new Date(c.day).getDate() === 1);
+    return first || lead ? `<span style="grid-column:${i + 1}">${new Date((first ?? w[0]).day).toLocaleDateString(t().locale, { month: "short" })}</span>` : "";
   }).join("");
   const cells = y.weeks.flat().map((c) =>
     `<span data-cell data-level="${c.level}"${c.future ? " data-future" : ""}${c.future ? "" : ` title="${date(c.day)} · ${c.ms ? durationText(c.ms) : th.notPractised}"`}></span>`,
@@ -37,7 +39,7 @@ function yearHtml(ctx: ShellCtx, now: number): string {
   const summary = th.yearHead(y.days, y.longest);
   return `<section class="practice year-panel" data-calendar><div class="panel-head"><h2>${calendarBack ? `${span(from, false)} – ${span(to, true)}` : th.yearTitle}</h2><span data-year-head>${summary}</span>
       <span class="year-nav"><button type="button" class="icon-btn" data-year-prev aria-label="${th.olderMonths}"${older ? "" : " disabled"}>‹</button><button type="button" class="icon-btn" data-year-next aria-label="${th.newerMonths}"${calendarBack ? "" : " disabled"}>›</button></span></div>
-    <div class="year-scroll"><div class="year-months">${months}</div><div class="year" data-year role="img" aria-label="${summary}">${cells}</div></div>
+    <div class="year-scroll"><div class="year-months" aria-hidden="true">${months}</div><div class="year" data-year role="img" aria-label="${summary}">${cells}</div></div>
     <div class="year-scale">${th.less} ${[0, 1, 2, 3, 4].map((l) => `<span data-level="${l}"></span>`).join("")} ${th.more}</div></section>`;
 }
 
@@ -89,10 +91,10 @@ export const homePage: ShellPage = (root, ctx) => {
         <p>${text.blurb}</p>
         ${summary ? `<span class="tool-piece piece-text">${summary}</span>` : ""}</a>`;
       }).join("")}
-      <section class="tool general-tile" data-general-tile aria-keyshortcuts="${generalKey}">
+      <section class="tool general-tile" data-general-tile>
         <span class="tool-head"><h2>${tr.general.title}</h2><span class="tool-key">${kbd(String(generalKey))}</span></span>
         <ul class="general-links">
-          <li data-general="zeit"><a href="#/zeit">${th.generalTime}</a><span>${durationText(p.d7)} ${th.perWeek}</span></li>
+          <li data-general="zeit"><a href="#/zeit" aria-keyshortcuts="${generalKey}">${th.generalTime}</a><span>${durationText(p.d7)} ${th.perWeek}</span></li>
           <li data-general="gitarre"><a href="#/gitarre">${tr.general.tabs.gitarre}</a><span>${input.deviceLabel ? th.deviceChannel(esc(input.deviceLabel), input.channel) : th.notSetUp}</span></li>
           <li data-general="daten"><a href="#/daten">${tr.general.tabs.daten}</a><span>${backupAge === null ? th.noBackup : th.backupAgo(backupAge)}</span></li>
         </ul>

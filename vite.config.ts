@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // One build per target (scripts/build.mjs): the single-file plugin cannot inline two entries in one run.
@@ -14,4 +14,6 @@ export default defineConfig({
     emptyOutDir: target === "toolkit",
     rollupOptions: { input: `${target === "toolkit" ? "index" : target}.html` },
   },
+  // dates are local: tests about summer time need a zone that has it, on every machine (CI runs in UTC)
+  test: { env: { TZ: "Europe/Berlin" } },
 });
