@@ -38,7 +38,7 @@ export const freePage: Page = (root, app) => {
       <tbody data-rows><tr><td colspan="8" class="msg">${F.empty}</td></tr></tbody></table></div>
     <p class="foot">${E.widthFoot}</p>`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  let live: Live | null = null, player: ClickPlayer | null = null, raf = 0, metro = false, rows = 0;
+  let live: Live | null = null, player: ClickPlayer | null = null, raf = 0, metro = false, rows = 0, left = false;
   const refCache = new Map<number, number>();
 
   const target = () => ($<HTMLSelectElement>("[data-ref]").value === "pick" ? midiToHz(stringFretMidi(Number($<HTMLSelectElement>("[data-str]").value), Number($<HTMLInputElement>("[data-fret]").value)), s.a4) : null);
@@ -69,7 +69,7 @@ export const freePage: Page = (root, app) => {
       floorRms: s.floorRms!,
       refAt: (_, cur) => (cur ? { hz: refFor(cur) } : null),
       onNote: (n) => {
-        if (!n.held) return;
+        if (left || !n.held) return; // leaving flushes the sounding note: no practice ping, no write into the old page
         app.ping?.();
         const tHz = target(), r = tHz ? { hz: tHz, midi: Math.round(hzToMidi(tHz, s.a4)) } : freeReference(n, s.a4);
         if (!r) return;
@@ -120,6 +120,7 @@ export const freePage: Page = (root, app) => {
   };
   raf = requestAnimationFrame(loop);
   return () => {
+    left = true;
     cancelAnimationFrame(raf);
     live?.stop();
     player?.stop();

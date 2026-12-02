@@ -62,15 +62,31 @@ export function measureBend(n: Note, a4: number, targetCents: number, windowSec 
   let heldAt = row.peakCents;
   if (b.reached) {
     const reachI = t.indexOf(b.reachTime!);
-    // the bend starts where the pitch last leaves the fretted note before reaching the target
+    // the bend starts where the pitch last leaves the fretted note before reaching the target; the fretted note is
+    // where it really sat in its first 100 ms (pressed sharp, it is not at 0 c)
+    const fretted = median(c.filter((_, i) => t[i] < n.attackTime + P.freeRefSec.value));
+    const startLevel = (Number.isFinite(fretted) ? Math.max(0, fretted) : 0) + tol;
     let startI = reachI;
-    while (startI > 0 && c[startI - 1] > tol) startI--;
+    while (startI > 0 && c[startI - 1] > startLevel) startI--;
     startI = Math.max(0, startI - 1);
     const riseSec = t[reachI] - t[startI];
     row.riseMs = riseSec * 1000;
     row.speedCentsPerSec = riseSec > 0 ? (c[reachI] - c[startI]) / riseSec : null;
+    // released to another note: no landing on the start note, so bend() finds no release; the pitch then drops for
+    // good below the target (by more than releaseDropCents) and settles where it ended
+    let releaseAt = b.releaseStartTime;
+    if (releaseAt === undefined) {
+      const drop = targetCents - P.releaseDropCents.value;
+      let k = len - 1;
+      while (k > reachI && c[k] < drop) k--;
+      if (k < len - 1 && t[len - 1] - t[k + 1] >= SETTLE_SEC) {
+        releaseAt = t[k + 1];
+        row.released = true;
+        row.landingCents = median(c.filter((_, i) => t[i] >= t[len - 1] - SETTLE_SEC));
+      }
+    }
     // the overshoot ends where the pitch stays at or under the target (+15 c) for SETTLE_SEC, before the release
-    const end = b.releaseStartTime ?? t[len - 1] + 1;
+    const end = releaseAt ?? t[len - 1] + 1;
     let settleI = -1;
     for (let i = reachI; i < len && t[i] < end && settleI < 0; i++) {
       if (c[i] > targetCents + tol) continue;
@@ -151,9 +167,10 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
     <canvas class="curve" data-curve role="img" aria-label="${T.toolName}"></canvas>
     ${legend([["line", T.legend.start], ["zone", T.legend.target]])}
     <div class="grid-wrap" style="margin-top:24px"><table class="freelog"><thead><tr>${T.cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
-      <tbody data-rows><tr><td colspan="8" class="msg">${T.empty}</td></tr></tbody></table></div>`;
+      <tbody data-rows><tr><td colspan="8" class="msg">${T.empty}</td></tr></tbody></table></div>
+    <p class="sr" aria-live="polite" data-announce></p>`;
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<E>(sel)!;
-  let live: Live | null = null, raf = 0, rows = 0;
+  let live: Live | null = null, raf = 0, rows = 0, left = false;
   const refCache = new Map<number, number>();
 
   const pick = $<HTMLSelectElement>("[data-target]");
@@ -181,13 +198,14 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
       floorRms: cal.floorRms!,
       refAt: (_, cur) => (cur ? { hz: refFor(cur) } : null),
       onNote: (n) => {
-        if (!n.held) return;
+        if (left || !n.held) return; // leaving flushes the sounding note: no practice ping, no write into the old page
         app.ping?.();
         const r = measureBend(n, cal.a4, app.state.targetCents, windowSamplesFor(engine.state.sampleRate, P.minHz.value) / engine.state.sampleRate);
         if (!r) return;
         const body = $("[data-rows]");
         if (!rows) body.innerHTML = "";
         body.prepend(rowEl(r));
+        $("[data-announce]").textContent = `${r.startNote}: ${stepText(r.step)} · ${riseText(r)}`;
         rows++;
         while (body.children.length > MAX_ROWS) body.lastElementChild!.remove();
       },
@@ -208,6 +226,7 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
   };
   raf = requestAnimationFrame(loop);
   return () => {
+    left = true;
     cancelAnimationFrame(raf);
     live?.stop();
     row.destroy();

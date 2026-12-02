@@ -108,6 +108,22 @@ describe("measuring one bend", () => {
     expect(r.overshootMs!).toBeGreaterThan(reachToEnd - 150);
   });
 
+  it("a fretted note that starts sharp: the bend time still starts where the bend starts, not at the pick", () => {
+    const sharpStart = (t: number) => 25 + up(175)(t); // pressed 25 c sharp, bent from there to 200 c
+    const r = measureBend(held(sharpStart, 1), 440, 200, WIN)!;
+    expect(r.reached).toBe(true);
+    expect(r.riseMs!).toBeLessThan(170); // the 120 ms before the bend do not count
+  });
+
+  it("released to another note (a semitone up): released, landing where it ended", () => {
+    const toHalf = (t: number) => (t < 1.3 ? up(200)(t) : t < 1.4 ? 200 - ((t - 1.3) / 0.1) * 100 : 100);
+    const r = measureBend(held(toHalf, 1.9), 440, 200, WIN)!;
+    expect(r.reached).toBe(true);
+    expect(r.released).toBe(true);
+    expect(Math.abs(r.landingCents! - 100)).toBeLessThanOrEqual(5);
+    expect(r.holdStdCents!).toBeLessThan(3); // the release stays out of the hold
+  });
+
   it("vibrato on the held bend is recognised as vibrato", () => {
     const vib = (t: number) => (t < 0.4 ? up(200)(t) : t < 1.6 ? 200 - 20 + 20 * Math.cos(2 * Math.PI * 5.5 * (t - 0.4)) : t < 1.75 ? 200 - ((t - 1.6) / 0.15) * 200 : 0);
     const r = measureBend(held(vib, 2.2), 440, 200, WIN)!;
@@ -173,6 +189,41 @@ describe("the measuring page", () => {
     const leave = measurePage(root, app());
     expect(root.querySelector('a[href="#/gitarre"]')).not.toBeNull();
     leave?.();
+  });
+
+  it("a new bend is announced to screen readers; leaving mid-note books no practice and writes nothing", async () => {
+    const first = note({ sr: SR, cents: fullBend, len: 1.95 });
+    const fr: Frame[] = [];
+    createFrameAnalyzer({ sampleRate: SR }).push(first.floorSig, 0, (f) => fr.push(f));
+    const a = { ...app(measureFloor(fr)), ping: vi.fn() };
+    await openSaved(a);
+    const root = document.createElement("div");
+    let leave = measurePage(root, a);
+    const feed = (sig: Float32Array, from = 0) => {
+      for (let i = 0; i < sig.length; i += 512) {
+        fake.ctx.currentTime = (from + i) / SR;
+        fake.listener!({ frame: from + i, samples: sig.slice(i, i + 512), peaks: Float32Array.of(0.3) } satisfies CaptureChunk);
+      }
+    };
+    feed(first.signal);
+    const live = root.querySelector('[aria-live="polite"][data-announce]')!;
+    expect(live.textContent).toContain("1 Ton");
+    expect(a.ping).toHaveBeenCalledTimes(1);
+    // a second note still sounding when the page is left
+    feed(note({ sr: SR, cents: up(100), len: 1 }).signal.slice(0, SR), first.signal.length);
+    leave();
+    expect(a.ping).toHaveBeenCalledTimes(1);
+    leave = measurePage(root, a);
+    leave();
+  });
+
+  it("the input row's messages (device lost, errors) are announced", async () => {
+    const root = document.createElement("div");
+    const leave = measurePage(root, app(0.001));
+    await new Promise((r) => setTimeout(r, 0));
+    engine.close(true); // the device went away
+    expect(root.querySelector('[data-input] [data-err]')!.getAttribute("aria-live")).toBe("polite");
+    leave();
   });
 
   it("the table shows the newest bend on top and is empty after leaving", async () => {

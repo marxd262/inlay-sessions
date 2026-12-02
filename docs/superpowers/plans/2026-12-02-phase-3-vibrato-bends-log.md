@@ -61,8 +61,8 @@ Robustness: src/shell/robustness.test.ts fuzzes a full backup (400 seeded varian
 Robustness: two tabs (notes.html open, then index.html upgrading): the toolkit loads and upgrades; the old tab now says "updated in another tab, reload" and fails cleanly (was: misleading "storage full" text and an uncaught InvalidStateError).
 Robustness: 320 fast page changes with the microphone: one device opening, no stream left open on a non-measuring page, heap +2.5 MB (practice entries), no errors. happy-dom retains memory per render; a real browser does not.
 Robustness: the boot import test's flake was a late hashchange re-rendering the page after the import (test race, not the app).
-Final: minor (deferred): "released: no" when a bend is released to another note (no landing)
-Final: minor (deferred): rise time includes the attack when the fretted note itself starts >15 c sharp
-Final: minor (deferred): vibrato centred above the target counts as a too-long overshoot
-Final: minor (deferred): bend results and the lost-device text are not announced to screen readers (no live region)
-Final: minor (deferred): leaving a measuring page flushes the open note into one more practice ping
+Final: minor (fixed later): "released: no" when a bend is released to another note — measure.test "released to another note" RED→GREEN
+Final: minor (fixed later): rise time included the attack when the fretted note starts sharp — measure.test "a fretted note that starts sharp" RED→GREEN
+Final: Ruling: vibrato centred above the target counts as a too-long overshoot — it is held sharp, and the column says so — cost if wrong: one more rule
+Final: minor (fixed later): bend results and input-row messages are announced (aria-live) — measure.test RED→GREEN
+Final: minor (fixed later): leaving a measuring page no longer books a ping for the sounding note (bends, vibrato free) — measure.test RED→GREEN

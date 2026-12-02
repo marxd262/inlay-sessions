@@ -125,7 +125,7 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
       return;
     }
     if (!engine.state.open) {
-      el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(ctx.shared.settings.input.deviceLabel ?? t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-open>${T.start}</button><span class="err" data-err>${engine.state.lost ? esc(t().guitar.ended) : ""}</span>`;
+      el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(ctx.shared.settings.input.deviceLabel ?? t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-open>${T.start}</button><span class="err" data-err aria-live="polite">${engine.state.lost ? esc(t().guitar.ended) : ""}</span>`;
       el.querySelector("[data-open]")!.addEventListener("click", () => void start(true));
       return;
     }
