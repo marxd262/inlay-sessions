@@ -93,6 +93,11 @@ describe("the start page", () => {
     expect(shared).toContain(".general-tile:hover");
     expect(shared).toContain(".general-tile:active");
   });
+  it("the practice calendar leads: wider than the week next to it, with larger cells", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).toMatch(/\.home-overview \{[^}]*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 3fr\)/);
+    expect(css).toMatch(/\.year-months, \.year \{[^}]*repeat\(13, minmax\(10px, 32px\)\)/);
+  });
 });
 
 describe("Inlay Metronome's stylesheet", () => {

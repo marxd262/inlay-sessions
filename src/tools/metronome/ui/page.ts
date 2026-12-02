@@ -1,7 +1,7 @@
 // The metronome page: sound, count-in and volume; the stage (big tempo, beat dots, mode readout, start); the rhythm
 // pattern editor; the mode's fields. Laid out in the toolkit's design; the behaviour is the old app's.
 import { ICON } from "../../../shared/icons";
-import { esc } from "../../../shared/fmt";
+import { esc, kbd } from "../../../shared/fmt";
 import { quickListOpen, stepper } from "../../../shared/stepper";
 import type { ToolCtx } from "../../../shell/types";
 import {
@@ -58,7 +58,7 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
       <p class="met-readout" data-segments ${mode === "practice" ? "" : "hidden"}>${T.segments.map((x, i) => `<span data-seg="${i}">${x}</span>`).join(" – ")}</p>
       <button type="button" class="primary met-start" data-start>${T.start}</button>
       <p class="msg" data-note role="status" hidden></p>
-      <p class="data-note">${T.keys}</p>
+      <p class="data-note" data-keys>${T.keys(kbd)}</p>
     </section>
     <section class="met-pattern" aria-label="${T.pattern.title}">
       <div class="met-pattern-head">

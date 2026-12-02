@@ -38,7 +38,7 @@ const de = {
     barsPerPhase: "Takte pro Phase",
     breakBeats: "Pause (Schläge)",
   },
-  segments: ["LANGSAM", "PAUSE", "SCHNELL", "PAUSE"],
+  segments: ["Langsam", "Pause", "Schnell", "Pause"],
   rampTo: (bpm: number) => `→ ${bpm} BPM`,
   rampHeld: "Ziel erreicht",
   pattern: {
@@ -64,7 +64,8 @@ const de = {
   },
   summary: (bpm: number, rhythm: string) => `${bpm} BPM · ${rhythm}`,
   resume: (mode: string, tempo: string) => `Weiter: ${mode} ${tempo} BPM`,
-  keys: "Leertaste: Start/Stopp · ↑↓: Tempo (Shift: ±5)",
+  /** k draws a keycap. */
+  keys: (k: (key: string) => string) => `${k("Leertaste")} Start/Stopp · ${k("↑")} ${k("↓")} Tempo · mit ${k("Shift")} ±5`,
 };
 export type Dict = typeof de;
 /** A preset's name as the texts know it (every preset of PATTERN_PRESETS has one, see i18n.test). */
@@ -104,7 +105,7 @@ const en: Dict = {
     barsPerPhase: "Bars per phase",
     breakBeats: "Break (beats)",
   },
-  segments: ["SLOW", "BREAK", "FAST", "BREAK"],
+  segments: ["Slow", "Break", "Fast", "Break"],
   rampTo: (bpm) => `→ ${bpm} BPM`,
   rampHeld: "Target reached",
   pattern: {
@@ -130,7 +131,7 @@ const en: Dict = {
   },
   summary: (bpm, rhythm) => `${bpm} BPM · ${rhythm}`,
   resume: (mode, tempo) => `Next: ${mode} ${tempo} BPM`,
-  keys: "Space: start/stop · ↑↓: tempo (shift: ±5)",
+  keys: (k) => `${k("Space")} start/stop · ${k("↑")} ${k("↓")} tempo · with ${k("Shift")} ±5`,
 };
 
 const DICTS: Record<Lang, Dict> = { de, en };

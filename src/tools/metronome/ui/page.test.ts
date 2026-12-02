@@ -83,6 +83,12 @@ describe("the metronome page", () => {
     expect(app.save).toHaveBeenCalled();
   });
 
+  it("the keys are shown as keycaps", () => {
+    const { $ } = mount();
+    expect([...$("[data-keys]").querySelectorAll(".kbd")].map((k) => k.textContent)).toEqual(["Leertaste", "↑", "↓", "Shift"]);
+    expect($("[data-keys]").textContent).toContain("Start/Stopp");
+  });
+
   it("space does nothing while an input has the focus", () => {
     const { $ } = mount();
     $<HTMLInputElement>("[data-field=bpm] input[type=number]").focus();
@@ -154,7 +160,7 @@ describe("the metronome page", () => {
     expect(app.state.practice.deltaPercent).toBe(55);
     expect(app.state.countInBeats).toBe(1);
     expect(app.state.sound).toBe("beep");
-    expect($("[data-segments]").textContent).toContain("LANGSAM");
+    expect($("[data-segments]").textContent).toBe("Langsam – Pause – Schnell – Pause"); // sentence case, not shouted
   });
 
   it("tap tempo sets the tempo from the taps", () => {
