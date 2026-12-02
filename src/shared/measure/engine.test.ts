@@ -89,6 +89,26 @@ describe("measuring engine on the shared input", () => {
     expect(handles.at(-1)!.input.close).toHaveBeenCalled();
   });
 
+  it("a saved channel the device does not have falls back to channel 1, as in Notes", async () => {
+    const f = fakeInput();
+    const eng = new Engine(async () => f.input);
+    await eng.open(null, 5); // the input has 4 channels
+    expect(eng.state.channel).toBe(0);
+    expect(f.input.setChannel).toHaveBeenCalledWith(0);
+  });
+
+  it("the device actually opened is stored, as in Notes (a renamed or fallback device is kept next time)", async () => {
+    const f = fakeInput();
+    const eng = new Engine(async () => f.input);
+    const shared = defaultShared(), save = vi.fn(() => true);
+    shared.settings.input = { ...shared.settings.input, deviceId: "old-id", deviceLabel: "Old", channel: 9 };
+    expect(await openSaved({ shared, save }, eng)).toBeNull();
+    expect(shared.settings.input).toMatchObject({ deviceId: "helix", deviceLabel: "Helix", channel: 1 });
+    expect(save).toHaveBeenCalledTimes(1);
+    await openSaved({ shared, save }, eng);
+    expect(save).toHaveBeenCalledTimes(1); // nothing changed: no write
+  });
+
   it("a lost device closes the engine", async () => {
     const f = fakeInput();
     const eng = new Engine(async () => f.input);

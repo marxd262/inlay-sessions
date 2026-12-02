@@ -65,7 +65,7 @@ export class Engine {
     const mine = ++this.generation;
     const inp = await this.openInput({ deviceId });
     if (mine !== this.generation) return inp.close(); // closed or opened again meanwhile
-    const channel = Math.max(0, Math.min(channel0, inp.channels - 1));
+    const channel = channel0 >= 0 && channel0 < inp.channels ? channel0 : 0; // a channel the device lacks: the first, as in Notes
     this.input = inp;
     inp.setChannel(channel);
     this.offChunk = inp.onChunk((d) => this.receive(d));

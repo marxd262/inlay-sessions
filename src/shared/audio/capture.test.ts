@@ -61,6 +61,21 @@ describe("capture", () => {
     expect(cap.usesWorklet).toBe(true);
   });
 
+  it("a worklet that fails to load falls back to the script processor instead of staying silent", async () => {
+    vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
+    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:w", revokeObjectURL: () => {} });
+    const { ctx, sp } = fakeCtx(true);
+    (ctx.audioWorklet!.addModule as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("blocked"));
+    const cap = createCapture(ctx, source, 2);
+    const got: number[] = [];
+    cap.onChunk((c) => got.push(c.samples.length));
+    await flush();
+    expect(sp.onaudioprocess).not.toBeNull();
+    sp.onaudioprocess!({ inputBuffer: { getChannelData: () => new Float32Array(4) } });
+    expect(got).toEqual([4]);
+    expect(cap.usesWorklet).toBe(false);
+  });
+
   it("without worklets the script processor delivers the chosen channel", () => {
     const { ctx, sp } = fakeCtx(false);
     const cap = createCapture(ctx, source, 2);

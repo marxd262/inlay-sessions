@@ -56,17 +56,20 @@ export function createCapture(ctx: AudioContext, source: AudioNode, channels: nu
       const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
       try {
         await ctx.audioWorklet.addModule(url);
+        const w = new AudioWorkletNode(ctx, "inlay-capture", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: channels, channelCountMode: "explicit", channelInterpretation: "discrete" });
+        w.port.onmessage = (e) => emit(e.data as CaptureChunk);
+        w.port.postMessage({ ch: channel });
+        worklet = w;
+        node = w;
+      } catch {
+        // a blocked or broken worklet: record with the script processor instead of delivering nothing
       } finally {
         URL.revokeObjectURL(url);
       }
       if (closed) return;
-      const w = new AudioWorkletNode(ctx, "inlay-capture", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: channels, channelCountMode: "explicit", channelInterpretation: "discrete" });
-      w.port.onmessage = (e) => emit(e.data as CaptureChunk);
-      w.port.postMessage({ ch: channel });
-      worklet = w;
-      node = w;
-    } else {
-      // fallback only where worklets are missing; timing is anchored at the first callback
+    }
+    if (!node) {
+      // fallback where worklets are missing or failed; timing is anchored at the first callback
       const sp = ctx.createScriptProcessor(1024, channels, 1);
       let frame = -1;
       sp.onaudioprocess = (e) => {

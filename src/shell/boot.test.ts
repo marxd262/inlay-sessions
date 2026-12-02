@@ -155,7 +155,7 @@ describe("boot", () => {
     expect(handle.ctx("test").state.n).toBe(3);
     fail.mockRestore();
     vi.unstubAllGlobals();
-  });
+  }, 15_000); // the wait above alone may take 5 s under a loaded run
 
   it("marks the page's tool on #app, so tool styles stay on their pages", async () => {
     location.hash = "#/test";

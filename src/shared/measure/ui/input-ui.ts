@@ -25,6 +25,12 @@ export async function openSaved(ctx: MeasureCtx, eng: Engine = engine): Promise<
       const match = (await Engine.listInputs()).find((d) => d.label && d.label === s.deviceLabel);
       if (match && match.label !== eng.state.deviceLabel) await eng.open(match.deviceId, channel0);
     }
+    // keep what was really opened (a new id, a fallback device, a channel it lacks), as Notes does
+    const st = eng.state, next = { deviceId: st.deviceId, deviceLabel: st.deviceLabel || s.deviceLabel, channel: st.channel + 1 };
+    if (st.open && (next.deviceId !== s.deviceId || next.deviceLabel !== s.deviceLabel || next.channel !== s.channel)) {
+      Object.assign(s, next);
+      ctx.save();
+    }
     return null;
   } catch (e) {
     const E = t().guitar.errors;

@@ -72,7 +72,7 @@ describe("not calibrated links to #/gitarre", () => {
     for (const [page, arg] of [[exercisePage, ORDER[0]], [freePage, undefined]] as const) {
       const root = document.createElement("div");
       const leave = page(root, app(), arg);
-      expect(root.querySelector('a[href="#/gitarre"]'), String(arg)).not.toBeNull();
+      expect(root.querySelector('[data-input] a[href="#/gitarre"]'), String(arg)).not.toBeNull(); // in the input row
       leave?.();
     }
   });

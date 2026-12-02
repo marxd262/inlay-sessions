@@ -49,7 +49,7 @@ describe("calibration on the guitar page", () => {
     await flush();
     expect(fake.listener).not.toBeNull();
     for (let i = 0; i < 20; i++) fake.listener!(chunk(i * 512));
-    expect(ctx.save).not.toHaveBeenCalled();
+    expect(ctx.whole.shared.settings.calibration.floorRms).toBeNull(); // still measuring
     fake.ctx.currentTime = P.noiseFloorSec.value + 0.1;
     fake.listener!(chunk(20 * 512));
     const floor = ctx.whole.shared.settings.calibration.floorRms;
