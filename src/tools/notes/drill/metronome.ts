@@ -1,18 +1,15 @@
+import { schedule, voice } from "../../../shared/clicks/engine";
+
 export const SCHEDULE_AHEAD_S = 1.5; // background tabs throttle timers to ~1/s; plan far enough ahead
 export const TICK_MS = 25;
 const START_DELAY_S = 0.1;
 const CLICK_S = 0.03;
 
-export function beatsToSchedule(nextBeatTime: number, until: number, secPerBeat: number): number[] {
-  const out: number[] = [];
-  for (let t = nextBeatTime; t < until; t += secPerBeat) out.push(t);
-  return out;
-}
-
 type Scheduled = { beat: number; time: number; osc: OscillatorNode; timer: ReturnType<typeof setTimeout> };
 
+/** The drill's beat: planned on the shared click engine far ahead (background tabs), re-planned from a beat on a new tempo. */
 export class Metronome {
-  private interval: ReturnType<typeof setInterval> | undefined;
+  private scheduler: { stop(): void } | null = null;
   private scheduled: Scheduled[] = [];
   private nextBeat = 0;
   private nextTime = 0;
@@ -29,13 +26,12 @@ export class Metronome {
     this.onPlay = onPlay;
     this.nextBeat = 0;
     this.nextTime = this.ctx.currentTime + START_DELAY_S;
-    this.interval = setInterval(() => this.tick(), TICK_MS);
-    this.tick();
+    this.run();
   }
 
   setBpm(bpm: number): void {
     this.spb = 60 / bpm;
-    if (this.interval !== undefined) this.resync(this.nextUnplayedBeat());
+    if (this.scheduler) this.resync(this.nextUnplayedBeat());
   }
 
   /** First beat that has not sounded yet. */
@@ -48,12 +44,12 @@ export class Metronome {
     if (first) this.nextTime = first.time;
     this.cancel((s) => s.beat >= fromBeat);
     this.nextBeat = fromBeat;
-    if (this.interval !== undefined) this.tick();
+    if (this.scheduler) this.run();
   }
 
   stop(): void {
-    clearInterval(this.interval);
-    this.interval = undefined;
+    this.scheduler?.stop();
+    this.scheduler = null;
     this.cancel(() => true);
   }
 
@@ -65,29 +61,21 @@ export class Metronome {
     this.scheduled = this.scheduled.filter((s) => !pred(s));
   }
 
-  private tick(): void {
-    const now = this.ctx.currentTime;
-    this.scheduled = this.scheduled.filter((s) => s.time > now - 1);
-    if (this.nextTime < now) {
-      // the thread stalled: drop the beats that are already late instead of playing them all at once
-      const missed = Math.ceil((now - this.nextTime) / this.spb);
-      this.nextBeat += missed;
-      this.nextTime += missed * this.spb;
-    }
-    for (const time of beatsToSchedule(this.nextTime, now + SCHEDULE_AHEAD_S, this.spb)) {
-      const beat = this.nextBeat++;
-      const { accent } = this.onSchedule(beat, time);
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.frequency.value = accent ? 1500 : 1000;
-      gain.gain.setValueAtTime(accent ? 0.9 : 0.6, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + CLICK_S);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start(time);
-      osc.stop(time + CLICK_S);
-      const timer = setTimeout(() => this.onPlay(beat), Math.max(0, (time - this.ctx.currentTime) * 1000));
-      this.scheduled.push({ beat, time, osc, timer });
-      this.nextTime = time + this.spb;
-    }
+  /** (Re)starts planning at nextBeat/nextTime. */
+  private run(): void {
+    this.scheduler?.stop();
+    this.scheduler = schedule(this.ctx, () => ({ t: this.nextTime }), (e, late) => this.beat(e.t, late), { lookaheadMs: TICK_MS, aheadSec: SCHEDULE_AHEAD_S });
+  }
+
+  private beat(time: number, late: boolean): void {
+    const beat = this.nextBeat++;
+    this.nextTime = time + this.spb;
+    this.scheduled = this.scheduled.filter((s) => s.time > this.ctx.currentTime - 1);
+    // the thread stalled: a beat whose time has passed keeps its number but is skipped, not played with the others at once
+    if (late) return;
+    const { accent } = this.onSchedule(beat, time);
+    const osc = voice(this.ctx, time, { hz: accent ? 1500 : 1000, gain: accent ? 0.9 : 0.6, durSec: CLICK_S });
+    const timer = setTimeout(() => this.onPlay(beat), Math.max(0, (time - this.ctx.currentTime) * 1000));
+    this.scheduled.push({ beat, time, osc, timer });
   }
 }

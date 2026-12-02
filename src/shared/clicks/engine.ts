@@ -1,6 +1,6 @@
 // The click engine every tool shares: the lookahead pattern from Chris Wilson, "A Tale of Two Clocks" (a JS timer
 // wakes every 25 ms and schedules on the AudioContext clock every event due in the next 100 ms), and one click voice.
-// The metronome and the coaches both used exactly this; Notes' drill keeps its own clicks until tested on the guitar.
+// The metronome, the coaches and Notes' drill all click with it (the drill plans 1.5 s ahead for background tabs).
 
 export const LOOKAHEAD_MS = 25;
 export const SCHEDULE_AHEAD_SEC = 0.1;
