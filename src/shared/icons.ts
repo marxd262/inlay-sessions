@@ -4,7 +4,7 @@ export const icon = (d: string, size = 18) =>
 
 export const ICON = {
   arrowRight: icon(`<path d="M3 8h10M9 4l4 4-4 4"/>`),
-  gear: icon(`<circle cx="8" cy="8" r="2"/><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>`),
+  gear: icon(`<path d="M13.08 6.89 L14.94 7.12 L14.94 8.88 L13.08 9.11 L12.38 10.80 L13.53 12.29 L12.29 13.53 L10.80 12.38 L9.11 13.08 L8.88 14.94 L7.12 14.94 L6.89 13.08 L5.20 12.38 L3.71 13.53 L2.47 12.29 L3.62 10.80 L2.92 9.11 L1.06 8.88 L1.06 7.12 L2.92 6.89 L3.62 5.20 L2.47 3.71 L3.71 2.47 L5.20 3.62 L6.89 2.92 L7.12 1.06 L8.88 1.06 L9.11 2.92 L10.80 3.62 L12.29 2.47 L13.53 3.71 L12.38 5.20Z"/><circle cx="8" cy="8" r="2.2"/>`), // eight teeth around a hub
   arrowLeft: icon(`<path d="M13 8H3M7 4L3 8l4 4"/>`, 16),
   chevronDown: icon(`<path d="M4 6l4 4 4-4"/>`, 16),
   check: icon(`<path d="M3 8.5l3 3 7-7"/>`, 16),

@@ -15,7 +15,7 @@ const de = {
   toolName: "Inlay Vibrato Coach",
   shellName: "Inlay Sessions",
   summary: { next: (step: string, title: string) => `Weiter: ${step} ${title}`, all: "Alle Übungen bestanden" },
-  back: "Start",
+  back: "Inlay Vibrato Coach",
   saveError: "Speichern fehlgeschlagen: der Browser lässt keinen Speicher zu. Exportiere unter Fortschritt › Daten ein Backup.",
   home: {
     tagline: "Vibrato und Bendings an der E-Gitarre messen, gegen die Ziele deines Vibrato-Kurses",
@@ -411,7 +411,7 @@ const en: Dict = {
   toolName: "Inlay Vibrato Coach",
   shellName: "Inlay Sessions",
   summary: { next: (step, title) => `Next: ${step} ${title}`, all: "All exercises passed" },
-  back: "Start",
+  back: "Inlay Vibrato Coach",
   saveError: "Saving failed: the browser refuses storage. Export a backup under Progress › Data.",
   home: {
     tagline: "Measure vibrato and bends on the electric guitar, against the targets of your vibrato course",

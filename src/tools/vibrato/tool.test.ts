@@ -66,6 +66,20 @@ describe("leaving a measuring page", () => {
   });
 });
 
+describe("back links", () => {
+  it("the list, free play and progress name where they lead: the Vibrato Coach, not \"Start\"", async () => {
+    const { progressPage } = await import("./ui/progress");
+    const app = () => ({ state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
+    for (const page of [exercisesPage, freePage, progressPage]) {
+      const root = document.createElement("div");
+      const leave = page(root, app());
+      const back = root.querySelector("a.back")!;
+      expect([back.getAttribute("href"), back.textContent!.trim()]).toEqual(["#/vibrato", "Inlay Vibrato Coach"]);
+      leave?.();
+    }
+  });
+});
+
 describe("the exercise list", () => {
   it("between the number and the title each card draws its exercise: the passing example as a small line over the target pitch", () => {
     const root = document.createElement("div");
