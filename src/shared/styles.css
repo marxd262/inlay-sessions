@@ -501,7 +501,7 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .actions .pause-hint { margin-left: var(--space-3); color: var(--muted); font-size: var(--fs-s); }
 
 /* start page: Allgemein tile, figures, the week and the year */
-/* the tool tiles: at most four in a row, all the same size, the tool used last first (a little wider on wide screens).
+/* the tool tiles: at most four in a row, all the same size, in a fixed order.
    Each tile takes three rows of the grid (head, text, footer), so heads, separators and footers line up across a row;
    Allgemein is a strip under them. */
 .home-tiles { grid-template-columns: 1fr; }
@@ -513,7 +513,7 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
   .home-tiles .general-links { display: flex; flex-wrap: wrap; column-gap: var(--space-8); row-gap: var(--space-1); }
   .home-tiles .general-links li { justify-content: flex-start; align-items: baseline; white-space: nowrap; }
 }
-@media (min-width: 1000px) { .home-tiles { grid-template-columns: 1.4fr 1fr 1fr 1fr; } }
+@media (min-width: 1000px) { .home-tiles { grid-template-columns: repeat(4, 1fr); } }
 /* titles of one and two lines start at the same height; icon and arrow sit on the first line */
 .home-tiles .tool-head { align-self: start; align-items: flex-start; }
 .home-tiles .tool-head > svg, .home-tiles .tool-head > .tool-go, .home-tiles .tool-head > .tool-key { margin-top: 3px; }
