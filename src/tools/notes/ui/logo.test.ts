@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { defaultState } from "../core/store";
 import { homePage } from "./home";
-import { faviconHref, logoMark } from "./logo";
+import { logoMark } from "./logo";
 import { applyTheme } from "../../../shell/theme";
 import { notesApp } from "../core/testutil";
 
@@ -24,21 +24,13 @@ describe("logo", () => {
     expect(h1.textContent!.trim()).toBe("Inlay Notes");
   });
 
-  it("the favicon follows the design: system switches by media query, light and dark are fixed", () => {
-    expect(decodeURIComponent(faviconHref("system"))).toMatch(/prefers-color-scheme: ?dark/);
-    expect(decodeURIComponent(faviconHref("light"))).toContain("#2a6db3");
-    expect(decodeURIComponent(faviconHref("light"))).not.toContain("#7cb6f2");
-    expect(decodeURIComponent(faviconHref("dark"))).toContain("#7cb6f2");
-  });
-
-  it("applyTheme sets the favicon link", () => {
+  it("applyTheme sets the favicon link: the pearl inlay, in every design", () => {
     document.head.innerHTML = "";
     applyTheme("dark");
     const link = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
-    expect(decodeURIComponent(link.href)).toContain("#7cb6f2");
+    expect(decodeURIComponent(link.href)).toContain("<feTurbulence");
     applyTheme("system");
     expect(document.head.querySelectorAll('link[rel="icon"]')).toHaveLength(1);
-    expect(decodeURIComponent(document.head.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href)).toContain("prefers-color-scheme");
   });
 
   it("index.html declares an icon, so the browser never requests /favicon.ico before the app sets the real one", () => {
@@ -51,6 +43,6 @@ describe("logo", () => {
     applyTheme("light");
     const links = document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
     expect(links).toHaveLength(1);
-    expect(decodeURIComponent(links[0].href)).toContain("#2a6db3");
+    expect(decodeURIComponent(links[0].href)).toContain("<feTurbulence");
   });
 });

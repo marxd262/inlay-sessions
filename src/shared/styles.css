@@ -16,6 +16,7 @@
   --line: rgba(237, 237, 237, 0.08); --line-strong: rgba(237, 237, 237, 0.14); --line-hover: rgba(237, 237, 237, 0.22);
   --text: #ededed; --text2: #a1a1a6; --muted: #85858b;
   --accent: #7cb6f2; /* pearl blue: off the red→green confidence scale */
+  --pearl: url(#inlay-pearl); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #4cc38a; --bad: #e5484d; --near: #e2a336; --band: rgba(124, 182, 242, 0.14);
   --primary: #ededed; --primary-hover: #ffffff; --on-primary: #0f0f10;
   --hi: rgba(255, 255, 255, 0.06); --key-shade: rgba(0, 0, 0, 0.5);
@@ -30,6 +31,7 @@
   --line: rgba(23, 23, 23, 0.1); --line-strong: rgba(23, 23, 23, 0.16); --line-hover: rgba(23, 23, 23, 0.28);
   --text: #171717; --text2: #4b4b52; --muted: #6b6b73;
   --accent: #2a6db3; /* the same pearl blue, deepened to read as text on white */
+  --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
@@ -44,6 +46,7 @@
   --line: rgba(23, 23, 23, 0.1); --line-strong: rgba(23, 23, 23, 0.16); --line-hover: rgba(23, 23, 23, 0.28);
   --text: #171717; --text2: #4b4b52; --muted: #6b6b73;
   --accent: #2a6db3; /* the same pearl blue, deepened to read as text on white */
+  --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
@@ -482,7 +485,15 @@ h1.wordmark { font-size: var(--fs-l); line-height: 1.2; margin: 0; }
 .stage .played { min-height: 20px; color: var(--bad); font: var(--fs-s) var(--mono); }
 .beats { min-height: 12px; } /* the beat dots keep their row before the start too: nothing shifts when they appear */
 .beats span[data-result="none"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); } /* nothing played: a hollow ring, not a dot like the beats still to come */
-h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } .logo-mark { flex: none; color: var(--accent); } /* the mark in pearl blue, the name in text colour */
+h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } .logo-mark { flex: none; }
+/* the logos in mother of pearl; on the start page's tiles they stay grey and quiet until the tile is hovered */
+.logo-mark[stroke="currentColor"] { stroke: var(--pearl); }
+.logo-mark [fill="currentColor"] { fill: var(--pearl); }
+.logo-mark .rim { stroke: var(--line-strong); }
+.tool-head .logo-mark[stroke="currentColor"] { stroke: currentColor; }
+.tool-head .logo-mark [fill="currentColor"] { fill: currentColor; }
+.tool:hover .tool-head .logo-mark[stroke="currentColor"] { stroke: var(--pearl); }
+.tool:hover .tool-head .logo-mark [fill="currentColor"] { fill: var(--pearl); }
 /* drill: the notes of the round are buttons; the pass counter sits right of the centred beat dots */
 .queue { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
 .queue button { height: auto; font: inherit; color: inherit; background: none; border: 0; box-shadow: none; border-radius: 6px; padding: 2px var(--space-2); }

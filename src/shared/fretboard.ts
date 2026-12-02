@@ -1,3 +1,4 @@
+import { nacreValues } from "./pearl";
 import { type Instrument, pitchClass } from "./instrument";
 import { t } from "../shell/i18n";
 import { label } from "./note-names";
@@ -21,13 +22,17 @@ const PAD = 20;
 const SPACING = 34;
 const INLAYS = [3, 5, 7, 9];
 
-/** Gradients for the neck materials; identical in every instance, so repeated ids are harmless. */
+/** The neck's materials; identical in every instance, so repeated ids are harmless. */
 function materials(svg: SVGSVGElement) {
   const defs = el("defs", {}, svg);
   const wood = el("linearGradient", { id: "nl-wood", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
   for (const [o, c] of [["0", "#3d2619"], ["0.5", "#2f1d13"], ["1", "#392317"]]) el("stop", { offset: o, "stop-color": c }, wood);
-  const pearl = el("radialGradient", { id: "nl-pearl", cx: "40%", cy: "35%", r: "70%" }, defs);
-  for (const [o, c] of [["0", "#fbf8f1"], ["0.6", "#ded7c9"], ["1", "#b7c3cb"]]) el("stop", { offset: o, "stop-color": c }, pearl);
+  // mother of pearl (src/shared/pearl.ts), patches sized for a 14-unit inlay; each inlay shows another part of the tile
+  const f = el("filter", { id: "nl-pearl-n", x: 0, y: 0, width: 64, height: 64, filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, defs);
+  el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.157 0.1", numOctaves: 3, seed: 7 }, f);
+  el("feColorMatrix", { type: "matrix", values: nacreValues() }, f);
+  const pearl = el("pattern", { id: "nl-pearl", patternUnits: "userSpaceOnUse", width: 64, height: 64 }, defs);
+  el("rect", { width: 64, height: 64, filter: "url(#nl-pearl-n)" }, pearl);
 }
 
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element) {

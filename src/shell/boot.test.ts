@@ -117,6 +117,14 @@ describe("boot", () => {
     expect(document.querySelector("[data-notice]")?.textContent ?? "").not.toMatch(/Tab|tab/);
   });
 
+  it("the pearl paints are on the page while the app runs", async () => {
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    expect(document.querySelectorAll("svg[data-pearl-defs]")).toHaveLength(1);
+    handle.destroy();
+    handle = undefined;
+    expect(document.querySelector("svg[data-pearl-defs]")).toBeNull();
+  });
+
   it("the settings gear is on every page, once, and leaves with the app", async () => {
     location.hash = "#/test";
     handle = await boot([testTool()], { standalone: false, pwa: false });

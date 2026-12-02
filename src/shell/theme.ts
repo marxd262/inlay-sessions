@@ -6,14 +6,14 @@ export type { Theme } from "./types";
 
 /** "system" follows prefers-color-scheme; light/dark pin the design via data-theme on <html>. */
 export function applyTheme(theme: Theme): void {
-  setFavicon(theme);
+  setFavicon();
   const root = document.documentElement;
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
 }
 
-/** The tab icon follows the chosen design (or the system for "system"). */
-function setFavicon(theme: Theme): void {
+/** The tab icon: the pearl inlay, the same in every design. */
+function setFavicon(): void {
   if (typeof document === "undefined") return;
   let link = document.head.querySelector<HTMLLinkElement>(`link[rel="icon"]`);
   if (!link) {
@@ -22,5 +22,5 @@ function setFavicon(theme: Theme): void {
     link.type = "image/svg+xml";
     document.head.append(link);
   }
-  link.href = faviconHref(theme);
+  link.href = faviconHref();
 }
