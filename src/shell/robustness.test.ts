@@ -3,6 +3,7 @@
 // and every start page and practice view still renders. Seeded, so a failure is reproducible.
 import { afterEach, describe, expect, it } from "vitest";
 import { bendsTool } from "../tools/bends/tool";
+import { metronomeTool } from "../tools/metronome/tool";
 import { notesTool } from "../tools/notes/tool";
 import { homePage as notesHome } from "../tools/notes/ui/home";
 import { vibratoTool } from "../tools/vibrato/tool";
@@ -15,7 +16,7 @@ import { shellCtx } from "./testing/shell-ctx";
 import type { Whole } from "./types";
 import { defaultWhole, normalizeWhole, parseImport, serializeWhole } from "./whole";
 
-const tools = [notesTool, vibratoTool, bendsTool];
+const tools = [notesTool, vibratoTool, bendsTool, metronomeTool];
 const DAY = 86_400_000, NOW = Date.UTC(2026, 11, 2, 12);
 
 /** A realistic backup: practice time in every tool, vibrato runs, Notes attempts, calibration. */

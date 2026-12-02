@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // One build per target (scripts/build.mjs): the single-file plugin cannot inline two entries in one run.
-const TOOLS = ["notes", "vibrato", "bends"];
+const TOOLS = ["notes", "vibrato", "bends", "metronome"];
 const target = TOOLS.includes(process.env.TARGET ?? "") ? process.env.TARGET! : "toolkit";
 
 export default defineConfig({

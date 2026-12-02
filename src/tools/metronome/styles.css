@@ -1,0 +1,3 @@
+/* Inlay Metronome: its page's own pieces (stage, beat dots, rhythm grid, mode readouts). Every rule is scoped to
+   [data-tool="metronome"] (set by the shell on #app): the toolkit bundles this file for every page. General controls
+   (stepper, quick select) live in shared/styles.css. */

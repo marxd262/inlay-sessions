@@ -4,5 +4,6 @@ import { boot } from "../shell/boot";
 import { notesTool } from "../tools/notes/tool";
 import { vibratoTool } from "../tools/vibrato/tool";
 import { bendsTool } from "../tools/bends/tool";
+import { metronomeTool } from "../tools/metronome/tool";
 
-void boot([notesTool, vibratoTool, bendsTool], { standalone: false, pwa: true });
+void boot([notesTool, vibratoTool, bendsTool, metronomeTool], { standalone: false, pwa: true });

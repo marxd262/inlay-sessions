@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const PORT = 9333;
-const files = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/index.html", "dist/notes.html", "dist/vibrato.html", "dist/bends.html"];
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/index.html", "dist/notes.html", "dist/vibrato.html", "dist/bends.html", "dist/metronome.html"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), "inlay-file-check-"));
 const edge = spawn(EDGE, ["--headless", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"]);
