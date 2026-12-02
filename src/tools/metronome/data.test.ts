@@ -15,6 +15,7 @@ describe("Inlay Metronome's stored part", () => {
       metronome: { bpm: 120, percent: 100 },
       ramp: { startBpm: 80, stopBpm: 140, scaleMode: "percent", scaleAmount: 2, stepBars: 4 },
       practice: { baseBpm: 120, deltaPercent: 50, barsPerPhase: 1, breakBeats: 4 },
+      lastMode: null,
     });
   });
 
@@ -56,7 +57,7 @@ describe("taking over the old metronome's settings", () => {
     expect(r.state).toEqual({
       sound: "beep", volume: 60, countInBeats: 2, patternEditorOpen: false,
       pattern: { beats: 3, division: 2, preset: "custom", levels: [3, 0, 2, 1, 2, 1] },
-      metronome: { bpm: 96, percent: 85 }, ramp: old.ramp, practice: old.practice,
+      metronome: { bpm: 96, percent: 85 }, ramp: old.ramp, practice: old.practice, lastMode: null,
     });
   });
 
@@ -81,5 +82,23 @@ describe("Inlay Metronome as a tool", () => {
     expect(metronomeTool.text().areas).toEqual({ metronom: "Metronom", ramp: "Ramp", practice: "Practice" });
     expect(metronomeTool.summary!(defaultState(), defaultShared())).toBe("120 BPM · ♩ Viertel");
     expect(metronomeTool.legacy?.map((l) => l.id)).toEqual(["metronome"]);
+  });
+
+  it("after a run the tile says where to go on, and the tile and its key open that mode", () => {
+    const st = (patch: (s: MetronomeState) => void) => {
+      const s = defaultState();
+      patch(s);
+      return s;
+    };
+    const tile = (s: MetronomeState) => [metronomeTool.summary!(s, defaultShared()), metronomeTool.resume!(s)];
+    expect(tile(defaultState())).toEqual(["120 BPM · ♩ Viertel", ""]); // never played
+    expect(tile(st((s) => ((s.lastMode = "metronom"), (s.metronome.percent = 80))))).toEqual(["Weiter: Metronom 96 BPM", ""]);
+    expect(tile(st((s) => (s.lastMode = "ramp")))).toEqual(["Weiter: Ramp 80 → 140 BPM", "ramp"]);
+    expect(tile(st((s) => (s.lastMode = "practice")))).toEqual(["Weiter: Practice 60 ↔ 120 BPM", "practice"]);
+  });
+
+  it("the last mode is stored only when it is one of the three", () => {
+    for (const [raw, want] of [["ramp", "ramp"], ["practice", "practice"], ["metronom", "metronom"], ["drill", null], [7, null], [undefined, null]] as const)
+      expect((normalizeState({ lastMode: raw }) as MetronomeState).lastMode).toBe(want);
   });
 });

@@ -75,6 +75,14 @@ describe("the metronome page", () => {
     expect(btn.textContent).toBe("Stopp");
   });
 
+  it("starting stores the mode as the one used last (the start page's tile goes on there)", () => {
+    const { app, $ } = mount("ramp");
+    expect(app.state.lastMode).toBeNull();
+    $<HTMLButtonElement>("[data-start]").click();
+    expect(app.state.lastMode).toBe("ramp");
+    expect(app.save).toHaveBeenCalled();
+  });
+
   it("space does nothing while an input has the focus", () => {
     const { $ } = mount();
     $<HTMLInputElement>("[data-field=bpm] input[type=number]").focus();

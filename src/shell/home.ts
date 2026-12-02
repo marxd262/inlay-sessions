@@ -64,6 +64,10 @@ export const homePage: ShellPage = (root, ctx) => {
   const input = s.input;
   const generalKey = ctx.tools.length + 1;
   const ts = tr.time.stats;
+  const href = (tool: (typeof ctx.tools)[number]) => {
+    const r = tool.resume?.(ctx.whole.tools[tool.id]);
+    return `#/${tool.id}${r ? `/${r}` : ""}`;
+  };
 
   root.innerHTML = `
     <header class="home-head">
@@ -80,7 +84,7 @@ export const homePage: ShellPage = (root, ctx) => {
       ${ctx.tools.map((tool, i) => {
         const text = tool.text();
         const summary = tool.summary?.(ctx.whole.tools[tool.id], shared);
-        return `<a class="tool" href="#/${tool.id}" data-tool-tile aria-keyshortcuts="${i + 1}">
+        return `<a class="tool" href="${href(tool)}" data-tool-tile aria-keyshortcuts="${i + 1}">
         <span class="tool-head">${tool.icon}<h2>${text.name}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
         <p>${text.blurb}</p>
         ${summary ? `<span class="tool-piece piece-text">${summary}</span>` : ""}</a>`;
@@ -131,7 +135,7 @@ export const homePage: ShellPage = (root, ctx) => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, select, textarea")) return;
     const n = Number(e.key);
     const tool = ctx.tools[n - 1];
-    if (tool) location.hash = `#/${tool.id}`;
+    if (tool) location.hash = href(tool);
     else if (n === generalKey) location.hash = "#/zeit";
   };
   // one listener only, even when the page re-renders itself after a change (boot's cleanup knows the first render)

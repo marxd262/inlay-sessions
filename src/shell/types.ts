@@ -126,6 +126,8 @@ export type Tool<S = any> = {
   data: ToolData<S>;
   /** One line for the start-page tile. */
   summary?(state: S, shared: Shared): string;
+  /** Where the start-page tile and its key go on (a route, "" the start), e.g. the metronome's last mode. */
+  resume?(state: S): string;
   setLocale?(lang: Lang, naming: Naming): void;
   /** After loading, a legacy import or an import (Notes: setGuitarScale). */
   onState?(state: S): void;

@@ -13,6 +13,8 @@ export type MetronomeState = {
   metronome: { bpm: number; percent: number };
   ramp: { startBpm: number; stopBpm: number; scaleMode: "percent" | "fixed"; scaleAmount: number; stepBars: number };
   practice: { baseBpm: number; deltaPercent: number; barsPerPhase: number; breakBeats: number };
+  /** The mode last started; the start page's tile goes on there. null: never played. */
+  lastMode: Mode | null;
 };
 
 export const defaultState = (): MetronomeState => ({
@@ -24,6 +26,7 @@ export const defaultState = (): MetronomeState => ({
   metronome: { bpm: 120, percent: 100 },
   ramp: { startBpm: 80, stopBpm: 140, scaleMode: "percent", scaleAmount: 2, stepBars: 4 },
   practice: { baseBpm: 120, deltaPercent: 50, barsPerPhase: 1, breakBeats: 4 },
+  lastMode: null,
 });
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -59,6 +62,7 @@ export function normalizeState(raw: unknown): MetronomeState | { error: string }
       barsPerPhase: upTo64(p.barsPerPhase, d.practice.barsPerPhase),
       breakBeats: upTo64(p.breakBeats, d.practice.breakBeats),
     },
+    lastMode: raw.lastMode === "metronom" || raw.lastMode === "ramp" || raw.lastMode === "practice" ? raw.lastMode : null,
   };
 }
 

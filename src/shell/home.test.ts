@@ -47,6 +47,18 @@ describe("shell start page", () => {
       .toEqual([["#/test", "1", false], ["#/two", "2", false], ["#/three", "3", false]]);
   });
 
+  it("a tool can send its tile and its key to where it goes on (the metronome's last mode)", () => {
+    const tool = { ...testTool(), resume: () => "b" };
+    const root = document.createElement("div");
+    document.body.append(root);
+    const cleanup = homePage(root, shellCtx([tool]));
+    expect(root.querySelector("[data-tool-tile]")!.getAttribute("href")).toBe("#/test/b");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    expect(location.hash).toBe("#/test/b");
+    cleanup?.();
+    root.remove();
+  });
+
   it("key 1 opens the first tool", () => {
     const root = document.createElement("div");
     document.body.append(root);

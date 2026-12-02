@@ -1,14 +1,20 @@
 // Inlay Metronome: the guitar practice metronome as a tool of Inlay Sessions. Three modes, one rhythm pattern.
 import "./styles.css";
 import type { Tool } from "../../shell/types";
-import { presetByName } from "./core/logic";
+import { computeEffectiveBpm, computeSlowBpm, presetByName } from "./core/logic";
 import { type MetronomeState, metronomeData } from "./data";
 import { metronomeLegacy } from "./legacy";
 import { setLocale, t } from "./ui/i18n";
 import { logoMark, metronomePage } from "./ui/page";
 
-/** "120 BPM · ♩ Viertel": the tempo and the rhythm the metronome mode would play. */
+/** After a run "Weiter: Ramp 80 → 140 BPM" (the mode last started, its tempo); before any "120 BPM · ♩ Viertel". */
 function summary(st: MetronomeState): string {
+  if (st.lastMode) {
+    const tempo = st.lastMode === "ramp" ? `${st.ramp.startBpm} → ${st.ramp.stopBpm}`
+      : st.lastMode === "practice" ? `${computeSlowBpm(st.practice.baseBpm, st.practice.deltaPercent)} ↔ ${st.practice.baseBpm}`
+      : String(computeEffectiveBpm(st.metronome.bpm, st.metronome.percent));
+    return t().resume(t().modes[st.lastMode], tempo);
+  }
   const p = presetByName(st.pattern.preset);
   return t().summary(st.metronome.bpm, p ? `${p.glyph} ${t().presets[p.name]}` : t().pattern.custom);
 }
@@ -21,6 +27,7 @@ export const metronomeTool: Tool<MetronomeState> = {
   area: (route) => (route === "ramp" ? "ramp" : route === "practice" ? "practice" : "metronom"),
   data: metronomeData,
   summary,
+  resume: (st) => (st.lastMode && st.lastMode !== "metronom" ? st.lastMode : ""),
   setLocale: (lang) => setLocale(lang),
   legacy: [metronomeLegacy],
 };

@@ -61,6 +61,7 @@ const de = {
     "dotted-eighth-sixteenth": "Punktierte Achtel + 16tel", "sixteenth-dotted-eighth": "16tel + punktierte Achtel",
   } as Record<string, string>,
   summary: (bpm: number, rhythm: string) => `${bpm} BPM · ${rhythm}`,
+  resume: (mode: string, tempo: string) => `Weiter: ${mode} ${tempo} BPM`,
   keys: "Leertaste: Start/Stopp · ↑↓: Tempo (Shift: ±5)",
 };
 export type Dict = typeof de;
@@ -124,6 +125,7 @@ const en: Dict = {
     "dotted-eighth-sixteenth": "Dotted eighth + 16th", "sixteenth-dotted-eighth": "16th + dotted eighth",
   },
   summary: (bpm, rhythm) => `${bpm} BPM · ${rhythm}`,
+  resume: (mode, tempo) => `Next: ${mode} ${tempo} BPM`,
   keys: "Space: start/stop · ↑↓: tempo (shift: ±5)",
 };
 

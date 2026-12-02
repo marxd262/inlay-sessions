@@ -312,6 +312,10 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
       return;
     }
     note.hidden = true;
+    if (s.lastMode !== mode) {
+      s.lastMode = mode; // the start page's tile goes on here
+      app.save();
+    }
     startBtn.textContent = T.stop;
     startBtn.setAttribute("aria-pressed", "true");
     const n = player.countIn();

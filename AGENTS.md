@@ -48,7 +48,7 @@ A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`)
 
 - `id` (lowercase letters; part of routes `#/<id>/<route>`, storage keys and practice areas `<id>.<area>`), `text()` (name, blurb, area names in the current language), `icon`, `routes` (`""` is the tool's start), `area(route)`.
 - `data`: `defaults`, `normalize` (untrusted input, field by field), `serialize` (compact JSON), optional `growth`, and an `idb` adapter: values as `kv`, rows in its own stores (`stores`, `write` only what changed, `committed`, `forget`, `load`). A new row store needs `DB_VERSION` in `src/shell/db.ts` bumped.
-- Optional: `summary` (one line on the start-page tile), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it), `liftShared` (hand settings the tool stored itself before they became shared to the shell, e.g. Notes' guitar input).
+- Optional: `summary` (one line on the start-page tile), `resume` (the route the tile and its key open, e.g. the metronome's last mode), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it), `liftShared` (hand settings the tool stored itself before they became shared to the shell, e.g. Notes' guitar input).
 - Pages get a `ToolCtx`: `shared` (settings incl. the guitar input, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`, and `practiceView(el)`, which draws the tool's own practice time by area (its progress shows that, editing stays in Allgemein › Log).
 - Language, design, note names, the guitar input and its calibration, practice time and backups belong to the shell (Allgemein); a tool does not store its own copies or pages for them.
 
