@@ -25,6 +25,7 @@ export function createHub(open: Opener) {
   async function acquire(o: { deviceId: string | null }): Promise<AudioInput> {
     const fits = current && !ended && (o.deviceId === null || o.deviceId === current.deviceId);
     if (!fits) {
+      if (current && !ended) for (const cb of [...endedListeners]) cb(); // other holders lose their device
       shutdown();
       const input = await open(o);
       current = input;

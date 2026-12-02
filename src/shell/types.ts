@@ -17,6 +17,17 @@ export type SharedSettings = {
   persistAsked: boolean;
   /** The guitar input every tool uses; channel is 1-based. */
   input: { deviceId: string | null; deviceLabel: string | null; channel: number; gateDb: number };
+  /** The measuring tools' calibration of that input (guitar page). */
+  calibration: Calibration;
+};
+/** floorRms: linear RMS of the muted strings; latencySec: click to heard pluck; bleed: click echo window (mic only). */
+export type Calibration = {
+  inputType: "di" | "mic";
+  floorRms: number | null;
+  latencySec: number | null;
+  bleed: { startSec: number; endSec: number } | null;
+  bleedMeasured: boolean;
+  a4: number;
 };
 /** migrated: legacy import id → when it ran; an entry means "never import again". */
 export type Shared = { settings: SharedSettings; practice: Practice; lastExport: number | null; migrated: Record<string, number> };

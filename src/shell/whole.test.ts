@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mem } from "./testing/mem-storage";
 import { testTool } from "./testing/test-tool";
-import { defaultWhole, loadWhole, normalizeWhole, parseImport, preferredLang, serializeWhole, STORAGE_KEY } from "./whole";
+import { defaultWhole, loadWhole, normalizeSettings, normalizeWhole, parseImport, preferredLang, serializeWhole, STORAGE_KEY } from "./whole";
 import type { Whole } from "./types";
 
 const tools = [testTool()];
@@ -70,6 +70,24 @@ describe("whole state", () => {
 });
 
 // moved from NoteLearner's store tests: these settings and the log belong to the shell now
+describe("guitar calibration", () => {
+  it("defaults: DI, nothing measured, A4 440", () => {
+    expect(defaultWhole(tools).shared.settings.calibration).toEqual({ inputType: "di", floorRms: null, latencySec: null, bleed: null, bleedMeasured: false, a4: 440 });
+  });
+
+  it("keeps values inside their ranges, including the edges", () => {
+    const c = normalizeSettings({ calibration: { inputType: "mic", floorRms: 1, latencySec: -1, bleed: { startSec: 0.01, endSec: 0.09 }, bleedMeasured: true, a4: 450 } }).calibration;
+    expect(c).toEqual({ inputType: "mic", floorRms: 1, latencySec: -1, bleed: { startSec: 0.01, endSec: 0.09 }, bleedMeasured: true, a4: 450 });
+    expect(normalizeSettings({ calibration: { floorRms: 0, latencySec: 1, a4: 430 } }).calibration).toMatchObject({ floorRms: 0, latencySec: 1, a4: 430 });
+  });
+
+  it("replaces values outside their ranges and a broken bleed", () => {
+    const c = normalizeSettings({ calibration: { inputType: "usb", floorRms: 1.5, latencySec: -1.2, bleed: { startSec: "x", endSec: 0.1 }, bleedMeasured: "yes", a4: 452 } }).calibration;
+    expect(c).toEqual({ inputType: "di", floorRms: null, latencySec: null, bleed: null, bleedMeasured: false, a4: 440 });
+    expect(normalizeSettings({ calibration: "junk" }).calibration.a4).toBe(440);
+  });
+});
+
 describe("locale settings", () => {
   afterEach(() => vi.unstubAllGlobals());
   const browser = (languages: string[]) => vi.stubGlobal("navigator", { languages, language: languages[0] });

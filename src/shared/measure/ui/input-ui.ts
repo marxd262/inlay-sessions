@@ -11,9 +11,7 @@ import { pitchOf } from "./live";
 /** What the measuring UI needs from its tool: the shared settings (input, calibration) and a way to store them. */
 export type MeasureCtx = { shared: Shared; save(): boolean; ping?(): void };
 
-type Calibration = { floorRms: number | null; a4: number };
-// shortcut: local default until the shared calibration settings exist (Phase 3 Task 3 replaces this)
-const calibration = (ctx: MeasureCtx): Calibration => (ctx.shared.settings as { calibration?: Calibration }).calibration ?? { floorRms: null, a4: 440 };
+const calibration = (ctx: MeasureCtx) => ctx.shared.settings.calibration;
 
 /** Opens the saved device (by id, else by name, else the default) on the saved channel. Returns an error text or null. */
 export async function openSaved(ctx: MeasureCtx, eng: Engine = engine): Promise<string | null> {

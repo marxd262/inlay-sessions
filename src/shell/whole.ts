@@ -31,6 +31,7 @@ const defaultSettings = (): SharedSettings => ({
   tracker: { auto: true, collapsed: false },
   persistAsked: false,
   input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: GATE_DB },
+  calibration: { inputType: "di", floorRms: null, latencySec: null, bleed: null, bleedMeasured: false, a4: 440 },
 });
 
 export const defaultShared = (): Shared => ({ settings: defaultSettings(), practice: emptyPractice(), lastExport: null, migrated: {} });
@@ -69,6 +70,9 @@ export function normalizeSettings(raw: unknown): SharedSettings {
   const s = isObj(raw) ? raw : {};
   const d = defaultSettings();
   const inp = isObj(s.input) ? s.input : {};
+  const c = isObj(s.calibration) ? s.calibration : {};
+  const b = isObj(c.bleed) ? c.bleed : {};
+  const within = (v: unknown, lo: number, hi: number): v is number => fin(v) && v >= lo && v <= hi;
   return {
     lang: oneOf(s.lang, ["de", "en"] as const, d.lang),
     theme: oneOf(s.theme, ["system", "light", "dark"] as const, d.theme),
@@ -83,6 +87,14 @@ export function normalizeSettings(raw: unknown): SharedSettings {
       deviceLabel: typeof inp.deviceLabel === "string" ? inp.deviceLabel : null,
       channel: Number.isInteger(inp.channel) && inp.channel >= 1 && inp.channel <= 32 ? inp.channel : d.input.channel,
       gateDb: fin(inp.gateDb) ? Math.round(Math.min(-10, Math.max(-80, inp.gateDb))) : d.input.gateDb,
+    },
+    calibration: {
+      inputType: c.inputType === "mic" ? "mic" : "di",
+      floorRms: within(c.floorRms, 0, 1) ? c.floorRms : null,
+      latencySec: within(c.latencySec, -1, 1) ? c.latencySec : null,
+      bleed: fin(b.startSec) && fin(b.endSec) ? { startSec: b.startSec, endSec: b.endSec } : null,
+      bleedMeasured: c.bleedMeasured === true,
+      a4: within(c.a4, 430, 450) ? c.a4 : d.calibration.a4,
     },
   };
 }

@@ -61,6 +61,16 @@ describe("shared input", () => {
     expect(opened[0].closed).toBe(true);
   });
 
+  it("switching the device tells the other holders theirs is gone", async () => {
+    const { open } = fakeOpener();
+    const hub = createHub(open);
+    const a = await hub.open({ deviceId: "a" });
+    const gone = vi.fn();
+    a.onEnded(gone);
+    await hub.open({ deviceId: "b" });
+    expect(gone).toHaveBeenCalledTimes(1);
+  });
+
   it("ended reaches every holder", async () => {
     const { open, opened } = fakeOpener();
     const hub = createHub(open);

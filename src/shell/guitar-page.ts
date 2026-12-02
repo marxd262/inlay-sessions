@@ -12,6 +12,7 @@ import { t } from "./i18n";
 import { esc } from "../shared/fmt";
 import { ICON } from "../shared/icons";
 import { generalHead } from "./general";
+import { renderCalibration } from "./calibration";
 import { createGateMeter } from "../shared/gate-meter";
 import { version } from "../../package.json";
 
@@ -131,12 +132,14 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
           <span data-channels></span>
           <span data-filters></span>
         </div>
+        <div data-calibration></div>
         <div class="gt-report">
           <button type="button" data-copy>${tg.copy}</button>
           <textarea data-report readonly hidden rows="11"></textarea>
         </div>
       </section>`;
     const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const leaveCalibration = renderCalibration($("[data-calibration]"), ctx);
     const btn = $<HTMLButtonElement>("[data-start]");
     const devSel = $<HTMLSelectElement>("[data-device]");
     const chSel = $<HTMLSelectElement>("[data-channel]");
@@ -359,6 +362,7 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
     return () => {
       disposed = true;
       stop();
+      leaveCalibration();
     };
   };
 }
