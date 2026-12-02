@@ -26,7 +26,16 @@ export function pearlPattern(id: string, freq = "0.05 0.032", deep = false): str
   return `${nacreFilter(`${id}-n`, freq, deep)}<pattern id="${id}" patternUnits="userSpaceOnUse" width="64" height="64"><rect width="64" height="64" filter="url(#${id}-n)"/></pattern>`;
 }
 
-/** One hidden set of pearl paints for the whole page, so any inline logo can use them. Returns its removal. */
+/** The nacre as an image, for HTML surfaces (a button cannot be filled with an SVG pattern): larger, softer patches. */
+export function pearlImage(): string {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" preserveAspectRatio="xMidYMid slice">'
+    + nacreFilter("n", "0.012 0.03").replace('numOctaves="3"', 'numOctaves="2"').replace(/width="64" height="64"/, 'width="240" height="64"')
+    + '<rect width="240" height="64" filter="url(#n)"/></svg>';
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** One hidden set of pearl paints for the whole page, so any inline logo can use them, and --pearl-img for the
+ * buttons. Returns its removal. */
 export function mountPearlDefs(): () => void {
   if (typeof document === "undefined") return () => {};
   let el = document.querySelector<SVGSVGElement>("svg[data-pearl-defs]");
@@ -34,6 +43,10 @@ export function mountPearlDefs(): () => void {
     document.body.insertAdjacentHTML("afterbegin", `<svg data-pearl-defs aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute"><defs>${pearlPattern(PEARL)}${pearlPattern(PEARL_DEEP, "0.05 0.032", true)}</defs></svg>`);
     el = document.querySelector<SVGSVGElement>("svg[data-pearl-defs]")!;
   }
-  const mounted = el;
-  return () => mounted.remove();
+  const mounted = el, root = document.documentElement;
+  root.style.setProperty("--pearl-img", pearlImage());
+  return () => {
+    mounted.remove();
+    root.style.removeProperty("--pearl-img");
+  };
 }

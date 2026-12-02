@@ -24,6 +24,25 @@ describe("mother of pearl (option B of the pearl study)", () => {
     expect(document.querySelector("svg[data-pearl-defs]")).toBeNull();
   });
 
+  it("the buttons' pearl is an image of the same nacre (a pattern cannot fill an HTML button), set as --pearl-img", () => {
+    const remove = mountPearlDefs();
+    const img = document.documentElement.style.getPropertyValue("--pearl-img");
+    expect(img).toMatch(/^url\("data:image\/svg\+xml,/);
+    const svg = decodeURIComponent(img.slice(5, -2));
+    expect(svg).toContain("<feTurbulence");
+    expect(matrices(svg).every((n) => n === 20)).toBe(true);
+    remove();
+    expect(document.documentElement.style.getPropertyValue("--pearl-img")).toBe("");
+  });
+
+  it("buttons: pearl in the dark design; black with a fine pearl rim and pearl lettering in the light one", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).toMatch(/^\.primary, \.inseg button\[aria-pressed="true"\] \{ background: var\(--pearl-btn\); background-clip: var\(--pearl-btn-clip\); color: var\(--pearl-btn-text\);/m);
+    const block = (i: number) => css.split("--pearl-btn:")[i];
+    expect(block(1)).toMatch(/^ var\(--pearl-img, [^;]+\) center \/ cover;/); // dark: a pearl surface
+    for (const i of [2, 3]) expect(block(i)).toMatch(/--pearl-btn-clip: text, padding-box, border-box;[\s\S]*--pearl-btn-text: transparent;/); // light: lettering, black, rim
+  });
+
   it("the pastel is the \"stronger\" step of the A/B (2026-12-02): pink, mint and blue show beside the name at 24 px", () => {
     expect(nacreValues()).toBe("0.5 0 0 0 0.64  0 0.44 0 0 0.67  0 0 0.5 0 0.65  0 0 0 0 1");
     expect(nacreValues(true)).toBe("0.55 0 0 0 0.38  0 0.55 0 0 0.42  0 0 0.55 0 0.44  0 0 0 0 1");

@@ -19,6 +19,10 @@
   --pearl: url(#inlay-pearl); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #4cc38a; --bad: #e5484d; --near: #e2a336; --band: rgba(124, 182, 242, 0.14);
   --primary: #ededed; --primary-hover: #ffffff; --on-primary: #0f0f10;
+  /* buttons in mother of pearl: a pearl surface with dark lettering (--pearl-img: src/shared/pearl.ts) */
+  --pearl-btn: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-hover: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-clip: border-box; --pearl-btn-text: #171717;
   --hi: rgba(255, 255, 255, 0.06); --key-shade: rgba(0, 0, 0, 0.5);
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
   --tool-other: #6b6b70;
@@ -34,6 +38,10 @@
   --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
+  /* buttons stay black: pearl lettering, black surface, a fine pearl rim (three layers, clipped in that order) */
+  --pearl-btn: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-hover: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-clip: text, padding-box, border-box; --pearl-btn-text: transparent;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tool-other: #9a9aa2;
@@ -49,6 +57,10 @@
   --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
+  /* buttons stay black: pearl lettering, black surface, a fine pearl rim (three layers, clipped in that order) */
+  --pearl-btn: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-hover: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-clip: text, padding-box, border-box; --pearl-btn-text: transparent;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tool-other: #9a9aa2;
@@ -92,8 +104,9 @@ button, .button {
 }
 button:hover, .button:hover { border-color: var(--line-strong); background: var(--hover); }
 button:active, .button:active { transform: scale(0.98); }
-.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 500; }
-.primary:hover { background: var(--primary-hover); }
+.primary, .inseg button[aria-pressed="true"] { background: var(--pearl-btn); background-clip: var(--pearl-btn-clip); color: var(--pearl-btn-text); border-color: transparent; }
+.primary { font-weight: 500; }
+.primary:hover, .inseg button[aria-pressed="true"]:hover { background: var(--pearl-btn-hover); background-clip: var(--pearl-btn-clip); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="number"], select {
   height: 32px; padding: 0 var(--space-2);
@@ -424,7 +437,6 @@ h1.wordmark { font-size: var(--fs-l); line-height: 1.2; margin: 0; }
 .inseg button { height: 32px; padding: 0 var(--space-3); border-radius: 0; }
 .inseg button:first-of-type { border-radius: var(--radius) 0 0 var(--radius); }
 .inseg button:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
-.inseg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 .is-off { visibility: hidden; }
 .stats sub { line-height: 0; }
 /* gate meter: a quiet grey level (pale under the gate) and a draggable gate handle */
