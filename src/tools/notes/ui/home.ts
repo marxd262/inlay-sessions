@@ -95,7 +95,7 @@ export const homePage: Page = (root, app) => {
     </header>
     <div class="lede-row"><p class="lede">${th.tagline}</p></div>
     <nav class="tools" aria-label="${th.modes}">
-      ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}" href="#/notes/${r}" aria-keyshortcuts="${i + 1}">
+      ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}${r === "karten" ? " tool-lead" : r === "fortschritt" ? " tool-quiet" : ""}" href="#/notes/${r}" aria-keyshortcuts="${i + 1}">
         <span class="tool-head">${TOOL_ICONS[r]}<h2>${th.tools[r][0]}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
         <p>${th.tools[r][1]}</p>
         ${toolPiece(r)}</a>`).join("")}

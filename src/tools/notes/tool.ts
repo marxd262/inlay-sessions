@@ -1,4 +1,5 @@
 // Inlay Notes: NoteLearner as a tool of Inlay Sessions.
+import "./styles.css";
 import type { Tool } from "../../shell/types";
 import { buildCards, type Direction } from "./core/cards";
 import { INSTRUMENTS } from "../../shared/instrument";

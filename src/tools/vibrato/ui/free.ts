@@ -25,7 +25,7 @@ export const freePage: Page = (root, app) => {
         <label class="pick">${F.ref} <select data-ref><option value="auto">${F.auto}</option><option value="pick">${F.pick}</option></select></label>
         <span data-pick hidden><label class="pick">${F.string} <select data-str>${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${n} (${STRING_NAMES[n]})</option>`).join("")}</select></label>
           <label class="pick">${F.fret} <input type="number" data-fret min="0" max="24" value="10"></label> <strong class="mono" data-pick-name></strong></span>
-        <span class="spacer"></span>
+        <span class="head-spacer"></span>
         <label class="pick">${F.tempo} <input type="number" data-tempo min="40" max="160" value="60"> BPM</label>
         <button type="button" data-metro aria-pressed="false">${F.metro}</button>
       </div>

@@ -96,7 +96,7 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
     const thr = threshold(floor()!);
     el.innerHTML = `<span class="signal" data-sig></span><span class="meter-dev">${esc(engine.state.deviceLabel || t().guitar.defaultDevice)}${engine.state.channels > 1 ? ` · ${T.channel(engine.state.channel + 1)}` : ""}</span>
       <span class="meter-slot"><span class="gmeter"><span class="gmeter-track"><span class="gmeter-fill" data-fill></span><span class="gmeter-gate" style="left:${pct(dbfs(thr))}%"></span></span></span></span>
-      <span class="mini-tuner" aria-live="off"><b data-note>–</b><span class="scale"><span class="mark" data-mark hidden></span></span><small data-cents></small></span>`;
+      <span class="tuner tuner-compact" aria-live="off"><b data-note>–</b><span class="tuner-scale"><span class="tuner-mark" data-mark hidden></span></span><span class="tuner-cents" data-cents></span></span>`;
   };
   render();
   // the device is still open (another page or tool just used it): take it without asking for a click

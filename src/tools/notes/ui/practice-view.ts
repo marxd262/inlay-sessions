@@ -30,7 +30,7 @@ export function dayBars(days: ReturnType<typeof lastDays>): string {
       const tip = [short ? name : `${name} ${date.toLocaleDateString(t().locale, { day: "numeric", month: "numeric" })}`,
         ...(used.length ? used.map((k) => `${tp.tools[k]} ${durationText(d.totals[k])}`) : ["0 min"])].join(" · ");
       const segs = used
-        .map((k) => `<span class="seg tool-${k}" style="height:${((d.totals[k] / max) * 100).toFixed(1)}%"></span>`)
+        .map((k) => `<span class="seg" style="background:var(--tool-${k}, var(--tool-other));height:${((d.totals[k] / max) * 100).toFixed(1)}%"></span>`)
         .join("");
       return `<div class="day" data-day title="${tip}"><div class="stack">${segs}</div><span class="day-label">${short ? name : date.getDate()}</span></div>`;
     })
@@ -41,6 +41,6 @@ export function dayBars(days: ReturnType<typeof lastDays>): string {
 export function toolSplit(totals: Record<Tool, number>): string {
   const tp = t().tracker;
   return TOOLS.filter((k) => totals[k])
-    .map((k) => `<span class="split-item"><span class="dot tool-${k}"></span>${tp.tools[k]} ${durationText(totals[k])}</span>`)
+    .map((k) => `<span class="split-item"><span class="dot" style="background:var(--tool-${k}, var(--tool-other))"></span>${tp.tools[k]} ${durationText(totals[k])}</span>`)
     .join("");
 }

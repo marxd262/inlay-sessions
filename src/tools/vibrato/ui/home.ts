@@ -53,7 +53,7 @@ export const homePage: Page = (root, app) => {
     </header>
     <div class="lede-row"><p class="lede">${H.tagline}</p></div>
     <nav class="tools three" aria-label="${H.modes}">
-      ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}" href="#/vibrato/${r}" aria-keyshortcuts="${i + 1}">
+      ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}${r === "uebungen" ? " tool-lead" : r === "fortschritt" ? " tool-quiet" : ""}" href="#/vibrato/${r}" aria-keyshortcuts="${i + 1}">
         <span class="tool-head">${TOOL_ICONS[r]}<h2>${H.tools[r][0]}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
         <p>${H.tools[r][1]}</p>${piece(r)}</a>`).join("")}
     </nav>

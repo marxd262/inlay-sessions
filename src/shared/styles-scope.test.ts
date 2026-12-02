@@ -22,14 +22,16 @@ describe("tool styles stay on their tool's pages", () => {
 
   it("the measuring layer's stage, toolbar and status rules do not restyle Notes (its card prompt is .stage .big)", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");
-    const section = rules(css.slice(css.indexOf("/* measuring layer"))).flatMap(selectorsOf);
+    const from = css.indexOf("/* measuring layer");
+    const section = rules(css.slice(from, css.indexOf("\n/*", from + 1))).flatMap(selectorsOf);
     expect(section.length).toBeGreaterThan(10);
     expect(section.filter((s) => /^(\.stage |\.head-row |\.st\b|\.meter-row a)/.test(s))).toEqual([]);
   });
 });
 
 // building blocks any page may use: defined once in shared, never inside a tool's stylesheet
-const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tool h3", ".tool .step"];
+const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tool h3", ".tool .step",
+  ".st", ".tuner", ".tuner-scale", ".tuner-compact", ".head-spacer", ".tool-lead", ".tool-quiet"];
 const starts = (sels: string[], g: string) => sels.some((s) => s === g || s.startsWith(`${g} `) || s.startsWith(`${g}:`) || s.startsWith(`${g}.`) || s.startsWith(`${g}[`) || s.startsWith(`${g} >`));
 
 describe("general building blocks live in shared", () => {
@@ -48,5 +50,35 @@ describe("general building blocks live in shared", () => {
     const built = (c: string) => c.includes("-") && markup.includes(`${c.slice(0, c.indexOf("-") + 1)}\${`) && word(c.slice(c.indexOf("-") + 1));
     const dead = vib.map(anchor).filter((c): c is string => !!c && !word(c) && !built(c));
     expect([...new Set(dead)]).toEqual([]);
+  });
+});
+
+describe("one of each", () => {
+  const all = ["src/shared/styles.css", "src/tools/vibrato/styles.css"].map((f) => readFileSync(f, "utf8")).join("\n");
+  it("one small tuner, one spacer, one lead and one quiet card: no tool's own copies", () => {
+    expect(all).not.toMatch(/\.mini-tuner|\.head-row \.spacer|\.mode-karten|\.mode-uebungen \{|\.mode-fortschritt/);
+  });
+  it("area colours come from --tool-<area> (as the shell's practice view uses them), not from a class per area", () => {
+    expect(all).not.toMatch(/\.tool-(karten|drill|weak|uebungen|frei|other) \{/);
+  });
+});
+
+// Inlay Notes keeps its own pieces in its stylesheet, scoped like Vibrato's; its general controls stay in shared
+const NOTES_ONLY = [".stand-tab", ".seq", ".labels-toggle", ".outlooks", ".outlook", ".st-done", ".st-cur", ".st-next", ".zone-table", ".zone-cell",
+  ".piece-steps", ".piece-chips", ".autobar", ".only-kb", ".correct-hint", ".kind-count", ".guitar-msg", ".beat-off", ".settings-for"];
+const NOTES_GENERAL = [".popup", ".chart", ".multi", ".inseg", ".chip", ".settings-pop", ".settings-wrap"];
+
+describe("Inlay Notes' stylesheet", () => {
+  const notes = () => rules(readFileSync("src/tools/notes/styles.css", "utf8")).filter((r) => !r.startsWith("@keyframes")).flatMap(selectorsOf);
+  const shared = rules(readFileSync("src/shared/styles.css", "utf8")).flatMap(selectorsOf);
+  it("every rule is scoped to [data-tool=notes]", () => {
+    expect(notes().filter((s) => !s.startsWith('[data-tool="notes"]'))).toEqual([]);
+  });
+  it.each(NOTES_ONLY)("%s lives in the Notes stylesheet, not in shared", (c) => {
+    expect(starts(shared, c)).toBe(false);
+    expect(starts(notes().map((s) => s.replace('[data-tool="notes"] ', "")), c)).toBe(true);
+  });
+  it.each(NOTES_GENERAL)("%s stays a building block in shared", (c) => {
+    expect(starts(shared, c)).toBe(true);
   });
 });

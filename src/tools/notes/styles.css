@@ -1,0 +1,41 @@
+/* Inlay Notes: its pages' own pieces (start-page tabs, the Karten header's own parts, auto-next, outlooks, unlock
+   status, the zone table). Every rule is scoped to [data-tool="notes"] (set by the shell on #app): the toolkit bundles
+   this file for every page. General controls (popup, chart, multi-select, segmented switch, chips, settings panel)
+   live in shared/styles.css. */
+:root { --tool-karten: #7cb6f2; --tool-drill: #c4ab7e; --tool-weak: #d38b6b; }
+[data-tool="notes"] .stand-tab { display: inline-flex; align-items: baseline; gap: var(--space-3); height: auto; padding: 0 0 var(--space-2); margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--text2); box-shadow: none; }
+[data-tool="notes"] .stand-tab:hover { background: none; color: var(--text); }
+[data-tool="notes"] .stand-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+[data-tool="notes"] .stand-tab .name { font-weight: 500; }
+[data-tool="notes"] .stand-tab .fig { font-size: var(--fs-xl); line-height: 1; font-weight: 500; }
+[data-tool="notes"] .stand-tab[aria-selected="false"] .fig { color: var(--text2); }
+[data-tool="notes"] .seq { color: var(--text2); text-align: center; font: var(--fs-l)/28px var(--mono); letter-spacing: 0.3em; margin-top: var(--space-3); }
+[data-tool="notes"] .labels-toggle { display: flex; justify-content: center; margin-top: var(--space-3); color: var(--text2); font-size: var(--fs-s); }
+[data-tool="notes"] .labels-toggle label { display: inline-flex; gap: var(--space-2); align-items: center; }
+[data-tool="notes"] .outlooks { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-6); margin-bottom: var(--space-4); color: var(--text2); font-size: var(--fs-s); line-height: 20px; }
+[data-tool="notes"] .outlook ul { margin: var(--space-1) 0 var(--space-2); padding-left: var(--space-4); }
+[data-tool="notes"] .outlook li { color: var(--muted); }
+[data-tool="notes"] .st-done { color: var(--ok); }
+[data-tool="notes"] .st-cur { color: var(--accent); }
+[data-tool="notes"] .st-next { color: var(--muted); }
+[data-tool="notes"] .zone-table { width: auto; margin-bottom: var(--space-2); }
+[data-tool="notes"] .zone-table th, [data-tool="notes"] .zone-table td { height: 32px; padding: 0 var(--space-2); text-align: center; border-bottom: none; }
+[data-tool="notes"] .zone-table tbody th { text-align: left; color: var(--text2); font-weight: 400; }
+[data-tool="notes"] .zone-cell { display: inline-block; width: 40px; height: 20px; border-radius: var(--radius-s); cursor: default; }
+[data-tool="notes"] .piece-steps span { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-s); background: var(--raised); color: var(--muted); font: var(--fs-xs) var(--mono); }
+[data-tool="notes"] .piece-steps span.done { color: var(--text2); }
+[data-tool="notes"] .piece-steps span.on { background: rgba(196, 171, 126, 0.25); color: var(--text); box-shadow: inset 0 0 0 1px rgba(196, 171, 126, 0.6); }
+[data-tool="notes"] .piece-chips .chip { height: 24px; display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-s); background: var(--raised); color: var(--text2); font-size: var(--fs-s); white-space: nowrap; }
+[data-tool="notes"] .outlook h2 { font-size: var(--fs-m); line-height: 22px; margin: 0 0 var(--space-2); color: var(--text); }
+[data-tool="notes"] .autobar { height: 2px; margin: var(--space-1) auto 0; max-width: 480px; transform-origin: left; }
+[data-tool="notes"] .autobar[data-running] { background: var(--accent); animation: autobar linear forwards; }
+[data-tool="notes"] .autobar[data-paused] { animation-play-state: paused; }
+@keyframes autobar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+[data-tool="notes"] .only-kb { color: var(--muted); font-size: var(--fs-xs); }
+[data-tool="notes"] .correct-hint { margin: var(--space-1) 0 0; text-align: center; font-size: var(--fs-s); }
+@media (prefers-reduced-motion: reduce) { [data-tool="notes"] .autobar[data-running] { animation: none; } } /* the bar stands still instead of vanishing */
+[data-tool="notes"] .settings-for { color: var(--muted); font-weight: 400; }
+[data-tool="notes"] .kind-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+[data-tool="notes"] .guitar-msg { min-height: 20px; margin: var(--space-1) 0 0; } /* reserved: an input error never shifts the drill */
+[data-tool="notes"] .beat-off { position: absolute; bottom: -6px; width: 2px; height: 4px; margin-left: -1px; background: var(--text2); border-radius: 1px; }
+[data-tool="notes"] .seq span.cur { color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
