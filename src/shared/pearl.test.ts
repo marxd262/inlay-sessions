@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { faviconHref, logoMark } from "../shell/logo";
 import { renderFretboard } from "./fretboard";
 import { GUITAR_6_STD } from "./instrument";
-import { mountPearlDefs, PEARL, PEARL_DEEP } from "./pearl";
+import { mountPearlDefs, nacreValues, PEARL, PEARL_DEEP } from "./pearl";
 
 afterEach(() => (document.body.innerHTML = ""));
 
@@ -22,6 +22,11 @@ describe("mother of pearl (option B of the pearl study)", () => {
     expect(matrices(sets[0].outerHTML).every((n) => n === 20)).toBe(true);
     remove();
     expect(document.querySelector("svg[data-pearl-defs]")).toBeNull();
+  });
+
+  it("the pastel is the \"stronger\" step of the A/B (2026-12-02): pink, mint and blue show beside the name at 24 px", () => {
+    expect(nacreValues()).toBe("0.5 0 0 0 0.64  0 0.44 0 0 0.67  0 0 0.5 0 0.65  0 0 0 0 1");
+    expect(nacreValues(true)).toBe("0.55 0 0 0 0.38  0 0.55 0 0 0.42  0 0 0.55 0 0.44  0 0 0 0 1");
   });
 
   it("the Inlay Sessions mark is a pearl inlay disc with a fine rim; the tab icon carries its own pearl", () => {

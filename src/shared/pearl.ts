@@ -8,8 +8,9 @@ export const PEARL_DEEP = "inlay-pearl-deep";
 
 /** The colour matrix that turns noise into nacre: mostly white with soft pink, mint and blue (20 values). */
 export function nacreValues(deep = false): string {
-  // light: as in the study; deep: balanced channels (a weaker green turned it lilac) one step darker, to read on white
-  const [s, sg, r, g, b] = deep ? [0.36, 0.36, 0.48, 0.53, 0.55] : [0.3, 0.24, 0.78, 0.81, 0.78];
+  // the "stronger" step of the A/B: the pastel shows at 24 px; deep: balanced channels (a weaker green turns it
+  // lilac), darker, to read on white
+  const [s, sg, r, g, b] = deep ? [0.55, 0.55, 0.38, 0.42, 0.44] : [0.5, 0.44, 0.64, 0.67, 0.65];
   return `${s} 0 0 0 ${r}  0 ${sg} 0 0 ${g}  0 0 ${s} 0 ${b}  0 0 0 0 1`;
 }
 
