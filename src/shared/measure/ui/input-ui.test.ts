@@ -1,0 +1,98 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AudioInput } from "../../audio/input";
+import { defaultShared } from "../../../shell/whole";
+import { setLocale } from "../../../shell/i18n";
+import { engine } from "../engine";
+import { inputRow } from "./input-ui";
+
+const fake = vi.hoisted(() => ({
+  ended: [] as (() => void)[],
+  stateListeners: [] as (() => void)[],
+  ctx: { currentTime: 0, sampleRate: 48000, state: "running" as string, resume: vi.fn(async () => {}) },
+}));
+const openShared = vi.hoisted(() => vi.fn());
+vi.mock("../../audio/hub", () => ({ openShared }));
+
+const input = (): AudioInput => ({
+  sampleRate: 48000, bufferSize: 2048, channels: 2, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
+  filters: {}, baseLatency: null, outputLatency: null,
+  ctx: Object.assign(fake.ctx, {
+    addEventListener: (_: string, l: () => void) => fake.stateListeners.push(l),
+    removeEventListener: () => {},
+  }) as unknown as AudioContext,
+  read() {},
+  onChunk: () => () => {},
+  setChannel() {},
+  onEnded: (cb) => void fake.ended.push(cb),
+  close() {},
+});
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const ctx = (floorRms: number | null = 0.003) => {
+  const shared = defaultShared();
+  shared.settings.calibration.floorRms = floorRms;
+  shared.settings.input.deviceId = "helix";
+  return { shared, save: vi.fn(() => true) };
+};
+
+beforeEach(() => {
+  setLocale("de", "en");
+  openShared.mockReset().mockImplementation(async () => input());
+  fake.ended = [];
+  fake.stateListeners = [];
+  fake.ctx.state = "running";
+  fake.ctx.resume.mockClear();
+});
+afterEach(() => engine.close());
+
+describe("the measuring input row", () => {
+  it("a set-up guitar starts on its own, no click", async () => {
+    const el = document.createElement("div"), ready = vi.fn();
+    const row = inputRow(el, ctx(), ready);
+    await flush();
+    expect(openShared).toHaveBeenCalledTimes(1);
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(el.querySelector("[data-fill]")).not.toBeNull();
+    expect(el.querySelector("[data-open]")).toBeNull();
+    row.destroy();
+  });
+
+  it("without a set-up guitar it links to #/gitarre and opens nothing", async () => {
+    const el = document.createElement("div");
+    const row = inputRow(el, ctx(null), () => {});
+    await flush();
+    expect(openShared).not.toHaveBeenCalled();
+    expect(el.querySelector('a[href="#/gitarre"]')).not.toBeNull();
+    row.destroy();
+  });
+
+  it("a lost device says so and waits for a click instead of switching to another input", async () => {
+    const el = document.createElement("div");
+    const row = inputRow(el, ctx(), () => {});
+    await flush();
+    for (const cb of fake.ended) cb();
+    await flush();
+    expect(el.textContent).toContain("Gerät getrennt");
+    expect(el.querySelector("[data-open]")).not.toBeNull();
+    expect(openShared).toHaveBeenCalledTimes(1);
+    el.querySelector<HTMLButtonElement>("[data-open]")!.click();
+    await flush();
+    expect(openShared).toHaveBeenCalledTimes(2);
+    row.destroy();
+  });
+
+  it("audio the browser holds back offers the start button; a click resumes it", async () => {
+    fake.ctx.state = "suspended";
+    const el = document.createElement("div");
+    const row = inputRow(el, ctx(), () => {});
+    await flush();
+    const btn = el.querySelector<HTMLButtonElement>("[data-resume]");
+    expect(btn).not.toBeNull();
+    btn!.click();
+    expect(fake.ctx.resume).toHaveBeenCalled();
+    fake.ctx.state = "running";
+    for (const l of fake.stateListeners) l();
+    expect(el.querySelector("[data-resume]")).toBeNull();
+    row.destroy();
+  });
+});

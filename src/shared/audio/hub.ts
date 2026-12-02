@@ -75,14 +75,9 @@ export function createHub(open: Opener) {
       },
     };
   }
-  return {
-    open: open1,
-    /** A device is open (held, or within the grace period): a page may take it without a new user gesture. */
-    isOpen: () => current !== null && !ended,
-  };
+  return { open: open1 };
 }
 
 const shared = createHub(openInput);
 /** The app's shared input: pages open their handle through this instead of openInput. */
 export const openShared = shared.open;
-export const sharedInputOpen = shared.isOpen;

@@ -82,17 +82,6 @@ describe("shared input", () => {
     expect(opened.every((d) => d.closed)).toBe(true);
   });
 
-  it("knows whether a device is open for the next page", async () => {
-    const { open } = fakeOpener();
-    const hub = createHub(open);
-    expect(hub.isOpen()).toBe(false);
-    const a = await hub.open({ deviceId: "a" });
-    a.close();
-    expect(hub.isOpen()).toBe(true); // within the grace period
-    vi.advanceTimersByTime(RELEASE_GRACE_MS);
-    expect(hub.isOpen()).toBe(false);
-  });
-
   it("ended reaches every holder", async () => {
     const { open, opened } = fakeOpener();
     const hub = createHub(open);

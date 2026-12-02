@@ -11,7 +11,6 @@ import { shellCtx } from "./testing/shell-ctx";
 
 const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 } }));
 vi.mock("../shared/audio/hub", () => ({
-  sharedInputOpen: () => true,
   openShared: vi.fn(async (): Promise<AudioInput> => ({
     sampleRate: 48000, bufferSize: 2048, channels: 2, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
     filters: {}, baseLatency: null, outputLatency: null,

@@ -3,7 +3,6 @@
 import type { Shared } from "../../../shell/types";
 import { t } from "../../../shell/i18n";
 import { dbfs, esc, signed } from "../../fmt";
-import { sharedInputOpen } from "../../audio/hub";
 import { Engine, engine, InputError } from "../engine";
 import { P } from "../params";
 import { createFrameAnalyzer, windowSamplesFor, type Frame } from "../tracker";
@@ -69,12 +68,23 @@ const TUNED_CENTS = P.tuningTolCents.value;
 
 /**
  * The input row: signal dot, device, level with the note threshold, and a small tuner. Without a set-up guitar it
- * links to the guitar page; with a set-up but closed input it offers to start it. onReady runs once the input is
- * open (the page then starts its analysis).
+ * links to the guitar page. A set-up guitar starts on its own; a click is asked for only when the device was lost
+ * (no silent switch to another input) or the browser holds audio back until the first gesture. onReady runs once the
+ * input is open (the page then starts its analysis).
  */
 export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) {
   const T = t().measure;
-  let raf = 0, gone = false;
+  let raf = 0, gone = false, opening = false;
+  const start = async () => {
+    if (opening) return;
+    opening = true;
+    const err = await openSaved(ctx);
+    opening = false;
+    if (gone) return;
+    render();
+    if (err) el.querySelector("[data-err]")!.textContent = err;
+    else onReady();
+  };
   const floor = () => calibration(ctx).floorRms;
   const render = () => {
     if (!isSetUp(ctx)) {
@@ -82,15 +92,13 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
       return;
     }
     if (!engine.state.open) {
-      el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(ctx.shared.settings.input.deviceLabel ?? t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-open>${T.start}</button><span class="err" data-err></span>`;
-      el.querySelector("[data-open]")!.addEventListener("click", async () => {
-        const err = await openSaved(ctx);
-        if (err) el.querySelector("[data-err]")!.textContent = err;
-        else {
-          render();
-          onReady();
-        }
-      });
+      el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(ctx.shared.settings.input.deviceLabel ?? t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-open>${T.start}</button><span class="err" data-err>${engine.state.lost ? esc(t().guitar.ended) : ""}</span>`;
+      el.querySelector("[data-open]")!.addEventListener("click", () => void start());
+      return;
+    }
+    if (engine.ctx?.state === "suspended") {
+      el.innerHTML = `<span class="signal"></span><span class="meter-dev">${esc(engine.state.deviceLabel || t().guitar.defaultDevice)}</span><button type="button" class="inline-btn" data-resume>${T.start}</button>`;
+      el.querySelector("[data-resume]")!.addEventListener("click", () => void engine.resume());
       return;
     }
     const thr = threshold(floor()!);
@@ -99,13 +107,12 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
       <span class="tuner tuner-compact" aria-live="off"><b data-note>–</b><span class="tuner-scale"><span class="tuner-mark" data-mark hidden></span></span><span class="tuner-cents" data-cents></span></span>`;
   };
   render();
-  // the device is still open (another page or tool just used it): take it without asking for a click
-  if (isSetUp(ctx) && !engine.state.open && sharedInputOpen())
-    void openSaved(ctx).then((err) => {
-      if (err || gone) return;
-      render();
-      onReady();
-    });
+  const offChange = engine.onChange(() => !gone && !opening && render()); // device lost, audio resumed or suspended
+  // the browser lets audio run only after a gesture: any click or key on the page starts it
+  const wake = () => engine.ctx?.state === "suspended" && void engine.resume();
+  document.addEventListener("pointerdown", wake);
+  document.addEventListener("keydown", wake);
+  if (isSetUp(ctx) && !engine.state.open && !engine.state.lost) void start();
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const fill = el.querySelector<HTMLElement>("[data-fill]");
@@ -133,6 +140,9 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
     render,
     destroy: () => {
       gone = true;
+      offChange();
+      document.removeEventListener("pointerdown", wake);
+      document.removeEventListener("keydown", wake);
       cancelAnimationFrame(raf);
     },
   };

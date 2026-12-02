@@ -24,6 +24,8 @@ export type EngineState = {
   peaks: Float32Array;
   /** Seconds since any signal above −80 dBFS on the chosen channel; Infinity before the first. */
   silentFor: number;
+  /** The device went away (cable, driver): pages wait for the user instead of opening another input. */
+  lost: boolean;
 };
 
 const FILTERS: FilterKey[] = ["echoCancellation", "noiseSuppression", "autoGainControl"];
@@ -38,7 +40,7 @@ export class Engine {
   private changed = () => {
     for (const l of this.changeListeners) l();
   };
-  state: EngineState = { open: false, deviceId: null, deviceLabel: "", channels: 0, channel: 0, sampleRate: 0, ignoredFilters: [], peaks: new Float32Array(0), silentFor: Infinity };
+  state: EngineState = { open: false, deviceId: null, deviceLabel: "", channels: 0, channel: 0, sampleRate: 0, ignoredFilters: [], peaks: new Float32Array(0), silentFor: Infinity, lost: false };
 
   constructor(private openInput: Opener = openShared) {}
 
@@ -68,13 +70,13 @@ export class Engine {
     inp.setChannel(channel);
     this.offChunk = inp.onChunk((d) => this.receive(d));
     inp.onEnded(() => {
-      if (this.input === inp) this.close();
+      if (this.input === inp) this.close(true);
     });
     inp.ctx.addEventListener("statechange", this.changed);
     this.lastSignal = -Infinity;
     Object.assign(this.state, {
       open: true, deviceId: inp.deviceId, deviceLabel: inp.deviceLabel, channels: inp.channels, channel, sampleRate: inp.sampleRate,
-      ignoredFilters: FILTERS.filter((k) => inp.filters[k] === true), peaks: new Float32Array(inp.channels), silentFor: Infinity,
+      ignoredFilters: FILTERS.filter((k) => inp.filters[k] === true), peaks: new Float32Array(inp.channels), silentFor: Infinity, lost: false,
     });
     this.changed();
   }
@@ -103,8 +105,9 @@ export class Engine {
   }
 
   /** Gives the handle back; the shared input closes the device once no page holds it. */
-  close() {
+  close(lost = false) {
     this.generation++;
+    this.state.lost = lost;
     const inp = this.input;
     if (!inp) return;
     this.input = null;
