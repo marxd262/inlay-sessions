@@ -2,5 +2,6 @@
 import "../shared/styles.css";
 import { boot } from "../shell/boot";
 import { notesTool } from "../tools/notes/tool";
+import { vibratoTool } from "../tools/vibrato/tool";
 
-void boot([notesTool], { standalone: false, pwa: true });
+void boot([notesTool, vibratoTool], { standalone: false, pwa: true });

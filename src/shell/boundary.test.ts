@@ -18,6 +18,20 @@ describe("shell boundary", () => {
     expect(importsTool(`const m = () => import("../tools/notes/tool");`)).toBe(true);
     expect(importsTool(`// tools/ are registered by the entries`)).toBe(false);
   });
+  it("no tool imports another tool", () => {
+    const toolFiles = import.meta.glob("/src/tools/**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const offending = Object.entries(toolFiles).flatMap(([f, text]) => {
+      const own = f.split("/")[3];
+      return text.split("\n").filter((line) => {
+        const m = /\b(?:import|from)\b.*["']([^"']+)["']/.exec(line);
+        if (!m || !m[1].startsWith(".")) return false;
+        const target = new URL(m[1], `file://${f}`).pathname.split("/");
+        return target[2] === "tools" && target[3] !== own;
+      }).map((line) => `${f}: ${line.trim()}`);
+    });
+    expect(Object.keys(toolFiles).some((f) => f.startsWith("/src/tools/vibrato/"))).toBe(true);
+    expect(offending).toEqual([]);
+  });
   it("no shell or shared file imports from src/tools", () => {
     const offending = Object.entries(files)
       .filter(([, text]) => text.split("\n").some(importsTool))

@@ -2,7 +2,8 @@ import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // One build per target (scripts/build.mjs): the single-file plugin cannot inline two entries in one run.
-const target = process.env.TARGET === "notes" ? "notes" : "toolkit";
+const TOOLS = ["notes", "vibrato"];
+const target = TOOLS.includes(process.env.TARGET ?? "") ? process.env.TARGET! : "toolkit";
 
 export default defineConfig({
   base: "./",
@@ -11,6 +12,6 @@ export default defineConfig({
   publicDir: target === "toolkit" ? "public" : false,
   build: {
     emptyOutDir: target === "toolkit",
-    rollupOptions: { input: target === "toolkit" ? "index.html" : "notes.html" },
+    rollupOptions: { input: `${target === "toolkit" ? "index" : target}.html` },
   },
 });

@@ -1,0 +1,81 @@
+/* Inlay Vibrato Coach: its pages' own pieces (exercise rows, results table, trends, explanations). */
+:root { --tool-uebungen: #7cb6f2; --tool-frei: #c4ab7e; }
+button.quiet { background: none; border-color: transparent; box-shadow: none; color: var(--text2); }
+button.quiet:hover { background: var(--raised); color: var(--text); }
+.home-picks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+@media (min-width: 1000px) { .tools.three { grid-template-columns: 1.35fr 1fr 0.85fr; } }
+@media (min-width: 1000px) { .tools.list { grid-template-columns: 1fr 1fr 1fr; } }
+.tool h3 { margin: 0; }
+.tool .step { font: var(--fs-xs)/16px var(--mono); color: var(--muted); }
+.mode-uebungen { background: var(--raised); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
+.mode-uebungen .tool-head svg { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .mode-uebungen:hover { background: var(--hover); border-color: color-mix(in srgb, var(--accent) 50%, transparent); } }
+.piece-strip span.started { background: color-mix(in srgb, var(--accent) 45%, var(--raised)); }
+.piece-strip span.done { background: var(--ok); }
+.tool-uebungen { background: var(--tool-uebungen); }
+.tool-frei { background: var(--tool-frei); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.num { font-family: var(--mono); }
+.data-actions .quiet { margin-left: auto; }
+.gt > p:empty, .gt > .gt-levels:empty { display: none; }
+.head-row .spacer { flex: 1 1 0; }
+.head-row input[type="range"] { width: 140px; }
+.beats span.in { background: var(--text2); }
+.pips { display: inline-flex; gap: var(--space-1); }
+.pips span { width: 10px; height: 10px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-hover); }
+.pips span.on { background: var(--ok); border-color: transparent; }
+@media (max-width: 640px) { .stage .note-big { font-size: 48px; } }
+.chips { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5); font-size: var(--fs-s); min-height: 24px; }
+.chips li { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text2); }
+.instr .goal { color: var(--text); }
+.details { max-width: 880px; margin: var(--space-4) auto 0; }
+.details > summary { cursor: pointer; color: var(--text2); font-size: var(--fs-s); text-align: center; list-style: none; }
+.details > summary::-webkit-details-marker { display: none; }
+.details > summary::after { content: " ▾"; color: var(--muted); }
+.details[open] > summary::after { content: " ▴"; }
+.details-body { display: grid; gap: var(--space-6); grid-template-columns: 1fr; margin-top: var(--space-4); padding: var(--space-5) var(--space-6); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-l); text-align: left; }
+@media (min-width: 900px) { .details-body { grid-template-columns: 1fr 1fr; } }
+.details-body h3 { font-size: var(--fs-s); color: var(--text); margin-bottom: var(--space-2); }
+.details-body ol, .details-body ul { margin: 0; padding-left: var(--space-5); font-size: var(--fs-s); line-height: 20px; color: var(--text2); }
+.details-body li + li { margin-top: var(--space-2); }
+.details-body .assume { color: var(--muted); margin-top: var(--space-2); }
+.details-body p { font-size: var(--fs-s); line-height: 20px; color: var(--text2); }
+pre.tab { font: var(--fs-s)/18px var(--mono); color: var(--text2); background: var(--deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); margin: var(--space-3) 0 0; overflow-x: auto; }
+.foot { color: var(--muted); font-size: var(--fs-xs); line-height: 18px; margin-top: var(--space-3); }
+.eval-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.eval-head .big { font-size: var(--fs-l); font-weight: 500; }
+.eval-head .meta { color: var(--muted); font-size: var(--fs-s); }
+.eval .issue { margin: var(--space-2) 0 var(--space-4); font-size: var(--fs-l); line-height: 28px; }
+.grid-wrap { position: relative; overflow-x: auto; }
+table.results td, table.results th { height: 32px; white-space: nowrap; }
+table.results th.tone, table.results td.cell { text-align: right; }
+table.results td.cell.pass { color: var(--text); }
+table.results td.cell.near { color: var(--near); }
+table.results td.cell.miss { color: var(--bad); }
+table.results td.cell svg { vertical-align: -3px; margin-left: 2px; }
+table.results td.cell.pass svg { color: var(--ok); }
+table.results td.k { color: var(--text2); }
+table.results td.tg { color: var(--muted); }
+table.results tr.info td { color: var(--muted); }
+table.results tr.sep td { height: 24px; color: var(--muted); font-size: var(--fs-xs); border-bottom: 0; padding-top: var(--space-3); }
+table.freelog tbody tr:first-child td { color: var(--text); }
+table.freelog tbody tr:first-child { animation: rise-in var(--dur-enter) var(--ease); }
+table.freelog td { white-space: nowrap; }
+.exrow { border-bottom: 1px solid var(--line); }
+.exrow > summary { display: grid; grid-template-columns: 56px 1fr auto auto; align-items: center; gap: var(--space-4); min-height: 48px; cursor: pointer; list-style: none; font-size: var(--fs-s); }
+.exrow > summary::-webkit-details-marker { display: none; }
+.exrow > summary .step { font-family: var(--mono); color: var(--muted); }
+.exrow > summary .title { color: var(--text); font-size: var(--fs-m); }
+.exrow > summary .meta { color: var(--muted); font-family: var(--mono); }
+.exrow-body { padding: var(--space-2) 0 var(--space-6); }
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); margin: var(--space-3) 0 var(--space-4); }
+.trend { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); }
+.trend-title { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-s); color: var(--text2); }
+.trend-title .tg { color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); }
+.trend svg { display: block; width: 100%; height: 72px; margin-top: var(--space-2); }
+.trend .band { fill: var(--band); }
+.trend .line { fill: none; stroke: var(--line-hover); stroke-width: 1.5; }
+.trend .pt-pass { fill: var(--ok); }
+.trend .pt-miss { fill: var(--bad); }
+.trend .pt-near { fill: var(--near); }
+.trend-last { font: var(--fs-xs) var(--mono); color: var(--muted); margin-top: var(--space-1); }

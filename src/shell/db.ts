@@ -5,7 +5,7 @@ import type { Interval, RowWriter, Tool, Whole } from "./types";
 
 export const DB_NAME = "inlay-sessions";
 /** Bump when a tool adds a row store: the upgrade creates the stores that are missing. */
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 type StateRow = { key: string; value: unknown };
 
