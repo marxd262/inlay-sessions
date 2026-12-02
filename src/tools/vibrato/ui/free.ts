@@ -124,5 +124,6 @@ export const freePage: Page = (root, app) => {
     live?.stop();
     player?.stop();
     row.destroy();
+    engine.close(); // the shared input keeps the device for the next page during its grace period
   };
 };

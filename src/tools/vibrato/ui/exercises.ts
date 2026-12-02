@@ -63,7 +63,15 @@ export const exercisesPage: Page = (root, app) => {
       const notes = expandPlan(ex, 0).slots.length;
       return `<a class="tool" href="#/vibrato/uebung/${id}"><span class="step">${esc(ex.step)}</span><h3>${esc(tx(ex.title))}</h3>
         <span class="tool-meta"><span>${ex.bpm.default} BPM · ${E.tones(notes)}</span><span>${done ? statusHtml("pass", E.passedShort) : E.progressShort(Math.min(k, ex.passRule.count), ex.passRule.count, inARow(app, id))}</span></span></a>`;
-    }).join("")}</div>`).join("")}`;
+    }).join("")}</div>`).join("")}
+    <p class="data-note"><label class="pick">${t().guitar.near} <input type="number" data-near min="0" max="100" step="5" value="${Math.round(app.state.settings.nearMissMargin * 100)}"> ${t().guitar.nearUnit}</label></p>`;
+  const near = root.querySelector<HTMLInputElement>("[data-near]")!;
+  near.addEventListener("change", () => {
+    const v = Number(near.value);
+    if (!Number.isFinite(v) || v < 0 || v > 100) return;
+    app.state.settings.nearMissMargin = v / 100;
+    app.save();
+  });
 };
 
 /** Plain tab of the exercise's notes (one column per item; bends as 7b9, vibrato as ~). */
@@ -359,5 +367,6 @@ export const exercisePage: Page = (root, app, id) => {
     window.removeEventListener("keydown", onKey);
     stop(false);
     row.destroy();
+    engine.close(); // the shared input keeps the device for the next page during its grace period
   };
 };

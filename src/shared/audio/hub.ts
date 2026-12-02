@@ -22,6 +22,14 @@ export function createHub(open: Opener) {
     endedListeners.clear();
   };
 
+  // opens run one after another: two pages (or a double click) asking at once share one device
+  let queue: Promise<unknown> = Promise.resolve();
+  const open1 = (o: { deviceId: string | null }) => {
+    const run = queue.then(() => acquire(o));
+    queue = run.catch(() => {});
+    return run;
+  };
+
   async function acquire(o: { deviceId: string | null }): Promise<AudioInput> {
     const fits = current && !ended && (o.deviceId === null || o.deviceId === current.deviceId);
     if (!fits) {
@@ -67,8 +75,14 @@ export function createHub(open: Opener) {
       },
     };
   }
-  return { open: acquire };
+  return {
+    open: open1,
+    /** A device is open (held, or within the grace period): a page may take it without a new user gesture. */
+    isOpen: () => current !== null && !ended,
+  };
 }
 
+const shared = createHub(openInput);
 /** The app's shared input: pages open their handle through this instead of openInput. */
-export const openShared = createHub(openInput).open;
+export const openShared = shared.open;
+export const sharedInputOpen = shared.isOpen;

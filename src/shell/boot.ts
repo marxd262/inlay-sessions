@@ -162,6 +162,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
     area = r.area;
     cleanup?.();
     root.replaceChildren();
+    root.dataset.tool = r.kind === "tool" ? r.tool.id : "shell"; // tool styles are scoped to it
     cleanup = r.kind === "tool" ? r.page(root, ctx(r.tool), r.arg) : shellPages[r.route](root, shellCtx);
   }
 

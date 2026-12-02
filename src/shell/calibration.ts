@@ -6,7 +6,7 @@ import { engine } from "../shared/measure/engine";
 import { P } from "../shared/measure/params";
 import { measureBleed, measureLatency } from "../shared/measure/timing";
 import { type Frame, measureFloor } from "../shared/measure/tracker";
-import { openSaved, recordFrames, threshold } from "../shared/measure/ui/input-ui";
+import { matchesSaved, openSaved, recordFrames, threshold } from "../shared/measure/ui/input-ui";
 import { t } from "./i18n";
 import type { ShellCtx } from "./types";
 
@@ -61,8 +61,9 @@ export function renderCalibration(el: HTMLElement, ctx: ShellCtx): () => void {
 
   /** Opens the measuring input on the saved device (the shared input: no second device opening). */
   const ready = async (msg: HTMLElement): Promise<boolean> => {
-    if (engine.state.open) return true;
-    const err = await openSaved({ shared: ctx.whole.shared, save: ctx.save });
+    const mctx = { shared: ctx.whole.shared, save: ctx.save };
+    if (matchesSaved(mctx)) return true; // else reopen: the device or channel changed above meanwhile
+    const err = await openSaved(mctx);
     if (err && !disposed) msg.textContent = err;
     return !err && !disposed;
   };
@@ -144,5 +145,6 @@ export function renderCalibration(el: HTMLElement, ctx: ShellCtx): () => void {
     disposed = true;
     player?.stop();
     stopRec?.();
+    engine.close();
   };
 }

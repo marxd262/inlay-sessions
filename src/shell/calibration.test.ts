@@ -11,8 +11,9 @@ import { shellCtx } from "./testing/shell-ctx";
 
 const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 } }));
 vi.mock("../shared/audio/hub", () => ({
+  sharedInputOpen: () => true,
   openShared: vi.fn(async (): Promise<AudioInput> => ({
-    sampleRate: 48000, bufferSize: 2048, channels: 1, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
+    sampleRate: 48000, bufferSize: 2048, channels: 2, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
     filters: {}, baseLatency: null, outputLatency: null,
     ctx: Object.assign(fake.ctx, { sampleRate: 48000, addEventListener() {}, removeEventListener() {} }) as unknown as AudioContext,
     read() {},
@@ -55,6 +56,21 @@ describe("calibration on the guitar page", () => {
     const floor = ctx.whole.shared.settings.calibration.floorRms;
     expect(floor).toBeGreaterThanOrEqual(P.floorMinRms.value);
     expect(ctx.save).toHaveBeenCalled();
+  });
+
+  it("measuring follows a channel changed on the guitar page meanwhile, and leaving gives the input back", async () => {
+    const ctx = shellCtx();
+    const el = document.createElement("div");
+    const leave = renderCalibration(el, ctx);
+    el.querySelector<HTMLButtonElement>("[data-floor]")!.click();
+    await flush();
+    expect(engine.state.channel).toBe(0);
+    ctx.whole.shared.settings.input.channel = 2;
+    el.querySelector<HTMLButtonElement>("[data-floor]")!.click();
+    await flush();
+    expect(engine.state.channel).toBe(1);
+    leave();
+    expect(engine.state.open).toBe(false);
   });
 
   it("A4 = 442 is stored; out of range is not", () => {

@@ -157,6 +157,15 @@ describe("boot", () => {
     vi.unstubAllGlobals();
   });
 
+  it("marks the page's tool on #app, so tool styles stay on their pages", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    expect(app().dataset.tool).toBe("test");
+    location.hash = "#/zeit";
+    await until(() => app().dataset.tool === "shell", 1000);
+    expect(app().dataset.tool).toBe("shell");
+  });
+
   it("without IndexedDB everything is saved under inlay-sessions.v1", async () => {
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
     location.hash = "#/test";

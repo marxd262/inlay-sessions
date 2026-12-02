@@ -13,6 +13,7 @@ type Opener = (o: { deviceId: string | null }) => Promise<AudioInput>;
 
 export type EngineState = {
   open: boolean;
+  deviceId: string | null;
   deviceLabel: string;
   channels: number;
   /** The recorded channel, 0-based. */
@@ -33,10 +34,11 @@ export class Engine {
   private listeners = new Set<Listener>();
   private changeListeners = new Set<() => void>();
   private lastSignal = -Infinity;
+  private generation = 0; // bumped by every open and close: an open that finishes late gives its handle back
   private changed = () => {
     for (const l of this.changeListeners) l();
   };
-  state: EngineState = { open: false, deviceLabel: "", channels: 0, channel: 0, sampleRate: 0, ignoredFilters: [], peaks: new Float32Array(0), silentFor: Infinity };
+  state: EngineState = { open: false, deviceId: null, deviceLabel: "", channels: 0, channel: 0, sampleRate: 0, ignoredFilters: [], peaks: new Float32Array(0), silentFor: Infinity };
 
   constructor(private openInput: Opener = openShared) {}
 
@@ -58,7 +60,9 @@ export class Engine {
   /** Call from a user gesture (iOS Safari starts audio only then). Errors are InputError. */
   async open(deviceId: string | null, channel0: number): Promise<void> {
     this.close();
+    const mine = ++this.generation;
     const inp = await this.openInput({ deviceId });
+    if (mine !== this.generation) return inp.close(); // closed or opened again meanwhile
     const channel = Math.max(0, Math.min(channel0, inp.channels - 1));
     this.input = inp;
     inp.setChannel(channel);
@@ -69,7 +73,7 @@ export class Engine {
     inp.ctx.addEventListener("statechange", this.changed);
     this.lastSignal = -Infinity;
     Object.assign(this.state, {
-      open: true, deviceLabel: inp.deviceLabel, channels: inp.channels, channel, sampleRate: inp.sampleRate,
+      open: true, deviceId: inp.deviceId, deviceLabel: inp.deviceLabel, channels: inp.channels, channel, sampleRate: inp.sampleRate,
       ignoredFilters: FILTERS.filter((k) => inp.filters[k] === true), peaks: new Float32Array(inp.channels), silentFor: Infinity,
     });
     this.changed();
@@ -100,6 +104,7 @@ export class Engine {
 
   /** Gives the handle back; the shared input closes the device once no page holds it. */
   close() {
+    this.generation++;
     const inp = this.input;
     if (!inp) return;
     this.input = null;

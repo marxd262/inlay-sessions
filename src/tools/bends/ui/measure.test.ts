@@ -11,8 +11,9 @@ import { defaultShared } from "../../../shell/whole";
 import { bendsTool } from "../tool";
 import { measureBend, measurePage, notReachedText, stepText } from "./measure";
 
-const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 } }));
+const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 }, deviceOpen: true }));
 vi.mock("../../../shared/audio/hub", () => ({
+  sharedInputOpen: () => fake.deviceOpen,
   openShared: vi.fn(async (): Promise<AudioInput> => ({
     sampleRate: 48000, bufferSize: 2048, channels: 1, requestedChannels: 32, deviceId: "helix", deviceLabel: "Helix",
     filters: {}, baseLatency: null, outputLatency: null,
@@ -137,8 +138,23 @@ describe("the measuring page", () => {
     expect(rows.map((r) => r.querySelector("[data-step]")!.textContent)).toEqual([expect.stringMatching(/^½ Ton, /), expect.stringMatching(/^1 Ton, /)]);
     expect(rows.map((r) => r.firstElementChild!.textContent)).toEqual(["A4", "A4"]);
     leave?.();
+    expect(engine.state.open).toBe(false); // the page gave the input back
     leave = measurePage(root, a);
     expect(root.querySelectorAll("[data-rows] tr[data-bend]")).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(engine.state.open).toBe(true); // the device was still open: taken without a click
     leave?.();
+  });
+
+  it("without an open device the page waits for the start click", async () => {
+    fake.deviceOpen = false;
+    const a = app(0.001);
+    const root = document.createElement("div");
+    const leave = measurePage(root, a);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(engine.state.open).toBe(false);
+    expect(root.querySelector("[data-input] [data-open]")).not.toBeNull();
+    leave?.();
+    fake.deviceOpen = true;
   });
 });

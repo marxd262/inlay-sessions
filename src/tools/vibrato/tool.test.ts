@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultShared } from "../../shell/whole";
 import type { StoredAttempt, VibratoState } from "./data";
 import { EXERCISES } from "./exercises/config";
 import { vibratoTool } from "./tool";
 import { ORDER } from "./ui/exercises";
-import { exercisePage } from "./ui/exercises";
+import { exercisePage, exercisesPage } from "./ui/exercises";
 import { freePage } from "./ui/free";
 
 const run = (ex: string, ts: number, pass = true): StoredAttempt => ({ ts, ex, bpm: 60, pass, issue: null, notes: [] });
@@ -34,6 +34,35 @@ describe("Inlay Vibrato Coach as a tool", () => {
     expect(vibratoTool.summary!(st, shared)).toBe(`Weiter: ${second.step} ${second.title.de}`);
     passAll(st, ORDER);
     expect(vibratoTool.summary!(st, shared)).toBe("Alle Übungen bestanden");
+  });
+});
+
+describe("grading settings", () => {
+  it("the exercise list sets the near-miss margin (0–100 % of the target width)", () => {
+    const a = { state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: vi.fn(() => true) };
+    const root = document.createElement("div");
+    exercisesPage(root, a);
+    const near = root.querySelector<HTMLInputElement>("[data-near]")!;
+    expect(near.value).toBe(String(Math.round(a.state.settings.nearMissMargin * 100)));
+    near.value = "30";
+    near.dispatchEvent(new Event("change"));
+    expect(a.state.settings.nearMissMargin).toBeCloseTo(0.3);
+    expect(a.save).toHaveBeenCalledTimes(1);
+    near.value = "150";
+    near.dispatchEvent(new Event("change"));
+    expect(a.state.settings.nearMissMargin).toBeCloseTo(0.3);
+  });
+});
+
+describe("leaving a measuring page", () => {
+  it("free play gives the measuring input back", async () => {
+    const { engine } = await import("../../shared/measure/engine");
+    const close = vi.spyOn(engine, "close");
+    const root = document.createElement("div");
+    const leave = freePage(root, { state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
+    leave?.();
+    expect(close).toHaveBeenCalled();
+    close.mockRestore();
   });
 });
 

@@ -3,6 +3,7 @@
 import type { Shared } from "../../../shell/types";
 import { t } from "../../../shell/i18n";
 import { dbfs, esc, signed } from "../../fmt";
+import { sharedInputOpen } from "../../audio/hub";
 import { Engine, engine, InputError } from "../engine";
 import { P } from "../params";
 import { createFrameAnalyzer, windowSamplesFor, type Frame } from "../tracker";
@@ -34,6 +35,12 @@ export async function openSaved(ctx: MeasureCtx, eng: Engine = engine): Promise<
 }
 
 export const isSetUp = (ctx: MeasureCtx) => calibration(ctx).floorRms !== null;
+
+/** The open measuring input is the saved device on the saved channel (both may change on the guitar page). */
+export function matchesSaved(ctx: MeasureCtx, eng: Engine = engine): boolean {
+  const s = ctx.shared.settings.input, st = eng.state;
+  return st.open && st.channel === Math.min(s.channel - 1, st.channels - 1) && (s.deviceId === null || st.deviceId === s.deviceId);
+}
 
 /** Records frames for `sec` seconds from the open input (free-play window). */
 export function recordFrames(sec: number, onDone: (frames: Frame[]) => void, windowSamples?: number): () => void {
@@ -67,7 +74,7 @@ const TUNED_CENTS = P.tuningTolCents.value;
  */
 export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) {
   const T = t().measure;
-  let raf = 0;
+  let raf = 0, gone = false;
   const floor = () => calibration(ctx).floorRms;
   const render = () => {
     if (!isSetUp(ctx)) {
@@ -92,6 +99,13 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
       <span class="mini-tuner" aria-live="off"><b data-note>–</b><span class="scale"><span class="mark" data-mark hidden></span></span><small data-cents></small></span>`;
   };
   render();
+  // the device is still open (another page or tool just used it): take it without asking for a click
+  if (isSetUp(ctx) && !engine.state.open && sharedInputOpen())
+    void openSaved(ctx).then((err) => {
+      if (err || gone) return;
+      render();
+      onReady();
+    });
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const fill = el.querySelector<HTMLElement>("[data-fill]");
@@ -117,6 +131,9 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
       }
     },
     render,
-    destroy: () => cancelAnimationFrame(raf),
+    destroy: () => {
+      gone = true;
+      cancelAnimationFrame(raf);
+    },
   };
 }

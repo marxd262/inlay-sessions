@@ -159,5 +159,6 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
     cancelAnimationFrame(raf);
     live?.stop();
     row.destroy();
+    engine.close(); // the shared input keeps the device for the next page during its grace period
   };
 };

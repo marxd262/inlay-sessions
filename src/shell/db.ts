@@ -4,7 +4,8 @@ import { liftShared, normalizeShared } from "./whole";
 import type { Interval, RowWriter, Tool, Whole } from "./types";
 
 export const DB_NAME = "inlay-sessions";
-/** Bump when a tool adds a row store: the upgrade creates the stores that are missing. */
+/** The lowest version this build opens. Each build creates only its own tools' stores, and the standalone files share
+ *  the database with the toolkit: a store a build misses is added by an upgrade to the next version, in any order. */
 export const DB_VERSION = 2;
 
 type StateRow = { key: string; value: unknown };
@@ -31,28 +32,39 @@ export class ShellDb {
 
   static async open(factory: IDBFactory, tools: Tool[], name = DB_NAME): Promise<ShellDb> {
     const toolStores = tools.flatMap((t) => t.data.idb.stores.map((s) => ({ ...s, name: `${t.id}.${s.name}` })));
-    const open = factory.open(name, DB_VERSION);
-    open.onupgradeneeded = () => {
-      const db = open.result;
-      if (!db.objectStoreNames.contains("state")) db.createObjectStore("state", { keyPath: "key" });
-      if (!db.objectStoreNames.contains("practice")) {
-        const practice = db.createObjectStore("practice", { keyPath: "id", autoIncrement: true });
-        practice.createIndex("start", "start");
-        practice.createIndex("tool", "tool");
-      }
-      for (const s of toolStores) {
-        if (db.objectStoreNames.contains(s.name)) continue;
-        const store = db.createObjectStore(s.name, { keyPath: "id", autoIncrement: true });
-        for (const i of s.indexes) store.createIndex(i, i);
-      }
-    };
-    const db = await req(open);
     const stores = ["state", "practice", ...toolStores.map((s) => s.name)];
-    const missing = stores.find((s) => !db.objectStoreNames.contains(s));
-    if (missing) {
-      db.close();
-      throw new Error(`ShellDb: store ${missing} missing – bump DB_VERSION`);
+    const openAt = (version?: number) => {
+      const open = factory.open(name, version);
+      open.onupgradeneeded = () => {
+        const db = open.result;
+        if (!db.objectStoreNames.contains("state")) db.createObjectStore("state", { keyPath: "key" });
+        if (!db.objectStoreNames.contains("practice")) {
+          const practice = db.createObjectStore("practice", { keyPath: "id", autoIncrement: true });
+          practice.createIndex("start", "start");
+          practice.createIndex("tool", "tool");
+        }
+        for (const s of toolStores) {
+          if (db.objectStoreNames.contains(s.name)) continue;
+          const store = db.createObjectStore(s.name, { keyPath: "id", autoIncrement: true });
+          for (const i of s.indexes) store.createIndex(i, i);
+        }
+      };
+      return req(open);
+    };
+    let db: IDBDatabase;
+    try {
+      db = await openAt(DB_VERSION);
+    } catch (e) {
+      if ((e as DOMException)?.name !== "VersionError") throw e;
+      db = await openAt(); // another build already upgraded it further
     }
+    if (stores.some((s) => !db.objectStoreNames.contains(s))) {
+      const next = db.version + 1;
+      db.close();
+      db = await openAt(next);
+    }
+    // another tab's upgrade must not wait for this one: it closes, its next save fails visibly (banner)
+    db.onversionchange = () => db.close();
     for (const t of tools) t.data.idb.forget(); // a new connection knows nothing as stored until it loads
     return new ShellDb(db, tools, stores);
   }

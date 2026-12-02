@@ -96,10 +96,16 @@ describe("ShellDb", () => {
     expect((await db.load())!.tools.test).toEqual({ n: 2, rows: [1, 2] });
   });
 
-  it("a tool store missing from the database asks to bump DB_VERSION", async () => {
+  it("builds opened in any order add the stores they miss (notes.html first, then the toolkit)", async () => {
     const f = new IDBFactory();
-    (await ShellDb.open(f, [])).close();
-    await expect(ShellDb.open(f, [testTool()])).rejects.toThrow(/bump DB_VERSION/);
+    const a = testTool(), b = { ...testTool(), id: "other" };
+    (await ShellDb.open(f, [a])).close();
+    const all = await ShellDb.open(f, [a, b]);
+    expect(Object.keys((await all.stats()).stores)).toContain("other.rows");
+    all.close();
+    const small = await ShellDb.open(f, [a]); // the smaller build still opens the newer database
+    expect(Object.keys((await small.stats()).stores)).toContain("test.rows");
+    small.close();
   });
 
   it("lifts a tool's stored input setting into the shared part on load", async () => {

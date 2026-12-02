@@ -66,6 +66,29 @@ describe("measuring engine on the shared input", () => {
     expect(got).toEqual([512, 1024]);
   });
 
+  it("two opens at once keep one subscription; a close during an open discards it", async () => {
+    const handles: ReturnType<typeof fakeInput>[] = [];
+    const eng = new Engine(async () => {
+      const f = fakeInput();
+      handles.push(f);
+      await Promise.resolve();
+      return f.input;
+    });
+    await Promise.all([eng.open(null, 0), eng.open(null, 0)]);
+    expect(handles).toHaveLength(2);
+    expect(handles.filter((h) => h.input.close.mock.calls.length === 0)).toHaveLength(1); // the stale one was given back
+    const live = handles.find((h) => h.input.close.mock.calls.length === 0)!;
+    const got: number[] = [];
+    eng.onChunk((c) => got.push(c.frame));
+    live.emit({ frame: 1, samples: new Float32Array(4), peaks: Float32Array.of(0) });
+    expect(got).toEqual([1]);
+    const pending = eng.open(null, 0);
+    eng.close(); // the page was left while the browser asked
+    await pending;
+    expect(eng.state.open).toBe(false);
+    expect(handles.at(-1)!.input.close).toHaveBeenCalled();
+  });
+
   it("a lost device closes the engine", async () => {
     const f = fakeInput();
     const eng = new Engine(async () => f.input);

@@ -71,6 +71,28 @@ describe("shared input", () => {
     expect(gone).toHaveBeenCalledTimes(1);
   });
 
+  it("two opens at once share one device, and it closes once both let go", async () => {
+    const { open, opened } = fakeOpener();
+    const hub = createHub(open);
+    const [a, b] = await Promise.all([hub.open({ deviceId: "a" }), hub.open({ deviceId: "a" })]);
+    expect(open).toHaveBeenCalledTimes(1);
+    a.close();
+    b.close();
+    vi.advanceTimersByTime(RELEASE_GRACE_MS);
+    expect(opened.every((d) => d.closed)).toBe(true);
+  });
+
+  it("knows whether a device is open for the next page", async () => {
+    const { open } = fakeOpener();
+    const hub = createHub(open);
+    expect(hub.isOpen()).toBe(false);
+    const a = await hub.open({ deviceId: "a" });
+    a.close();
+    expect(hub.isOpen()).toBe(true); // within the grace period
+    vi.advanceTimersByTime(RELEASE_GRACE_MS);
+    expect(hub.isOpen()).toBe(false);
+  });
+
   it("ended reaches every holder", async () => {
     const { open, opened } = fakeOpener();
     const hub = createHub(open);

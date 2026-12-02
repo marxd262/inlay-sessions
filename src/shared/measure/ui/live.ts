@@ -97,7 +97,8 @@ export function drawCurve(canvas: HTMLCanvasElement, s: CurveState) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
   }
-  const g = canvas.getContext("2d")!;
+  const g = canvas.getContext("2d");
+  if (!g) return; // no 2D canvas (a blocked context, or a test DOM)
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   const padL = 44, padR = s.zones || s.windows ? 72 : 8, padT = s.windows ? 24 : 8, padB = 8; // zone labels live in the right margin
