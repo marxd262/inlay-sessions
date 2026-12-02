@@ -501,11 +501,23 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .actions .pause-hint { margin-left: var(--space-3); color: var(--muted); font-size: var(--fs-s); }
 
 /* start page: Allgemein tile, figures, the week and the year */
-/* the tool tiles: all the same size, the tool used last first and a little larger (one row on wide screens) */
+/* the tool tiles: at most four in a row, all the same size, the tool used last first (a little wider on wide screens).
+   Each tile takes three rows of the grid (head, text, footer), so heads, separators and footers line up across a row;
+   Allgemein is a strip under them. */
 .home-tiles { grid-template-columns: 1fr; }
-@media (min-width: 640px) { .home-tiles { grid-template-columns: 1fr 1fr; } .home-tiles > .tool-lead { grid-column: 1 / -1; } }
-@media (min-width: 1000px) { .home-tiles { display: flex; } .home-tiles > * { flex: 1 1 0; min-width: 0; } .home-tiles > .tool-lead { flex-grow: 1.4; } }
-.home-tiles .tool-piece { height: auto; min-height: 37px; } /* narrow tiles: the summary wraps instead of being cut */
+.home-tiles > [data-tool-tile] { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: var(--space-2); }
+.home-tiles > .general-tile { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .home-tiles { grid-template-columns: 1fr 1fr; }
+  /* a strip: whole entries wrap to the next line (a long device name), never the words inside one */
+  .home-tiles .general-links { display: flex; flex-wrap: wrap; column-gap: var(--space-8); row-gap: var(--space-1); }
+  .home-tiles .general-links li { justify-content: flex-start; align-items: baseline; white-space: nowrap; }
+}
+@media (min-width: 1000px) { .home-tiles { grid-template-columns: 1.4fr 1fr 1fr 1fr; } }
+/* titles of one and two lines start at the same height; icon and arrow sit on the first line */
+.home-tiles .tool-head { align-self: start; align-items: flex-start; }
+.home-tiles .tool-head > svg, .home-tiles .tool-head > .tool-go, .home-tiles .tool-head > .tool-key { margin-top: 3px; }
+.home-tiles .tool-piece { height: auto; min-height: 37px; margin-top: 0; align-items: flex-start; } /* the summary wraps instead of being cut */
 .home-tiles .piece-text { white-space: normal; line-height: 20px; }
 .general-tile { background: var(--raised); cursor: default; }
 .general-links { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
