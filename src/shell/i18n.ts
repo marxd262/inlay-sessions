@@ -7,6 +7,7 @@ const de = {
   // a brand name and claim, the same in every language for now (decided 2026-12-01)
   name: "Inlay Sessions",
   claim: "guitar practice that measures, not judges.",
+  dbReplaced: "Inlay Sessions wurde in einem anderen Tab aktualisiert. Lade diese Seite neu, sonst wird hier nichts mehr gespeichert.",
   dbBlocked: "Inlay Sessions ist noch in einem anderen Tab oder einer älteren Datei offen, und die Daten werden gerade aktualisiert. Schließe die anderen Tabs – dann geht es hier von selbst weiter.",
   saveError: "Speichern fehlgeschlagen – der Browser-Speicher ist voll. Neue Antworten gehen beim Neuladen verloren. Exportiere jetzt deinen Fortschritt als Backup.",
   takenOver: "Stand aus einem anderen Tab übernommen",
@@ -235,6 +236,7 @@ const en: Dict = {
   locale: "en-US",
   name: "Inlay Sessions",
   claim: "guitar practice that measures, not judges.",
+  dbReplaced: "Inlay Sessions was updated in another tab. Reload this page, or nothing here will be saved any more.",
   dbBlocked: "Inlay Sessions is still open in another tab or an older file while its data is being updated. Close the other tabs – this page then continues by itself.",
   saveError: "Saving failed – browser storage is full. New answers will be lost on reload. Export your progress as a backup now.",
   takenOver: "Progress taken over from another tab",

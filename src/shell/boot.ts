@@ -42,6 +42,11 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   if (banner.textContent === t().dbBlocked) banner.hidden = true;
   const db = p.db;
   let whole = p.whole;
+  if (db)
+    db.onSuperseded = () => {
+      banner.textContent = t().dbReplaced; // a newer build took the database over: this page must be reloaded
+      banner.hidden = false;
+    };
 
   const applyState = () => {
     const s = whole.shared.settings;
@@ -69,7 +74,10 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
         banner.hidden = true;
         if (wrote) channel?.postMessage("saved");
       })
-      .catch(() => void (banner.hidden = false));
+      .catch(() => {
+        if (db?.superseded) banner.textContent = t().dbReplaced;
+        banner.hidden = false;
+      });
     return writing;
   };
 
@@ -188,9 +196,9 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   document.addEventListener("visibilitychange", onVisibility);
   // another tab saved: write our own pending changes first (rows only append), then take over the merged state
   channel?.addEventListener("message", async () => {
-    if (!db) return;
+    if (!db || db.superseded) return;
     await flush();
-    const fresh = await db.load();
+    const fresh = await db.load().catch(() => null); // a failing read keeps this tab's state; the next save reports it
     if (fresh) takeOver(fresh);
   });
   const onStorage = (e: StorageEvent) => {

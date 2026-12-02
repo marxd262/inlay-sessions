@@ -44,3 +44,25 @@ Final: minor (deferred): engine clamps an out-of-range saved channel to the last
 Final: minor (deferred): measuring openSaved does not save the device it fell back to (Notes does)
 Final: minor (deferred): the "not calibrated" Vibrato test passes on any #/gitarre link on the page
 Final: minor (deferred): boot.test "an import that cannot be saved…" times out under load (pre-existing, also without these changes)
+
+## Second review and robustness (after the CSS consolidation, auto-start, bend phases, A4, detector switch)
+Final review 2: opus reviewer over main..phase-3, verdict "with fixes" (1 Critical, 6 Important).
+Final: fixed import in a single-tool file wiped other tools' values (Critical) — db.test "an import in a file with fewer tools replaces only its own tools" RED→GREEN
+Final: fixed bend NaN on a quick bend-and-release — measure.test "quick bends that only touch the target" RED→GREEN
+Final: fixed overshoot +1000 ms without a release — measure.test "a bend held sharp without a release" RED→GREEN
+Final: fixed silent switch to another input / saving the substitute — input-ui.test "the automatic start never switches…", "a click may fall back…" RED→GREEN
+Final: fixed leaving while the input opens — input-ui.test "leaving while the input still opens…" (guard passed already; explicit gone check added)
+Final: fixed hang behind an old tab blocking the upgrade — db.test "an old tab blocking the upgrade is reported" RED→GREEN; boot shows dbBlocked
+Final: fixed Vibrato's .stand-meta .name/.kicker/.stand-goal leaking into shared (Notes tab labels 20 px since 68cbe78) — styles-scope.test RED→GREEN; all Notes pages pixel-identical to main (44 screenshots, main build vs now)
+Final: fixed (minor) DB missing-store re-check loops; bleed window range-checked; orphan comment in pitch.ts
+Final: Ruling: an import in a standalone file replaces only the shell's and its own tools' values; the other tools keep theirs (instead of a warning dialog) — cost if wrong: importing a full backup into notes.html does not restore Vibrato's runs (the toolkit file does)
+Final: Ruling: the automatic start never probes other inputs (no mic indicator flash); a click looks the device up by name or falls back for the session without saving it
+Robustness: src/shell/robustness.test.ts fuzzes a full backup (400 seeded variants; 3×2000 more checked once): found and fixed a crash of Vibrato's progress page, an endless day-by-day split of absurd practice phases (now capped at 24 h), Infinity after save for absurd Notes/practice times.
+Robustness: two tabs (notes.html open, then index.html upgrading): the toolkit loads and upgrades; the old tab now says "updated in another tab, reload" and fails cleanly (was: misleading "storage full" text and an uncaught InvalidStateError).
+Robustness: 320 fast page changes with the microphone: one device opening, no stream left open on a non-measuring page, heap +2.5 MB (practice entries), no errors. happy-dom retains memory per render; a real browser does not.
+Robustness: the boot import test's flake was a late hashchange re-rendering the page after the import (test race, not the app).
+Final: minor (deferred): "released: no" when a bend is released to another note (no landing)
+Final: minor (deferred): rise time includes the attack when the fretted note itself starts >15 c sharp
+Final: minor (deferred): vibrato centred above the target counts as a too-long overshoot
+Final: minor (deferred): bend results and the lost-device text are not announced to screen readers (no live region)
+Final: minor (deferred): leaving a measuring page flushes the open note into one more practice ping

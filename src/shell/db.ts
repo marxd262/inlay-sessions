@@ -28,7 +28,15 @@ export class ShellDb {
   private savedKv = ""; // JSON of the key/value rows as last written
   private queue: Promise<unknown> = Promise.resolve(); // writes run one after another, never interleaved
 
+  /** Another tab upgraded the database (a newer build): this connection is closed, every access fails cleanly. */
+  superseded = false;
+  onSuperseded?: () => void;
+
   private constructor(private db: IDBDatabase, private tools: Tool[], private stores: string[]) {}
+
+  private alive() {
+    if (this.superseded) throw new Error("ShellDb: the database was updated in another tab; reload this page");
+  }
 
   /** onBlocked: another tab (an older build without onversionchange) holds the database; the upgrade waits for it. */
   static async open(factory: IDBFactory, tools: Tool[], name = DB_NAME, onBlocked?: () => void): Promise<ShellDb> {
@@ -67,9 +75,14 @@ export class ShellDb {
       db = await openAt(next);
     }
     // another tab's upgrade must not wait for this one: it closes, its next save fails visibly (banner)
-    db.onversionchange = () => db.close();
+    const inst = new ShellDb(db, tools, stores);
+    db.onversionchange = () => {
+      inst.superseded = true;
+      db.close();
+      inst.onSuperseded?.();
+    };
     for (const t of tools) t.data.idb.forget(); // a new connection knows nothing as stored until it loads
-    return new ShellDb(db, tools, stores);
+    return inst;
   }
 
   close() {
@@ -78,6 +91,7 @@ export class ShellDb {
 
   /** The stored state, or null when the database is still empty. */
   async load(): Promise<Whole | null> {
+    this.alive();
     const tx = this.db.transaction(this.stores, "readonly");
     const all = await Promise.all(this.stores.map((s) => req(tx.objectStore(s).getAll())));
     const byStore = Object.fromEntries(this.stores.map((s, i) => [s, all[i]]));
@@ -112,6 +126,7 @@ export class ShellDb {
 
   /** replace: empty every store first, in the same transaction, so a failure leaves the old data and two tabs never interleave. */
   private async write(w: Whole, replace: boolean): Promise<boolean> {
+    this.alive();
     const tx = this.db.transaction(this.stores, "readwrite");
     const practice = tx.objectStore("practice");
     let wrote = false;
@@ -195,6 +210,7 @@ export class ShellDb {
   }
 
   async stats(): Promise<{ stores: Record<string, number>; version: number }> {
+    this.alive();
     const tx = this.db.transaction(this.stores, "readonly");
     const counts = await Promise.all(this.stores.map((s) => req(tx.objectStore(s).count())));
     return { stores: Object.fromEntries(this.stores.map((s, i) => [s, counts[i]])), version: this.db.version };

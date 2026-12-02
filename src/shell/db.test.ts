@@ -115,6 +115,21 @@ describe("ShellDb", () => {
     expect((await db.load())!.tools.test).toEqual({ n: 2, rows: [1, 2] });
   });
 
+  it("a tab whose database another tab upgrades says so and then fails cleanly (no uncaught error)", async () => {
+    const f = new IDBFactory();
+    const a = testTool();
+    const old = await ShellDb.open(f, [a]);
+    const superseded = vi.fn();
+    old.onSuperseded = superseded;
+    const next = await ShellDb.open(f, [a, { ...testTool(), id: "other" }]); // the toolkit in another tab
+    expect(superseded).toHaveBeenCalled();
+    expect(old.superseded).toBe(true);
+    await expect(old.save(defaultWhole([a]))).rejects.toThrow(/another tab/);
+    await expect(old.load()).rejects.toThrow(/another tab/);
+    expect((await next.stats()).stores).toHaveProperty("other.rows");
+    next.close();
+  });
+
   it("an old tab blocking the upgrade is reported, and loading goes on once it closes", async () => {
     const f = new IDBFactory();
     (await ShellDb.open(f, [testTool()])).close();
