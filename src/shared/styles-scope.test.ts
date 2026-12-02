@@ -87,6 +87,13 @@ describe("Inlay Notes' stylesheet", () => {
   });
 });
 
+describe("a tile's footer", () => {
+  it("keeps its two parts apart: the facts left, the progress right", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    expect(css).toMatch(/^\.tool-meta \{[^}]*display: flex; justify-content: space-between;/m);
+  });
+});
+
 describe("page titles", () => {
   it("every page title has the size of the tool names on their start pages (a sub page is not louder than its tool)", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");

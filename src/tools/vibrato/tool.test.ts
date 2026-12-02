@@ -66,6 +66,34 @@ describe("leaving a measuring page", () => {
   });
 });
 
+describe("the exercise list", () => {
+  it("between the number and the title each card draws its exercise: the passing example as a small line over the target pitch", () => {
+    const root = document.createElement("div");
+    exercisesPage(root, { state: vibratoTool.data.defaults() as VibratoState, shared: defaultShared(), save: () => true });
+    const cards = [...root.querySelectorAll<HTMLAnchorElement>("a.tool")];
+    expect(cards).toHaveLength(ORDER.length);
+    for (const card of cards) {
+      const kids = [...card.children].map((e) => e.tagName.toLowerCase() + (e.classList.length ? "." + e.classList[0] : ""));
+      expect(kids.slice(0, 3)).toEqual(["span.step", "svg.ex-glyph", "h3"]);
+      const svg = card.querySelector("svg.ex-glyph")!;
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      const d = svg.querySelector("path")!.getAttribute("d")!;
+      const nums = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+      expect(nums.length).toBeGreaterThan(40);
+      expect(nums.every(Number.isFinite)).toBe(true);
+      expect(svg.querySelector("line.ex-glyph-zero")).not.toBeNull();
+    }
+    // a bend climbs far above the target pitch; a plain vibrato stays near it
+    const glyphTop = (id: string) => {
+      const card = cards[ORDER.indexOf(id)];
+      const ys = card.querySelector("path")!.getAttribute("d")!.match(/[ML][\d.]+ ([\d.]+)/g)!.map((m) => Number(m.split(" ")[1]));
+      return Number(card.querySelector("line")!.getAttribute("y1")) - Math.min(...ys);
+    };
+    const bendId = ORDER.find((id) => EXERCISES[id].segments.some((g) => g.items.some((i) => i.bend)))!;
+    expect(glyphTop(bendId)).toBeGreaterThan(glyphTop(ORDER[0]));
+  });
+});
+
 describe("the exercise bar", () => {
   it("every control has its title above it, like the metronome's fields", () => {
     const root = document.createElement("div");

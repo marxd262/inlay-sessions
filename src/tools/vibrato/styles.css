@@ -44,3 +44,6 @@
 [data-tool="vibrato"] .stand-meta .kicker { color: var(--muted); font-size: var(--fs-s); }
 [data-tool="vibrato"] .stand-meta .name { font-size: var(--fs-l); font-weight: 500; }
 [data-tool="vibrato"] .stand-goal { color: var(--text2); font-size: var(--fs-s); line-height: 20px; margin-top: var(--space-3); }
+[data-tool="vibrato"] .ex-glyph { display: block; width: 100%; height: 32px; margin: var(--space-1) 0; overflow: visible; }
+[data-tool="vibrato"] .ex-glyph path { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+[data-tool="vibrato"] .ex-glyph-zero { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }

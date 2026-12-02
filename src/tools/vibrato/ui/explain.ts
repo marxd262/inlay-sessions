@@ -157,3 +157,27 @@ export function exampleCurve(ex: Exercise, bpm: number): CurveState {
   });
   return { t0: -0.1, t1: off, points, windows, yMin: -100, yMax: yMaxFor(ex) };
 }
+
+/**
+ * The exercise at a glance, for its card in the list: the passing example as a small line, the target pitch dashed.
+ * Each exercise is scaled to itself (at least −20…80 c), so a bend climbs far above the line and a vibrato stays near it.
+ */
+export function exampleGlyph(ex: Exercise): string {
+  const { points, t0, t1 } = exampleCurve(ex, ex.bpm.default);
+  const W = 240, H = 32, PAD = 2;
+  const cs = points.map((p) => p.c).filter(Number.isFinite);
+  const lo = Math.min(-20, ...cs), hi = Math.max(80, ...cs);
+  const x = (t: number) => ((t - t0) / (t1 - t0)) * W;
+  const y = (c: number) => PAD + (1 - (c - lo) / (hi - lo)) * (H - 2 * PAD);
+  const every = Math.max(1, Math.round(points.length / 400)); // about 400 points: smooth enough at this size
+  let d = "", note = -1, pen = false;
+  points.forEach((p, i) => {
+    if (i % every) return;
+    if (!Number.isFinite(p.c)) return void (pen = false); // between notes the line breaks
+    d += `${pen && p.note === note ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.c).toFixed(1)}`;
+    pen = true;
+    note = p.note;
+  });
+  const zero = y(0).toFixed(1);
+  return `<svg class="ex-glyph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="ex-glyph-zero" x1="0" x2="${W}" y1="${zero}" y2="${zero}"/><path d="${d}"/></svg>`;
+}

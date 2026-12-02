@@ -135,7 +135,7 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
 .tool-go { margin-left: auto; color: var(--muted); font-size: var(--fs-m); transition: color var(--dur) var(--ease); }
 .tool h2 { margin: 0; font-size: var(--fs-l); line-height: 24px; font-weight: 500; }
 .tool p { color: var(--text2); font-size: var(--fs-s); line-height: 20px; }
-.tool-meta { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line); color: var(--muted); font: var(--fs-s)/20px var(--mono); }
+.tool-meta { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line); color: var(--muted); font: var(--fs-s)/20px var(--mono); }
 /* the core mode gets the accent; progress is information and stays quieter */
 .tool-lead { background: var(--raised); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
 .tool-lead h2 { font-size: var(--fs-l); }
