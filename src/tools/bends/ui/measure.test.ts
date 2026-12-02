@@ -9,7 +9,7 @@ import { createFrameAnalyzer, measureFloor, type Frame } from "../../../shared/m
 import { openSaved } from "../../../shared/measure/ui/input-ui";
 import { defaultShared } from "../../../shell/whole";
 import { bendsTool } from "../tool";
-import { measureBend, measurePage, notReachedText, stepText } from "./measure";
+import { measureBend, measurePage, notReachedText, OVERSHOOT_MAX_MS, overshootText, stepText } from "./measure";
 
 const fake = vi.hoisted(() => ({ listener: null as null | ((c: unknown) => void), ctx: { currentTime: 0 } }));
 vi.mock("../../../shared/audio/hub", () => ({
@@ -26,6 +26,7 @@ vi.mock("../../../shared/audio/hub", () => ({
 }));
 
 const SR = 48000;
+const WIN = windowFor(SR, "free", 440) / SR; // the page's analysis window
 /** One synthetic note at A4 (440 Hz) following cents(t), through the tracker; its held note. */
 function held(cents: (t: number) => number, len: number) {
   const s = note({ sr: SR, cents, len });
@@ -51,21 +52,55 @@ afterEach(() => {
 });
 
 describe("measuring one bend", () => {
-  it("a whole-tone bend: reached ≈150 ms into the bend, 20 c overshoot, a steady hold, released, landing ±5 c", () => {
-    const r = measureBend(held(fullBend, 1.95), 440, 200)!;
+  it("a whole-tone bend: the bend phase (time, speed, overshoot) apart from a steady hold, released, landing ±5 c", () => {
+    const r = measureBend(held(fullBend, 1.95), 440, 200, WIN)!;
     expect(r.startNote).toBe("A4");
     expect(r.targetCents).toBe(200);
     expect(r.reached).toBe(true);
-    expect(r.reachMs! - PRE_BEND * 1000).toBeGreaterThan(130); // from the pick
-    expect(r.reachMs! - PRE_BEND * 1000).toBeLessThan(170);
+    expect(r.riseMs!).toBeGreaterThan(130); // from where the pitch leaves the fretted note, not from the pick
+    expect(r.riseMs!).toBeLessThan(170);
+    expect(r.speedCentsPerSec!).toBeGreaterThan(1100);
+    expect(r.speedCentsPerSec!).toBeLessThan(1600);
     expect(r.overshootCents!).toBeGreaterThan(15);
     expect(r.overshootCents!).toBeLessThan(25);
+    expect(r.overshootMs!).toBeLessThan(OVERSHOOT_MAX_MS);
+    expect(r.overshootTooLong).toBe(false);
     expect(r.holdVibrato).toBe(false);
-    expect(r.holdStdCents!).toBeLessThan(10); // the spread from the reach on includes the settling overshoot
+    expect(r.holdStdCents!).toBeLessThan(3); // the overshoot does not flow into the hold
     expect(r.released).toBe(true);
     expect(Math.abs(r.landingCents!)).toBeLessThanOrEqual(5);
     expect(r.step).toEqual({ semitones: 2, offsetCents: expect.any(Number) });
     expect(Math.abs(r.step.offsetCents)).toBeLessThanOrEqual(5);
+  });
+
+  it("an overshoot that lasts too long counts, and still stays out of the hold", () => {
+    // up to 240 c, 300 ms there, down to the target, held, released
+    const long = (t: number) => (t < PRE_BEND ? 0 : t < PRE_BEND + 0.15 ? (240 * (t - PRE_BEND)) / 0.15 : t < 0.57 ? 240 : t < 0.62 ? 240 - ((t - 0.57) / 0.05) * 40 : t < 1.3 ? 200 : t < 1.45 ? 200 - ((t - 1.3) / 0.15) * 200 : 0);
+    const r = measureBend(held(long, 1.95), 440, 200, WIN)!;
+    expect(r.reached).toBe(true);
+    expect(r.overshootCents!).toBeGreaterThan(35);
+    expect(r.overshootCents!).toBeLessThan(45);
+    expect(r.overshootMs!).toBeGreaterThan(250);
+    expect(r.overshootTooLong).toBe(true);
+    expect(overshootText(r)).toMatch(/^\+\d+ c · \d+ ms · zu lang$/);
+    expect(r.holdStdCents!).toBeLessThan(3);
+    expect(Math.abs(r.step.offsetCents)).toBeLessThanOrEqual(5);
+  });
+
+  it("vibrato on the held bend is recognised as vibrato", () => {
+    const vib = (t: number) => (t < 0.4 ? up(200)(t) : t < 1.6 ? 200 - 20 + 20 * Math.cos(2 * Math.PI * 5.5 * (t - 0.4)) : t < 1.75 ? 200 - ((t - 1.6) / 0.15) * 200 : 0);
+    const r = measureBend(held(vib, 2.2), 440, 200, WIN)!;
+    expect(r.reached).toBe(true);
+    expect(r.holdVibrato).toBe(true);
+    expect(r.holdStdCents).toBeNull();
+  });
+
+  it("a bend straight onto the target has no overshoot; the hold is steady", () => {
+    const r = measureBend(held((t) => (t < 1.3 ? up(200)(t) : t < 1.45 ? 200 - ((t - 1.3) / 0.15) * 200 : 0), 1.95), 440, 200, WIN)!;
+    expect(r.overshootMs).toBe(0);
+    expect(r.overshootTooLong).toBe(false);
+    expect(r.holdStdCents!).toBeLessThan(3);
+    expect(overshootText(r)).toBe("–");
   });
 
   it("target 200, held at 165 c: step 1 tone −35 c", () => {

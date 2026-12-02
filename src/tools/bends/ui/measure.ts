@@ -1,10 +1,10 @@
 // The Bend Coach's one page, laid out like the Vibrato Coach's free play: target, input row, the sounding note big,
 // the curve with the target band, and a table of the bends of this session, newest on top.
-import { bend, contour, freeReference } from "../../../shared/measure/analysis";
+import { bend, contour, freeReference, slice, vibrato } from "../../../shared/measure/analysis";
 import { engine } from "../../../shared/measure/engine";
 import { hzToMidi, midiToHz, noteName } from "../../../shared/measure/notes";
 import { P } from "../../../shared/measure/params";
-import { median } from "../../../shared/measure/stats";
+import { median, std } from "../../../shared/measure/stats";
 import { windowSamplesFor, type Frame, type Note } from "../../../shared/measure/tracker";
 import { inputRow, isSetUp, threshold } from "../../../shared/measure/ui/input-ui";
 import { drawCurve, legend, pitchOf, startLive, VIEW_SEC, type Live } from "../../../shared/measure/ui/live";
@@ -20,8 +20,14 @@ export type BendRow = {
   reached: boolean;
   /** Highest point in cents over the start note. */
   peakCents: number;
-  reachMs: number | null;
+  /** The bend itself: from where the pitch leaves the fretted note to the target (±15 c), and its speed. */
+  riseMs: number | null;
+  speedCentsPerSec: number | null;
+  /** Above the target (+15 c) after reaching it: how high and how long, until the pitch stays at the target. */
   overshootCents: number | null;
+  overshootMs: number | null;
+  overshootTooLong: boolean;
+  /** The hold, from the end of the overshoot to the release. */
   holdStdCents: number | null;
   holdVibrato: boolean;
   released: boolean;
@@ -31,34 +37,79 @@ export type BendRow = {
   step: { semitones: number; offsetCents: number };
 };
 
-/** One held note as a bend against targetCents over its start pitch (the first 100 ms); null without any pitch. */
-export function measureBend(n: Note, a4: number, targetCents: number): BendRow | null {
+/** An overshoot longer than this is heard as a sharp note, not as the bend arriving. */
+export const OVERSHOOT_MAX_MS = 100; // UNVERIFIED: an assumption, to be checked against real playing
+const SETTLE_SEC = P.landingHoldSec.value; // the pitch counts as back at the target once it stays there this long
+
+/**
+ * One held note as a bend against targetCents over its start pitch (the first 100 ms); null without any pitch.
+ * windowSec: the analysis window, which smears every movement over about its length; the hold leaves out half of it
+ * at both ends, so the arrival and the release do not count as unsteady holding.
+ */
+export function measureBend(n: Note, a4: number, targetCents: number, windowSec = 0.04): BendRow | null {
   const ref = freeReference(n, a4);
   if (!ref) return null;
   const ct = contour(n, ref.hz);
   if (!ct.c.length) return null;
+  const { t, c } = ct, len = c.length, tol = P.reachTolCents.value;
   const b = bend(ct, { attackTime: n.attackTime, bendCents: targetCents, tol: P.freePlayTolCents.value });
-  const peak = b.reached ? Math.max(...ct.c) : targetCents - b.shortfallCents!;
-  const hold = b.hold;
-  const heldAt = hold ? median(ct.c.filter((_, i) => ct.t[i] >= hold.from && ct.t[i] <= hold.to)) : peak;
-  const semitones = Math.max(0, Math.round(heldAt / 100));
-  return {
-    startNote: noteName(ref.midi),
-    targetCents,
-    reached: b.reached,
-    peakCents: peak,
-    reachMs: b.reachMs ?? null,
-    overshootCents: b.overshootCents ?? null,
-    holdStdCents: b.holdStdCents ?? null,
-    holdVibrato: hold?.vibrato.status === "ok",
-    released: b.releaseStartTime !== undefined,
-    landingCents: b.landingCents ?? null,
-    step: { semitones, offsetCents: Math.round(heldAt - semitones * 100) },
+  const row: BendRow = {
+    startNote: noteName(ref.midi), targetCents, reached: b.reached, peakCents: b.reached ? Math.max(...c) : targetCents - b.shortfallCents!,
+    riseMs: null, speedCentsPerSec: null, overshootCents: null, overshootMs: null, overshootTooLong: false,
+    holdStdCents: null, holdVibrato: false, released: b.releaseStartTime !== undefined, landingCents: b.landingCents ?? null,
+    step: { semitones: 0, offsetCents: 0 },
   };
+  let heldAt = row.peakCents;
+  if (b.reached) {
+    const reachI = t.indexOf(b.reachTime!);
+    // the bend starts where the pitch last leaves the fretted note before reaching the target
+    let startI = reachI;
+    while (startI > 0 && c[startI - 1] > tol) startI--;
+    startI = Math.max(0, startI - 1);
+    const riseSec = t[reachI] - t[startI];
+    row.riseMs = riseSec * 1000;
+    row.speedCentsPerSec = riseSec > 0 ? (c[reachI] - c[startI]) / riseSec : null;
+    // the overshoot ends where the pitch stays at or under the target (+15 c) for SETTLE_SEC, before the release
+    const end = b.releaseStartTime ?? t[len - 1] + 1;
+    let settleI = -1;
+    for (let i = reachI; i < len && t[i] < end && settleI < 0; i++) {
+      if (c[i] > targetCents + tol) continue;
+      let j = i;
+      while (j + 1 < len && t[j + 1] < end && c[j + 1] <= targetCents + tol) j++;
+      if (t[j] - t[i] >= SETTLE_SEC - 1e-9 || t[j + 1] === undefined || t[j + 1] >= end) settleI = i;
+      else i = j;
+    }
+    const overEnd = settleI < 0 ? end : t[settleI];
+    const over = c.filter((_, i) => i >= reachI && t[i] < overEnd);
+    const above = t.filter((x, i) => i >= reachI && x < overEnd && c[i] > targetCents + tol);
+    row.overshootCents = Math.max(0, Math.max(targetCents, ...over) - targetCents);
+    row.overshootMs = above.length ? (overEnd - above[0]) * 1000 : 0;
+    row.overshootTooLong = row.overshootMs > OVERSHOOT_MAX_MS;
+    // the hold: from the end of the overshoot to the release, without the frames already falling into the release
+    let e = len - 1;
+    while (e > reachI && t[e] >= end) e--; // the last frame before the release starts
+    while (e > reachI && c[e] < targetCents - tol) e--; // …that is still at the target, not already falling
+    const from = overEnd + windowSec / 2, to = t[e] - windowSec / 2;
+    const hold = slice(ct, from, to);
+    if (hold.c.length) {
+      const v = vibrato(slice(ct, from, to, targetCents), { tol: P.freePlayTolCents.value, attackTime: from });
+      row.holdVibrato = v.status === "ok";
+      if (!row.holdVibrato) row.holdStdCents = std(hold.c);
+      heldAt = median(hold.c);
+    } else heldAt = median(over);
+  }
+  const semitones = Math.max(0, Math.round(heldAt / 100));
+  row.step = { semitones, offsetCents: Math.round(heldAt - semitones * 100) };
+  return row;
 }
 
 export const stepText = (s: BendRow["step"]) => `${t().tones(s.semitones)}, ${signed(s.offsetCents)} c`;
 export const notReachedText = (peakCents: number) => t().notReached(signed(peakCents));
+export const riseText = (r: BendRow) =>
+  r.reached ? `${num(r.riseMs!, 0)} ms${r.speedCentsPerSec ? ` · ${num(r.speedCentsPerSec, 0)} c/s` : ""}` : notReachedText(r.peakCents);
+/** "+20 c · 40 ms", "· zu lang" when it lasted too long; "–" without an overshoot. */
+export const overshootText = (r: BendRow) =>
+  !r.overshootMs ? "–" : `${signed(r.overshootCents!)} c · ${num(r.overshootMs, 0)} ms${r.overshootTooLong ? ` · ${t().tooLong}` : ""}`;
 
 function rowEl(r: BendRow): HTMLTableRowElement {
   const T = t();
@@ -67,8 +118,8 @@ function rowEl(r: BendRow): HTMLTableRowElement {
     r.startNote,
     T.tones(r.targetCents / 100),
     stepText(r.step),
-    r.reached ? `${num(r.reachMs!, 0)} ms` : notReachedText(r.peakCents),
-    r.overshootCents === null ? "–" : `${num(r.overshootCents, 0)} c`,
+    riseText(r),
+    overshootText(r),
     hold,
     r.reached ? (r.released ? T.yes : T.no) : "–",
     r.landingCents === null ? "–" : `${signed(r.landingCents)} c`,
@@ -79,6 +130,7 @@ function rowEl(r: BendRow): HTMLTableRowElement {
     const td = tr.insertCell();
     td.textContent = c;
     if (i === 2) td.dataset.step = "";
+    if (i === 4 && r.overshootTooLong) td.dataset.long = "";
   }
   return tr;
 }
@@ -131,7 +183,7 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
       onNote: (n) => {
         if (!n.held) return;
         app.ping?.();
-        const r = measureBend(n, cal.a4, app.state.targetCents);
+        const r = measureBend(n, cal.a4, app.state.targetCents, windowSamplesFor(engine.state.sampleRate, P.minHz.value) / engine.state.sampleRate);
         if (!r) return;
         const body = $("[data-rows]");
         if (!rows) body.innerHTML = "";
