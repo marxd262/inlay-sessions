@@ -138,9 +138,12 @@ function biquad(x: Float32Array, sr: number, b: Biquad) {
   }
 }
 
-/** The note at a place (string 0 = low E), ready to play: 2.2 s, peak roughly 0.5–0.9. */
-export function renderNote(string: number, fret: number, sampleRate: number): Float32Array<ArrayBuffer> {
-  const freq = 440 * 2 ** ((OPEN[string] + fret - 69) / 12);
+/**
+ * The note at a place (string 0 = low E), ready to play: 2.2 s, peak roughly 0.5–0.9. a4: the concert pitch the guitar
+ * is tuned to (shared calibration), so the answer sounds like the user's guitar.
+ */
+export function renderNote(string: number, fret: number, sampleRate: number, a4 = 440): Float32Array<ArrayBuffer> {
+  const freq = a4 * 2 ** ((OPEN[string] + fret - 69) / 12);
   const x = pluck(freq, sampleRate, string, fret, Math.round(DURATION_S * sampleRate));
   const pre = DRY_PEAK / 0.8; // the drive was measured at the dry recording's level
   for (let i = 0; i < x.length; i++) x[i] = Math.tanh(DRIVE * pre * x[i]) / DRIVE;

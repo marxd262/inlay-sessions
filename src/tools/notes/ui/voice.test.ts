@@ -45,6 +45,19 @@ describe("voice player", () => {
     expect(sources[0].started).not.toBeNull();
   });
 
+  it("plays at the concert pitch set now: another A4 renders the place again, the same A4 reuses it", () => {
+    const f = fakeCtx();
+    let a4 = 440;
+    const voice = createVoice(() => f.ctx as unknown as AudioContext, () => a4);
+    voice.play(1, 5);
+    voice.play(1, 5);
+    expect(f.buffers).toHaveLength(1);
+    a4 = 442;
+    voice.play(1, 5);
+    expect(f.buffers).toHaveLength(2);
+    expect(f.sources[2].buffer).toBe(f.buffers[1]);
+  });
+
   it("a new note fades the previous one out", () => {
     const { voice, sources, gains, ctx } = make();
     voice.play(1, 5);

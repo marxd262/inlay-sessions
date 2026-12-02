@@ -36,7 +36,7 @@ const HOLD_MOVE_PX = 15;
 export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
   const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
   return (root, app) => {
-    const voice = deps.voice ?? createVoice();
+    const voice = deps.voice ?? createVoice(undefined, () => app.shared.settings.calibration.a4);
     let rightToneTimer: ReturnType<typeof setTimeout> | undefined;
     const tr = t();
     const DIR_LABEL = tr.dir;

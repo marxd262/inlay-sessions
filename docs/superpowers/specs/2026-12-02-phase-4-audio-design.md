@@ -46,8 +46,8 @@ Damit bleibt Notes' Erkennung geschützt, bis der Vergleich an der echten Gitarr
 
 ### Nicht Teil von Phase 4
 
-- **Click-Engine:** Eine gemeinsame Click-Engine für Drill, Vibrato und Metronom kommt mit Phase 5.
-- **Antwortstimme in Notes:** Sie spielt weiter bei 440 Hz. Sie ist nur Klang und wird nicht gemessen; das kann später an A4 gekoppelt werden.
+- **Click-Engine:** kam mit Phase 5 für Metronom und Vibrato; der Drill folgte am 2026-12-02 (`schedule()` mit 1,5 s Vorlauf, `voice()`).
+- **Antwortstimme in Notes:** spielte zunächst weiter bei 440 Hz. Nachgezogen am 2026-12-02: Sie folgt jetzt ebenfalls A4 (`renderNote(…, a4)`, die Stimme liest A4 bei jedem Ton).
 
 ## Umgesetzt: der Umschalter
 

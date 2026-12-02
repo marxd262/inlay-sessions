@@ -14,7 +14,7 @@ const FADE_S = 0.03; // a hard cut would click
  * The context opens on the first note (browsers allow sound only after a user action); each place is rendered once
  * and cached. A new note fades the previous one out.
  */
-export function createVoice(audio: () => AudioContext = () => new AudioContext()): Voice {
+export function createVoice(audio: () => AudioContext = () => new AudioContext(), a4: () => number = () => 440): Voice {
   let ctx: AudioContext | null = null;
   const cache = new Map<string, AudioBuffer>();
   let current: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
@@ -38,10 +38,11 @@ export function createVoice(audio: () => AudioContext = () => new AudioContext()
       return;
     }
     void ctx.resume?.();
-    const key = `${string}:${fret}`;
+    const pitch = a4(); // read on every note: a changed A4 on the guitar page applies at once
+    const key = `${string}:${fret}:${pitch}`;
     let buf = cache.get(key);
     if (!buf) {
-      const data = renderNote(string, fret, ctx.sampleRate);
+      const data = renderNote(string, fret, ctx.sampleRate, pitch);
       buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
       buf.copyToChannel(data, 0);
       cache.set(key, buf);

@@ -32,6 +32,13 @@ describe("guitar voice", { timeout: 30_000 }, () => {
         }
   });
 
+  it("the note follows the concert pitch A4 (the guitar page's setting): at 432 Hz the open A is 108 Hz", () => {
+    const note = renderNote(1, 0, 44100, 432);
+    const at = Math.round(0.3 * 44100);
+    const r = yin(note.subarray(at, at + 4096), 44100)!;
+    expect(Math.abs(1200 * Math.log2(r.hz / 108))).toBeLessThan(3);
+  });
+
   it("open strings carry the pickup fingerprint: the 4th harmonic is weaker than the 3rd", () => {
     for (let s = 0; s < 6; s++) {
       const note = renderNote(s, 0, 44100);
