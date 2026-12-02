@@ -103,6 +103,12 @@ describe("the start page", () => {
 });
 
 describe("Inlay Metronome's stylesheet", () => {
+  it("in the grid the beat is a square, its subdivisions a little smaller, centred on it", () => {
+    const css = readFileSync("src/tools/metronome/styles.css", "utf8");
+    expect(css).toMatch(/\.met-beat \{[^}]*align-items: center/);
+    expect(css).toMatch(/\.met-slot \{[^}]*width: 24px; height: 24px;/);
+    expect(css).toMatch(/\.met-slot:first-child \{ width: 32px; height: 32px; \}/);
+  });
   it("the fields of a mode line up at the top: titles and inputs on one height, a slider hangs below its own", () => {
     const css = readFileSync("src/tools/metronome/styles.css", "utf8");
     expect(css).toMatch(/\.met-fields \{[^}]*align-items: flex-start/);

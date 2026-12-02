@@ -22,8 +22,9 @@
 [data-tool="metronome"] .met-pattern-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
 [data-tool="metronome"] .met-meta { margin-left: auto; align-self: flex-end; color: var(--muted); font: var(--fs-s) var(--mono); line-height: 36px; }
 [data-tool="metronome"] .met-grid { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
-[data-tool="metronome"] .met-beat { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
-[data-tool="metronome"] .met-slot { width: 28px; height: 40px; min-width: 0; padding: 0; border-radius: var(--radius-s); border: 1px solid var(--line-strong); box-shadow: none; }
+[data-tool="metronome"] .met-beat { display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
+[data-tool="metronome"] .met-slot { width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: var(--radius-s); border: 1px solid var(--line-strong); box-shadow: none; }
+[data-tool="metronome"] .met-slot:first-child { width: 32px; height: 32px; } /* the beat; its subdivisions a little smaller */
 [data-tool="metronome"] .met-slot.lvl-muted, [data-tool="metronome"] .met-swatch.lvl-muted { background: transparent; border-style: dashed; }
 [data-tool="metronome"] .met-slot.lvl-quiet, [data-tool="metronome"] .met-swatch.lvl-quiet { background: color-mix(in srgb, var(--text2) 22%, var(--card)); }
 [data-tool="metronome"] .met-slot.lvl-normal, [data-tool="metronome"] .met-swatch.lvl-normal { background: color-mix(in srgb, var(--text2) 62%, var(--card)); }
