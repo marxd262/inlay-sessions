@@ -23,7 +23,7 @@ function fakeInput(o: { channels?: number; ch?: number; buf?: Float32Array; labe
     deviceLabel: o.label ?? "Line 6 Helix",
     filters: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     baseLatency: 0.01,
-    outputLatency: null,
+    outputLatency: null, ctx: {} as AudioContext, onChunk: () => () => {}, setChannel: () => {},
     read: (c, out) => out.set(c === (o.ch ?? 0) && o.buf ? o.buf : new Float32Array(out.length)),
     onEnded: (cb) => (ended = cb),
     close: vi.fn(),

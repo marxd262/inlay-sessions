@@ -6,7 +6,8 @@ import { INSTRUMENTS, isNatural, pitchClass, stringNumber } from "../../../share
 import { cardWeight, gapFor, Selector, weakPool } from "../core/select";
 import { confidence, isSeated, MAX_MS, MAX_MS_PER_PLACE, recordAttempt, setGuitarScale } from "../core/stats";
 import type { GuitarAnswer } from "../audio/guitar-answers";
-import { listInputs, openInput } from "../../../shared/audio/input";
+import { openShared } from "../../../shared/audio/hub";
+import { listInputs } from "../../../shared/audio/input";
 import { positionsFor } from "../../../shared/audio/pitch";
 import type { GuitarDeps } from "../../../shared/audio/deps";
 import { getUnlocked } from "../core/store";
@@ -33,7 +34,7 @@ const RIGHT_TONE_DELAY_MS = 400;
 const HOLD_MOVE_PX = 15;
 
 export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
-  const d: GuitarDeps = { openInput, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
+  const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
   return (root, app) => {
     const voice = deps.voice ?? createVoice();
     let rightToneTimer: ReturnType<typeof setTimeout> | undefined;

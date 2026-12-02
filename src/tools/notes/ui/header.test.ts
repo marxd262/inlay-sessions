@@ -21,7 +21,7 @@ const tick = () => {
 function fakeInput(): AudioInput {
   return {
     sampleRate: 48000, bufferSize: 2048, channels: 1, requestedChannels: 32, deviceId: "helix", deviceLabel: "Line 6 Helix",
-    filters: {}, baseLatency: null, outputLatency: null, read: (_c, out) => out.set(signal), onEnded: () => {}, close: vi.fn(),
+    filters: {}, baseLatency: null, outputLatency: null, ctx: {} as AudioContext, onChunk: () => () => {}, setChannel: () => {}, read: (_c, out) => out.set(signal), onEnded: () => {}, close: vi.fn(),
   };
 }
 

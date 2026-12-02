@@ -1,4 +1,5 @@
-import { type AudioInput, InputError, listInputs, openInput } from "../shared/audio/input";
+import { openShared } from "../shared/audio/hub";
+import { type AudioInput, InputError, listInputs } from "../shared/audio/input";
 import { NoteTracker } from "../shared/audio/note-tracker";
 import { openSaved } from "../shared/audio/open-saved";
 import { nearestOpenString, positionsFor, rmsDb } from "../shared/audio/pitch";
@@ -85,7 +86,7 @@ export type TestState = {
  */
 export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
   const d: GuitarDeps = {
-    openInput,
+    openInput: openShared,
     listInputs,
     raf: (cb) => requestAnimationFrame(cb),
     caf: (id) => cancelAnimationFrame(id),

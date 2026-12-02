@@ -1,3 +1,4 @@
+import { type Capture, type CaptureChunk, createCapture } from "./capture";
 import { MIN_HZ } from "./pitch";
 
 export type InputErrorKind = "denied" | "insecure" | "notFound" | "busy" | "unsupported" | "other";
@@ -23,6 +24,12 @@ export interface AudioInput {
   outputLatency: number | null;
   /** Time-domain samples of one channel (0-based) into out (length bufferSize). */
   read(channel: number, out: Float32Array<ArrayBuffer>): void;
+  /** The context the input runs in: the measuring layer's clock and clicks. */
+  ctx: AudioContext;
+  /** Gapless chunks of the recorded channel; the recorder is built on the first listener. */
+  onChunk(l: (c: CaptureChunk) => void): () => void;
+  /** Which channel onChunk records (0-based); read() still reads any channel. */
+  setChannel(channel0: number): void;
   onEnded(cb: () => void): void;
   close(): void;
 }
@@ -73,14 +80,14 @@ export async function openInput(opts: { deviceId: string | null }): Promise<Audi
     throw classifyError(e);
   }
   let ctx: AudioContext | undefined;
-  let track: MediaStreamTrack, settings: MediaTrackSettings, channels: number, size: number, analysers: AnalyserNode[];
+  let track: MediaStreamTrack, settings: MediaTrackSettings, channels: number, size: number, analysers: AnalyserNode[], source: MediaStreamAudioSourceNode;
   try {
     track = stream.getAudioTracks()[0];
     settings = track.getSettings();
     ctx = new AudioContext();
     void ctx.resume?.();
     const ac = ctx;
-    const source = ac.createMediaStreamSource(stream);
+    source = ac.createMediaStreamSource(stream);
     channels = Math.max(1, settings.channelCount ?? source.channelCount);
     size = bufferSizeFor(ac.sampleRate);
     const splitter = ac.createChannelSplitter(channels);
@@ -113,6 +120,8 @@ export async function openInput(opts: { deviceId: string | null }): Promise<Audi
     document.addEventListener("keydown", wake, true);
   }
   let closed = false;
+  let capture: Capture | null = null;
+  const cap = () => (capture ??= createCapture(ac, source, channels));
   return {
     sampleRate: ac.sampleRate,
     bufferSize: size,
@@ -124,11 +133,15 @@ export async function openInput(opts: { deviceId: string | null }): Promise<Audi
     baseLatency: ac.baseLatency ?? null,
     outputLatency: (ac as AudioContext & { outputLatency?: number }).outputLatency ?? null,
     read: (channel, out) => analysers[channel]?.getFloatTimeDomainData(out),
+    ctx: ac,
+    onChunk: (l) => cap().onChunk(l),
+    setChannel: (ch) => cap().setChannel(ch),
     onEnded: (cb) => track.addEventListener("ended", cb),
     close() {
       if (closed) return;
       closed = true;
       unwake();
+      capture?.close();
       for (const t of stream.getTracks()) t.stop();
       void ac.close().catch(() => {});
     },

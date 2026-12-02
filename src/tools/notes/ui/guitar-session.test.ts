@@ -42,7 +42,7 @@ function fakeInput() {
   let ended: (() => void) | undefined;
   const inp: AudioInput & { end(): void } = {
     sampleRate: 48000, bufferSize: 2048, channels: 1, requestedChannels: 32, deviceId: "helix", deviceLabel: "Line 6 Helix",
-    filters: {}, baseLatency: null, outputLatency: null,
+    filters: {}, baseLatency: null, outputLatency: null, ctx: {} as AudioContext, onChunk: () => () => {}, setChannel: () => {},
     read: (_c, out) => out.set(signal),
     onEnded: (cb) => (ended = cb),
     close: vi.fn(),

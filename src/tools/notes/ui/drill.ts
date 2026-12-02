@@ -9,7 +9,8 @@ import { ICON, icon } from "../../../shared/icons";
 import { label, t } from "./i18n";
 import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import type { GuitarAnswer } from "../audio/guitar-answers";
-import { listInputs, openInput } from "../../../shared/audio/input";
+import { openShared } from "../../../shared/audio/hub";
+import { listInputs } from "../../../shared/audio/input";
 import { createGuitarInput, noteText } from "./guitar-input";
 import { ctxToPerfMs } from "../drill/beat-clock";
 import { type BeatResult, BeatJudge } from "../drill/beat-judge";
@@ -22,7 +23,7 @@ const DOT_WRONG = icon(`<path d="M4 4l8 8M12 4l-8 8"/>`, 10);
 const itemLabel = (it: DrillItem) => it.notes.map((n) => label(n.pc, n.pref)).join(" ");
 
 export function createDrillPage(audio: () => AudioContext = () => new AudioContext(), deps: Partial<GuitarDeps> = {}): Page {
-  const d: GuitarDeps = { openInput, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
+  const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
   return (root, app) => {
     const tr = t();
     const td = tr.drill;
