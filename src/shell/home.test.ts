@@ -127,7 +127,7 @@ describe("shell start page", () => {
     document.body.append(root);
     const cleanup = homePage(root, ctx);
     const tile = root.querySelector<HTMLElement>("[data-general-tile]")!;
-    expect([...tile.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/zeit", "#/gitarre", "#/daten"]);
+    expect([...tile.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/zeit", "#/log", "#/gitarre", "#/daten"]);
     expect(tile.querySelector("[data-general='gitarre']")!.textContent).toContain("nicht eingerichtet");
     expect(tile.querySelector("[data-general='daten']")!.textContent).toContain("noch kein Backup");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
@@ -192,6 +192,20 @@ describe("shell start page", () => {
     homePage(root, ctx);
     expect(root.querySelector(".warn a")!.getAttribute("href")).toBe("#/daten");
     expect(root.textContent).toContain("Speicher fast voll");
+  });
+
+  it("under the tools: four quiet cards, one per general page, each with its name and what it holds; the group's title is for screen readers only", () => {
+    const ctx = shellCtx();
+    const root = document.createElement("div");
+    homePage(root, ctx);
+    const strip = root.querySelector<HTMLElement>("[data-general-tile]")!;
+    expect(strip.classList.contains("tool")).toBe(false); // not styled, hovered or pressed like a tool tile
+    expect(strip.querySelector("h2.sr-only")!.textContent).toBe("Allgemein");
+    const cards = () => [...root.querySelectorAll("[data-general-tile] li > a")].map((a) => [a.querySelector(".general-name")!.textContent, a.querySelector(".general-value")!.textContent]);
+    expect(cards()).toEqual([["Übungszeit", "Statistik und Uhren"], ["Log", "0 Einträge"], ["Gitarre", "nicht eingerichtet"], ["Daten", "noch kein Backup"]]);
+    ctx.whole.shared.practice.log.push({ start: 0, end: 60_000, tool: "test.b" });
+    homePage(root, ctx);
+    expect(cards()[1]).toEqual(["Log", "1 Eintrag"]);
   });
 
   it("the Allgemein strip is no link itself: its key sits on the practice-time link; the month row is not read out", () => {

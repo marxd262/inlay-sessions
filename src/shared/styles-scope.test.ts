@@ -88,10 +88,12 @@ describe("Inlay Notes' stylesheet", () => {
 });
 
 describe("the start page", () => {
-  it("the Allgemein strip does not react like a link (it holds links, it is none)", () => {
-    const shared = rules(readFileSync("src/shared/styles.css", "utf8")).flatMap(selectorsOf);
-    expect(shared).toContain(".general-tile:hover");
-    expect(shared).toContain(".general-tile:active");
+  it("the general cards are the quietest part: no surface of their own, only a hairline; on wide screens they sit on the tiles' columns", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    const card = /^\.general-links a \{([^}]*)\}/m.exec(css)![1];
+    expect(card).not.toMatch(/(^|;)\s*background(-color)?:/); // a hover may tint it, the card itself has no surface
+    expect(card).toMatch(/border: 1px solid var\(--line\)/);
+    expect(css).toMatch(/\.home-tiles > \.general-tile \{ display: grid; grid-template-columns: subgrid;/);
   });
   it("the practice calendar leads: wider than the week next to it; half a year of small cells", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");

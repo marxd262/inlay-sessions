@@ -91,12 +91,13 @@ export const homePage: ShellPage = (root, ctx) => {
         <p>${text.blurb}</p>
         ${summary ? `<span class="tool-piece piece-text">${summary}</span>` : ""}</a>`;
       }).join("")}
-      <section class="tool general-tile" data-general-tile>
-        <span class="tool-head"><h2>${tr.general.title}</h2><span class="tool-key">${kbd(String(generalKey))}</span></span>
+      <section class="general-tile" data-general-tile aria-labelledby="general-title">
+        <h2 class="sr-only" id="general-title">${tr.general.title}</h2>
         <ul class="general-links">
-          <li data-general="zeit"><a href="#/zeit" aria-keyshortcuts="${generalKey}">${th.generalTime}</a><span>${durationText(p.d7)} ${th.perWeek}</span></li>
-          <li data-general="gitarre"><a href="#/gitarre">${tr.general.tabs.gitarre}</a><span>${input.deviceLabel ? th.deviceChannel(esc(input.deviceLabel), input.channel) : th.notSetUp}</span></li>
-          <li data-general="daten"><a href="#/daten">${tr.general.tabs.daten}</a><span>${backupAge === null ? th.noBackup : th.backupAgo(backupAge)}</span></li>
+          <li data-general="zeit"><a href="#/zeit" aria-keyshortcuts="${generalKey}"><span class="general-name">${tr.general.tabs.zeit}</span><span class="general-value">${th.clocks}</span></a></li>
+          <li data-general="log"><a href="#/log"><span class="general-name">${tr.general.tabs.log}</span><span class="general-value">${th.entries(log.length)}</span></a></li>
+          <li data-general="gitarre"><a href="#/gitarre"><span class="general-name">${tr.general.tabs.gitarre}</span><span class="general-value">${input.deviceLabel ? th.deviceChannel(esc(input.deviceLabel), input.channel) : th.notSetUp}</span></a></li>
+          <li data-general="daten"><a href="#/daten"><span class="general-name">${tr.general.tabs.daten}</span><span class="general-value">${backupAge === null ? th.noBackup : th.backupAgo(backupAge)}</span></a></li>
         </ul>
       </section>
     </nav>
