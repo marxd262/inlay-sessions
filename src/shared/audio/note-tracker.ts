@@ -1,4 +1,4 @@
-import { centsOff, midiFromHz, rmsDb, yin } from "./pitch";
+import { centsOff, type Detector, detector, midiFromHz, rmsDb } from "./pitch";
 
 export const GATE_DB = -50;
 export const STABLE_FRAMES = 3;
@@ -31,7 +31,11 @@ export class NoteTracker {
   private recent: { t: number; db: number }[] = []; // levels of the last ONSET_LOOKBACK_MS
   private lastOnset = -Infinity;
 
-  constructor(private sampleRate: number, private gate = GATE_DB, private a4 = 440) {}
+  private detect: ReturnType<typeof detector>;
+
+  constructor(private sampleRate: number, private gate = GATE_DB, private a4 = 440, method: Detector = "yin") {
+    this.detect = detector(method);
+  }
 
   get gateDb(): number {
     return this.gate;
@@ -83,7 +87,7 @@ export class NoteTracker {
     this.wasAbove = loud;
     if (this.onsetAt !== null && tMs - this.onsetAt > ONSET_TIMEOUT_MS) this.onsetAt = null;
 
-    const p = loud ? yin(buf, this.sampleRate) : null;
+    const p = loud ? this.detect(buf, this.sampleRate) : null;
     const midi = p ? Math.round(midiFromHz(p.hz, this.a4)) : null;
     if (midi !== null && midi === this.last) this.count++;
     else {

@@ -110,7 +110,7 @@ describe("shell start page", () => {
     expect(location.hash).toBe("#/zeit");
     cleanup?.();
     root.remove();
-    ctx.whole.shared.settings.input = { deviceId: "h", deviceLabel: "Helix LT", channel: 1, gateDb: -50 };
+    ctx.whole.shared.settings.input = { deviceId: "h", deviceLabel: "Helix LT", channel: 1, gateDb: -50, detector: "yin" };
     ctx.whole.shared.lastExport = Date.now() - 3 * 86_400_000;
     homePage(root, ctx);
     expect(root.querySelector("[data-general='gitarre']")!.textContent).toContain("Helix LT · Kanal 1");
@@ -213,7 +213,7 @@ describe("shell start page", () => {
 
   it("an imported device name is shown as text, never as markup", () => {
     const ctx = shellCtx();
-    ctx.whole.shared.settings.input = { deviceId: "x", deviceLabel: '<img src=x onerror="alert(1)">', channel: 1, gateDb: -50 };
+    ctx.whole.shared.settings.input = { deviceId: "x", deviceLabel: '<img src=x onerror="alert(1)">', channel: 1, gateDb: -50, detector: "yin" };
     const root = document.createElement("div");
     homePage(root, ctx);
     const line = root.querySelector("[data-general='gitarre']")!;

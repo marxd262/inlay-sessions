@@ -1,3 +1,4 @@
+import { PitchDetector } from "pitchy";
 import type { Instrument } from "../instrument";
 
 /** Detection range: drop tunings down to the 24th fret of the high e. */
@@ -47,6 +48,23 @@ export function yin(buf: Float32Array, sampleRate: number, opts: { minHz?: numbe
 }
 
 /** a4: the concert pitch (shared calibration); 440 Hz unless the guitar is tuned to another. */
+/** Clarity a McLeod estimate needs to count (as the measuring layer's clarityMin). */
+export const MCLEOD_CLARITY = 0.7;
+const mcleodBy = new Map<number, PitchDetector<Float32Array>>(); // one detector per buffer length
+
+/** pitchy's McLeod pitch method on the same buffer, range and result shape as yin: the Phase 4 comparison. */
+export function mcleod(buf: Float32Array, sampleRate: number, opts: { minHz?: number; maxHz?: number } = {}): { hz: number; clarity: number } | null {
+  let det = mcleodBy.get(buf.length);
+  if (!det) mcleodBy.set(buf.length, (det = PitchDetector.forFloat32Array(buf.length)));
+  const [hz, clarity] = det.findPitch(buf, sampleRate);
+  if (!(clarity >= MCLEOD_CLARITY) || !(hz >= (opts.minHz ?? MIN_HZ)) || !(hz <= (opts.maxHz ?? MAX_HZ))) return null;
+  return { hz, clarity };
+}
+
+/** Which method reads the pitch of Notes' frames (shared.settings.input.detector). */
+export type Detector = "yin" | "pitchy";
+export const detector = (d: Detector) => (d === "pitchy" ? mcleod : yin);
+
 export const midiFromHz = (hz: number, a4 = 440): number => 69 + 12 * Math.log2(hz / a4);
 
 /** Cents from the nearest equal-tempered note at concert pitch a4, −50 … +50. */

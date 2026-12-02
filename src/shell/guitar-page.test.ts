@@ -73,7 +73,7 @@ describe("guitar test page", () => {
 
   it("start: one level per channel; the tone on the chosen channel shows note, cents, open string and positions", async () => {
     const d = deps({ input: fakeInput({ channels: 8, ch: 6, buf: tone(110) }) });
-    const { root } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
+    const { root } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50, detector: "yin" } });
     await start(root);
     for (const t of [0, 16, 32, 48]) tick(t);
     expect(root.querySelectorAll("[data-level]")).toHaveLength(8);
@@ -108,6 +108,31 @@ describe("guitar test page", () => {
     tick(0);
     buf = tone(110);
     for (const t of [16, 32, 48]) tick(t);
+    expect(root.querySelector("[data-detect]")!.textContent).toContain("32 ms");
+  });
+
+  it("the detector can be switched for a comparison: saved, used from the next frame, detection times start over", async () => {
+    const quiet = new Float32Array(2048);
+    let buf = quiet;
+    const inp = fakeInput();
+    inp.read = (_c, out) => out.set(buf);
+    const { root, app, save } = mount(deps({ input: inp }));
+    const sel = root.querySelector<HTMLSelectElement>("[data-detector]")!;
+    expect(sel.value).toBe("yin");
+    await start(root);
+    tick(0);
+    buf = tone(110);
+    for (const t of [16, 32, 48]) tick(t);
+    expect(root.querySelector("[data-detect]")!.textContent).toContain("32 ms");
+    sel.value = "pitchy";
+    sel.dispatchEvent(new Event("change"));
+    expect(app.shared.settings.input.detector).toBe("pitchy");
+    expect(save).toHaveBeenCalled();
+    expect(root.querySelector("[data-detect]")!.textContent).not.toContain("32 ms"); // a new series for pitchy
+    buf = quiet;
+    for (const t of [64, 80, 96, 112, 128, 144]) tick(t);
+    buf = tone(110);
+    for (const t of [160, 176, 192]) tick(t);
     expect(root.querySelector("[data-detect]")!.textContent).toContain("32 ms");
   });
 
@@ -176,7 +201,7 @@ describe("guitar test page", () => {
       if (o.deviceId === "old") throw new InputError("notFound", "gone");
       return fakeInput({ id: "new", label: "USB Interface" });
     });
-    const { root, app } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, app } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50, detector: "yin" } });
     await start(root);
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }]);
     expect(root.querySelector("[data-status]")!.textContent).toContain("Helix");
@@ -184,7 +209,7 @@ describe("guitar test page", () => {
   });
 
   it("a saved channel above the received count falls back to 1 and is saved", async () => {
-    const { root, app } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50 } });
+    const { root, app } = mount(deps({ input: fakeInput({ channels: 2 }) }), { input: { deviceId: null, deviceLabel: null, channel: 7, gateDb: -50, detector: "yin" } });
     await start(root);
     expect(root.querySelector<HTMLSelectElement>("[data-channel]")!.value).toBe("1");
     expect(app.shared.settings.input.channel).toBe(1);
@@ -217,7 +242,7 @@ describe("review fixes", () => {
       return o.deviceId === "new" ? fakeInput({ id: "new", label: "Helix" }) : fakeInput({ id: "default", label: "Mic" });
     });
     const d = deps({ openInput: open, listInputs: vi.fn(async () => [{ deviceId: "default", label: "Mic" }, { deviceId: "new", label: "Helix" }]) });
-    const { root, app } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, app } = mount(d, { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50, detector: "yin" } });
     await start(root);
     await flush();
     expect(open.mock.calls.map((c) => c[0])).toEqual([{ deviceId: "old" }, { deviceId: null }, { deviceId: "new" }]);
@@ -228,7 +253,7 @@ describe("review fixes", () => {
   it("no retry once the page was left", async () => {
     let reject!: (e: unknown) => void;
     const open = vi.fn(() => new Promise<AudioInput>((_, r) => (reject = r)));
-    const { root, stop } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50 } });
+    const { root, stop } = mount(deps({ openInput: open }), { input: { deviceId: "old", deviceLabel: "Helix", channel: 1, gateDb: -50, detector: "yin" } });
     root.querySelector<HTMLButtonElement>("[data-start]")!.click();
     stop();
     reject(new InputError("notFound", "gone"));
@@ -272,7 +297,7 @@ describe("review fixes", () => {
 describe("gate on the test page", () => {
   it("a gate meter for the chosen channel; under the gate no note is shown", async () => {
     const d = deps({ input: fakeInput({ channels: 2, ch: 1, buf: tone(110).map((v) => v * 0.1) }) }); // ≈ −23 dB on channel 2
-    const { root } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 2, gateDb: -10 } });
+    const { root } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 2, gateDb: -10, detector: "yin" } });
     await start(root);
     for (const t of [0, 16, 32, 48, 64]) tick(t);
     expect(root.querySelector('[data-gate-row] [role="slider"]')).not.toBeNull();
@@ -282,7 +307,7 @@ describe("gate on the test page", () => {
 
   it("moving the gate saves settings.input.gateDb, shows it and applies at once", async () => {
     const d = deps({ input: fakeInput({ ch: 0, buf: tone(110).map((v) => v * 0.1) }) });
-    const { root, app, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10 } });
+    const { root, app, save } = mount(d, { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -10, detector: "yin" } });
     await start(root);
     const handle = root.querySelector<HTMLElement>('[data-gate-row] [role="slider"]')!;
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); // −80 dB
@@ -296,7 +321,7 @@ describe("gate on the test page", () => {
   it("the report names the gate", async () => {
     const writeText = vi.fn(async (_t: string) => {});
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    const { root } = mount(deps(), { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -42 } });
+    const { root } = mount(deps(), { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -42, detector: "yin" } });
     root.querySelector<HTMLButtonElement>("[data-copy]")!.click();
     await flush();
     expect(writeText.mock.calls[0][0]).toContain("Gate: −42 dB");
@@ -309,7 +334,7 @@ describe("review fix: the test page follows the gate", () => {
     let buf = tone(110).map((v) => v * 0.7); // ≈ −6 dB
     const inp = fakeInput();
     inp.read = (_c, out) => out.set(buf);
-    const { root } = mount(deps({ input: inp }), { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -30 } });
+    const { root } = mount(deps({ input: inp }), { input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: -30, detector: "yin" } });
     await start(root);
     for (const t of [0, 16, 32, 48]) tick(t);
     expect(root.querySelector("[data-note]")!.innerHTML).toBe("A<sub>2</sub>");

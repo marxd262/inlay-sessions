@@ -36,7 +36,7 @@ Lesart:
 - **Einzelne Fehltreffer im Rauschen:** pitchy meldet in reinem Rauschen in einzelnen Frames einen Ton. Keiner davon wird zu einem stabilen Ton, und Notes' Gate (−50 dB) filtert leises Rauschen ohnehin vorher.
 - **Grenzen der Messung:** synthetische Signale, keine echte Gitarre. Die Zahlen zeigen die Richtung, nicht das Verhalten am Helix.
 
-### Empfehlung (Claudes Vorschlag, noch nicht entschieden)
+### Empfehlung (Claudes Vorschlag; Schritte 1 und 2 umgesetzt, Schritt 3 wartet auf den Vergleich)
 
 1. **Umschalter:** In Notes' `NoteTracker` kommt ein Umschalter für das Verfahren (YIN oder pitchy). Gate, die 3-Frame-Stabilität und die Antwortlogik bleiben unverändert; ausgetauscht wird nur die Funktion, die aus einem Puffer die Frequenz liest.
 2. **Vergleich am Helix:** Auf `#/gitarre` lassen sich beide Verfahren vergleichen, mit der vorhandenen Anzeige „Erkannt nach … ms“. Standard bleibt YIN.
@@ -48,3 +48,10 @@ Damit bleibt Notes' Erkennung geschützt, bis der Vergleich an der echten Gitarr
 
 - **Click-Engine:** Eine gemeinsame Click-Engine für Drill, Vibrato und Metronom kommt mit Phase 5.
 - **Antwortstimme in Notes:** Sie spielt weiter bei 440 Hz. Sie ist nur Klang und wird nicht gemessen; das kann später an A4 gekoppelt werden.
+
+## Umgesetzt: der Umschalter
+
+- Einstellung `shared.settings.input.detector` (`"yin"` | `"pitchy"`, Standard `"yin"`).
+- `#/gitarre` hat die Auswahl „Erkennung“; ein Wechsel startet die Reihe „Erkannt nach“ neu.
+- Karten und Drill nutzen dieselbe Einstellung.
+- `NoteTracker` tauscht nur die Funktion, die die Frequenz liest (`yin` oder `mcleod` in `shared/audio/pitch.ts`).

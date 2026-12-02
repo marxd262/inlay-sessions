@@ -112,6 +112,7 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
         <div class="gt-input">
           <label class="pick">${tg.device} <select data-device><option value="">${tg.defaultDevice}</option></select></label>
           <label class="pick">${tg.channel} <select data-channel><option value="1">1</option></select></label>
+          <label class="pick" title="${tg.detectorHint}">${tg.detector} <select data-detector><option value="yin">YIN</option><option value="pitchy">pitchy</option></select></label>
           <button type="button" class="primary" data-start>${tg.start}</button>
         </div>
         <div class="gt-levels" data-levels aria-label="${tg.levels}"></div>
@@ -257,7 +258,7 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
       $("[data-filters]").innerHTML = `${tg.filters} ${flag(tg.echo, f.echoCancellation)} ${flag(tg.noise, f.noiseSuppression)} ${flag(tg.agc, f.autoGainControl)}`;
       if ([f.echoCancellation, f.noiseSuppression, f.autoGainControl].includes(true))
         setStatus([$("[data-status]").textContent, tg.filterOn].filter(Boolean).join(" · ")); // visible, not only a tooltip
-      tracker = new NoteTracker(inp.sampleRate, cfg.gateDb, ctx.whole.shared.settings.calibration.a4);
+      tracker = new NoteTracker(inp.sampleRate, cfg.gateDb, ctx.whole.shared.settings.calibration.a4, cfg.detector);
       renderGateChannel();
       cents = [];
       btn.textContent = tg.stop;
@@ -342,6 +343,15 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
       if (!st.input) return void start();
       stop();
       setStatus(tg.stopped);
+    });
+    const detSel = $<HTMLSelectElement>("[data-detector]");
+    detSel.value = cfg.detector;
+    detSel.addEventListener("change", () => {
+      cfg.detector = detSel.value === "pitchy" ? "pitchy" : "yin";
+      ctx.save();
+      st.detections = []; // one series per method, so the medians compare
+      $("[data-detect]").textContent = tg.notYet;
+      if (tracker && st.input) tracker = new NoteTracker(st.input.sampleRate, cfg.gateDb, ctx.whole.shared.settings.calibration.a4, cfg.detector);
     });
     chSel.addEventListener("change", () => {
       cfg.channel = Number(chSel.value);

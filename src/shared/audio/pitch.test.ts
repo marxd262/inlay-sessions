@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GUITAR_6_STD } from "../instrument";
-import { centsOff, midiFromHz, nearestOpenString, positionsFor, rmsDb, yin } from "./pitch";
+import { centsOff, detector, mcleod, midiFromHz, nearestOpenString, positionsFor, rmsDb, yin } from "./pitch";
 import { noise, tone } from "./test-signals";
 
 const SR = 48000;
@@ -25,6 +25,15 @@ describe("yin", () => {
 });
 
 describe("conversions", () => {
+  it("pitchy (McLeod) finds the same tones; silence and noise give null", () => {
+    for (const hz of [82.41, 110, 440, 1046.5]) expect(mcleod(tone(hz), 48000)!.hz).toBeCloseTo(hz, 0);
+    expect(mcleod(tone(110, { harmonics: [0.3, 1] }), 48000)!.hz).toBeCloseTo(110, 0); // no octave error
+    expect(mcleod(new Float32Array(2048), 48000)).toBeNull();
+    expect(mcleod(noise(2048), 48000)).toBeNull();
+    expect(detector("pitchy")).toBe(mcleod);
+    expect(detector("yin")).toBe(yin);
+  });
+
   it("midi and cents", () => {
     expect(midiFromHz(440)).toBe(69);
     expect(centsOff(445)).toBe(20);

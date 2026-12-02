@@ -35,6 +35,13 @@ describe("GuitarAnswers", () => {
     expect(answer()).toBe(68);
   });
 
+  it("answers with pitchy as detector too", () => {
+    const ga = new GuitarAnswers(48000, { warmupMs: 0, detector: "pitchy" });
+    feed(ga, quiet, 0, 64);
+    ga.arm(80, () => true);
+    expect(feed(ga, tone(110), 96, 600)[0]?.midi).toBe(45);
+  });
+
   it("without arm there is never an answer", () => {
     const ga = new GuitarAnswers(48000, { warmupMs: 0 });
     feed(ga, quiet, 0, 0);

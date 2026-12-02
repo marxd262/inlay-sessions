@@ -30,7 +30,7 @@ const defaultSettings = (): SharedSettings => ({
   naming: "en",
   tracker: { auto: true, collapsed: false },
   persistAsked: false,
-  input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: GATE_DB },
+  input: { deviceId: null, deviceLabel: null, channel: 1, gateDb: GATE_DB, detector: "yin" },
   calibration: { inputType: "di", floorRms: null, latencySec: null, bleed: null, bleedMeasured: false, a4: 440 },
 });
 
@@ -87,6 +87,7 @@ export function normalizeSettings(raw: unknown): SharedSettings {
       deviceLabel: typeof inp.deviceLabel === "string" ? inp.deviceLabel : null,
       channel: Number.isInteger(inp.channel) && inp.channel >= 1 && inp.channel <= 32 ? inp.channel : d.input.channel,
       gateDb: fin(inp.gateDb) ? Math.round(Math.min(-10, Math.max(-80, inp.gateDb))) : d.input.gateDb,
+      detector: inp.detector === "pitchy" ? "pitchy" : "yin",
     },
     calibration: {
       inputType: c.inputType === "mic" ? "mic" : "di",

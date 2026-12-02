@@ -29,6 +29,15 @@ describe("NoteTracker", () => {
     expect(at440.frame(tone(442), 48).cents).toBe(8); // 442 Hz is 7.85 c above A4 = 440
   });
 
+  it("with pitchy as detector a note becomes stable the same way (Phase 4 comparison)", () => {
+    const nt = new NoteTracker(48000, GATE_DB, 440, "pitchy");
+    nt.frame(quiet, 0);
+    for (const t of [16, 32]) nt.frame(tone(110), t);
+    const f = nt.frame(tone(110), 48);
+    expect(f.stable).toBe(45);
+    expect(f.detectionMs).toBe(32);
+  });
+
   it("below the gate nothing is shown", () => {
     const nt = new NoteTracker(48000);
     const f = nt.frame(tone(110).map((v) => v * 0.001), 0);

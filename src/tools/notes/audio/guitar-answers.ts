@@ -1,3 +1,4 @@
+import type { Detector } from "../../../shared/audio/pitch";
 import { GATE_DB, type NoteFrame, NoteTracker } from "../../../shared/audio/note-tracker";
 
 /** A played answer: the MIDI note and the moment of its pluck. */
@@ -22,8 +23,8 @@ export class GuitarAnswers {
   private firstAt: number | null = null;
   private win: { at: number; first: number | null } | null = null;
 
-  constructor(sampleRate: number, opts: { warmupMs?: number; gateDb?: number; a4?: number } = {}) {
-    this.tracker = new NoteTracker(sampleRate, opts.gateDb ?? GATE_DB, opts.a4);
+  constructor(sampleRate: number, opts: { warmupMs?: number; gateDb?: number; a4?: number; detector?: Detector } = {}) {
+    this.tracker = new NoteTracker(sampleRate, opts.gateDb ?? GATE_DB, opts.a4, opts.detector);
     this.warmupMs = opts.warmupMs ?? WARMUP_MS;
   }
 

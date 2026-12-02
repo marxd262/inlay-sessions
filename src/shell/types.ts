@@ -16,7 +16,7 @@ export type SharedSettings = {
   tracker: { auto: boolean; collapsed: boolean };
   persistAsked: boolean;
   /** The guitar input every tool uses; channel is 1-based. */
-  input: { deviceId: string | null; deviceLabel: string | null; channel: number; gateDb: number };
+  input: { deviceId: string | null; deviceLabel: string | null; channel: number; gateDb: number; detector: "yin" | "pitchy" };
   /** The measuring tools' calibration of that input (guitar page). */
   calibration: Calibration;
 };
