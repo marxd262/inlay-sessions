@@ -1,5 +1,6 @@
 // Starts Inlay Sessions: loads the whole state, renders the route, saves (debounced), keeps tabs in sync and runs the
 // practice-time bar. Pages of the shell itself come from shellPages; tools bring their own.
+import { mountSettingsMenu } from "./settings-menu";
 import { dataPage } from "./data-page";
 import { guitarPage } from "./guitar-page";
 import { homePage } from "./home";
@@ -194,10 +195,15 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
     applyState();
     onLocale();
     render();
+    menu?.refresh(); // its language may have changed
     showNotice(t().takenOver); // the page was rebuilt from another tab's save: say why
   }
 
-  const onHash = () => render();
+  let menu: ReturnType<typeof mountSettingsMenu> | undefined; // mounted after the first page
+  const onHash = () => {
+    menu?.refresh(true); // a new page closes the settings menu
+    render();
+  };
   const onPageHide = () => void flush();
   const onVisibility = () => document.visibilityState === "hidden" && void flush();
   window.addEventListener("hashchange", onHash);
@@ -220,6 +226,16 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   stopSkeleton();
   render();
+  // the gear at the top right of every page; a change is stored, applied and drawn at once
+  menu = mountSettingsMenu({
+    settings: () => whole.shared.settings,
+    changed: () => {
+      save();
+      applyState();
+      onLocale();
+      render();
+    },
+  });
   if (legacy.failed.length) showNotice(t().legacyFailed);
   else if (legacy.imported.length) showNotice(t().legacyImported);
   if (opts.pwa) registerPwa(); // offline and install, only on the hosted version
@@ -239,6 +255,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("storage", onStorage);
       banner.remove();
+      menu?.destroy();
     },
     area: () => area,
     ctx: (id: string) => ctx(tools.find((tool) => tool.id === id)!),

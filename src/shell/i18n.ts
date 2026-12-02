@@ -32,6 +32,7 @@ const de = {
   days: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
   /** Practice time outside any tool (start page, practice time, data). */
   shellArea: "Inlay Sessions",
+  settings: "Einstellungen",
   home: {
     language: "Sprache",
     theme: "Design",
@@ -260,6 +261,7 @@ const en: Dict = {
   },
   days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   shellArea: "Inlay Sessions",
+  settings: "Settings",
   home: {
     language: "Language",
     theme: "Design",

@@ -2,20 +2,18 @@
 // on which days you practised (figures, the week per tool, the year as a calendar), and the backup reminder.
 import { durationText, esc, kbd } from "../shared/fmt";
 import { ICON } from "../shared/icons";
-import { LANG_NAMES, NAMING_NAMES, t } from "./i18n";
+import { t } from "./i18n";
 import { logoMark } from "./logo";
 import { periodTotals, streak, weekByTool, yearCells } from "./practice-stats";
 import { dayBars, toolKeys, toolSplit } from "./practice-view";
 import { storageUsage } from "./storage-stats";
-import type { Lang, Naming, ShellCtx, ShellPage, Theme } from "./types";
+import type { ShellCtx, ShellPage } from "./types";
 
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
 let removeKeys: (() => void) | undefined; // the current render's key listener
 const CALENDAR_WEEKS = 26; // half a year; older ones are paged (styles.css has the same column count)
 let calendarBack = 0; // windows back from the newest; a new render starts at the newest
-const options = (names: Record<string, string>, cur: string) =>
-  Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");
 
 /** Three months as weeks (columns) of Monday…Sunday, month names over the weeks a month starts in, paged with ‹ ›. */
 function yearHtml(ctx: ShellCtx, now: number): string {
@@ -74,11 +72,6 @@ export const homePage: ShellPage = (root, ctx) => {
   root.innerHTML = `
     <header class="home-head">
       <h1 class="wordmark">${logoMark(24)}${tr.name}</h1>
-      <section class="backup">
-        <label class="pick">${th.language} <select data-lang>${options(LANG_NAMES, s.lang)}</select></label>
-        <label class="pick">${th.naming} <select data-naming>${options(NAMING_NAMES, s.naming)}</select></label>
-        <label class="pick">${th.theme} <select data-theme-select>${options(th.themes, s.theme)}</select></label>
-      </section>
     </header>
     <div class="lede-row"><p class="lede">${tr.claim}</p>${backupHint}</div>
     ${ctx.storage !== "indexeddb" && usage > 0.8 ? `<p class="warn" role="alert"><a href="#/daten">${th.storageWarn(Math.round(usage * 100))}</a></p>` : ""}
@@ -121,17 +114,6 @@ export const homePage: ShellPage = (root, ctx) => {
     card.querySelector("[data-year-next]")!.addEventListener("click", page(-1));
   };
   bindCalendar();
-
-  const pick = <T extends string>(sel: string, set: (v: T) => void) =>
-    root.querySelector<HTMLSelectElement>(sel)!.addEventListener("change", (e) => {
-      set((e.target as HTMLSelectElement).value as T);
-      ctx.save();
-      ctx.onLocale(); // applies language, note names and design, and rebuilds the shared chrome
-      homePage(root, ctx);
-    });
-  pick<Lang>("[data-lang]", (v) => (s.lang = v));
-  pick<Naming>("[data-naming]", (v) => (s.naming = v));
-  pick<Theme>("[data-theme-select]", (v) => (s.theme = v));
 
   // keys 1…n open the tools, as the mode keys did on NoteLearner's start page; n+1 opens Allgemein
   const onKey = (e: KeyboardEvent) => {

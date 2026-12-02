@@ -64,6 +64,11 @@ body {
   font-variant-emoji: text; /* ♯ and ♭ as text glyphs, never as coloured emoji */
 }
 #app { max-width: 1200px; margin: 0 auto; padding: var(--space-8); }
+/* the shell's top row over every page: the settings gear on the content's right edge, level with the back link */
+.shell-top { position: absolute; top: 0; left: 0; right: 0; z-index: var(--z-menu); pointer-events: none; }
+.shell-top-row { max-width: 1200px; margin: 0 auto; padding: 28px var(--space-8) 0; display: flex; justify-content: flex-end; }
+.shell-top .settings-wrap { pointer-events: auto; }
+.shell-top .settings-pop select { width: 168px; } /* the three choices one width, flush right */
 a { color: var(--text2); text-decoration: none; transition: color var(--dur) var(--ease); }
 a:hover { color: var(--text); }
 h1 { font-size: var(--fs-l); line-height: 1.2; font-weight: 500; margin: 0 0 var(--space-6); }
@@ -110,8 +115,6 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
 .wordmark { font-size: var(--fs-l); font-weight: 500; }
 .lede-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-6); }
 .lede { color: var(--text2); max-width: 576px; margin: 0; }
-.backup { display: flex; gap: var(--space-2); align-items: center; }
-.backup button, .backup .button { height: 32px; padding: 0 var(--space-3); font-size: var(--fs-s); }
 .msg { color: var(--muted); font-size: var(--fs-s); }
 .stand { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-6); }
 .stand-meta { display: flex; align-items: flex-end; gap: var(--space-6); margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }

@@ -117,6 +117,31 @@ describe("boot", () => {
     expect(document.querySelector("[data-notice]")?.textContent ?? "").not.toMatch(/Tab|tab/);
   });
 
+  it("the settings gear is on every page, once, and leaves with the app", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    expect(document.querySelectorAll("[data-app-settings-btn]")).toHaveLength(1);
+    location.hash = "#/zeit";
+    await until(() => handle!.area() === "shell");
+    expect(document.querySelectorAll("[data-app-settings-btn]")).toHaveLength(1);
+    handle.destroy();
+    handle = undefined;
+    expect(document.querySelector("[data-app-settings-btn]")).toBeNull();
+  });
+
+  it("a setting changed in the menu is stored and the page shows it at once", async () => {
+    location.hash = "#/";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    await wait(50);
+    document.querySelector<HTMLButtonElement>("[data-app-settings-btn]")!.click();
+    const lang = document.querySelector<HTMLSelectElement>("[data-lang]")!;
+    lang.value = lang.value === "de" ? "en" : "de";
+    lang.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(handle.whole().shared.settings.lang).toBe(lang.value);
+    expect(app().querySelector("h1")!.textContent).toContain("Inlay Sessions");
+    expect(app().textContent).toContain(lang.value === "en" ? "Practice time" : "Übungszeit");
+  });
+
   it("takes over old data once on the first start and says so", async () => {
     localStorage.setItem("old-test", JSON.stringify({ n: 7, rows: [1] }));
     location.hash = "#/test";

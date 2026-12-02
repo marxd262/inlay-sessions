@@ -69,46 +69,21 @@ describe("shell start page", () => {
     root.remove();
   });
 
-  it("after a change and leaving the page, key 1 no longer opens a tool (solfège answers Do with 1)", () => {
+  it("after a re-render and leaving the page, key 1 no longer opens a tool (solfège answers Do with 1)", () => {
     const ctx = shellCtx();
     const root = document.createElement("div");
+    homePage(root, ctx); // a settings change re-renders the page
     const cleanup = homePage(root, ctx);
-    const sel = root.querySelector<HTMLSelectElement>("[data-naming]")!;
-    sel.value = "solfege";
-    sel.dispatchEvent(new Event("change"));
     cleanup?.();
     location.hash = "#/somewhere";
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
     expect(location.hash).toBe("#/somewhere");
   });
 
-  it("switching the language stores it, saves and rebuilds", () => {
-    // boot's onLocale applies the stored settings; do the same here
-    const ctx = shellCtx(undefined, undefined, { onLocale: vi.fn(() => setLocale(ctx.whole.shared.settings.lang, "en")) });
+  it("the header is the name only: language, note names and design live in the settings menu (the gear)", () => {
     const root = document.createElement("div");
-    homePage(root, ctx);
-    const sel = root.querySelector<HTMLSelectElement>("[data-lang]")!;
-    sel.value = "en";
-    sel.dispatchEvent(new Event("change"));
-    expect(ctx.whole.shared.settings.lang).toBe("en");
-    expect(ctx.save).toHaveBeenCalled();
-    expect(ctx.onLocale).toHaveBeenCalled();
-    expect(root.querySelector("[data-lang]")!.closest("label")!.textContent).toContain("Language");
-  });
-
-  it("switching design and note names stores them", () => {
-    const ctx = shellCtx();
-    const root = document.createElement("div");
-    homePage(root, ctx);
-    const change = (sel: string, v: string) => {
-      const el = root.querySelector<HTMLSelectElement>(sel)!;
-      el.value = v;
-      el.dispatchEvent(new Event("change"));
-    };
-    change("[data-theme-select]", "dark");
-    change("[data-naming]", "solfege");
-    expect(ctx.whole.shared.settings.theme).toBe("dark");
-    expect(ctx.whole.shared.settings.naming).toBe("solfege");
+    homePage(root, shellCtx());
+    expect(root.querySelector("[data-lang], [data-naming], [data-theme-select]")).toBeNull();
   });
 
   it("fresh start page: no practice yet", () => {
