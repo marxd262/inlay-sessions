@@ -10,8 +10,10 @@ button.quiet:hover { background: var(--raised); color: var(--text); }
 .mode-uebungen { background: var(--raised); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
 .mode-uebungen .tool-head svg { color: var(--accent); }
 @media (hover: hover) and (pointer: fine) { .mode-uebungen:hover { background: var(--hover); border-color: color-mix(in srgb, var(--accent) 50%, transparent); } }
-.piece-strip span.started { background: color-mix(in srgb, var(--accent) 45%, var(--raised)); }
-.piece-strip span.done { background: var(--ok); }
+.mode-uebungen .piece-strip { grid-template-columns: repeat(16, 1fr); grid-auto-rows: 12px; gap: 3px; }
+.mode-uebungen .piece-strip span { background: var(--line-strong); }
+.mode-uebungen .piece-strip span.started { background: color-mix(in srgb, var(--accent) 45%, var(--raised)); }
+.mode-uebungen .piece-strip span.done { background: var(--ok); }
 .tool-uebungen { background: var(--tool-uebungen); }
 .tool-frei { background: var(--tool-frei); }
 td.num, th.num { text-align: right; white-space: nowrap; }

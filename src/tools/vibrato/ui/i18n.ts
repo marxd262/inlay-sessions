@@ -26,7 +26,7 @@ const de = {
     tools: {
       uebungen: ["Übungen", "Geführte Übungen aus dem Kurs, mit Klick, Zielen und drei Durchgängen pro Übung"],
       frei: ["Frei spielen", "Jeden gehaltenen Ton messen: Rate, Breite, Gleichmaß und Lage"],
-      fortschritt: ["Fortschritt", "Entwicklung pro Übung, Übungszeit, Daten und Gitarre"],
+      fortschritt: ["Fortschritt", "Entwicklung pro Übung und Übungszeit"],
     } as Record<string, [string, string]>,
     meta: {
       uebungen: (passed: number, total: number) => `${passed} von ${total} Übungen bestanden`,
@@ -421,7 +421,7 @@ const en: Dict = {
     tools: {
       uebungen: ["Exercises", "Guided exercises from the course, with click, targets and three runs per exercise"],
       frei: ["Free play", "Measure any held note: rate, width, evenness and position"],
-      fortschritt: ["Progress", "Development per exercise, practice time, data and guitar"],
+      fortschritt: ["Progress", "Development per exercise and practice time"],
     },
     meta: {
       uebungen: (passed, total) => `${passed} of ${total} exercises passed`,

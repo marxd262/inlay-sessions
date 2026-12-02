@@ -1,4 +1,4 @@
-// node scripts/file-check.mjs [file.html …]  (default: dist/index.html dist/notes.html)
+// node scripts/file-check.mjs [file.html …]  (default: the four built files in dist/)
 // Opens each built file over file:// in headless Edge (DevTools protocol through Node's built-in WebSocket, no
 // dependencies), waits for the app to render, and fails on uncaught errors or an empty page.
 import { spawn } from "node:child_process";

@@ -4,7 +4,7 @@ Guide for AI coding agents working on Inlay Sessions. Read this before changing 
 
 ## What this is
 
-A set of guitar practice tools on one shell. `npm run build` produces self-contained files (via `vite-plugin-singlefile`) that users open from disk over `file://`: `dist/index.html` with every tool and one file per tool (`dist/notes.html`). There is no server and no backend, and the app has no runtime dependencies. Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
+A set of guitar practice tools on one shell. `npm run build` produces self-contained files (via `vite-plugin-singlefile`) that users open from disk over `file://`: `dist/index.html` with every tool and one file per tool (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`). There is no server and no backend. The one runtime dependency is `pitchy` (with `fft.js`, both MIT) for the measuring layer; its license notice stays at the top of every HTML page (`src/shell/license.test.ts`). Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
 
 Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template strings. There is no framework, so do not add one.
 
@@ -14,8 +14,9 @@ Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template 
 npm install
 npm test                 # vitest run — the whole suite
 npx tsc --noEmit -p .    # type check (tests included)
-npm run build            # dist/index.html and dist/notes.html, one Vite run per file (scripts/build.mjs)
-npm run check:file       # opens both built files over file:// in headless Edge and fails on errors
+npm run build            # dist/index.html, notes.html, vibrato.html, bends.html: one Vite run per file (scripts/build.mjs)
+npm run check:file       # opens the four built files over file:// in headless Edge and fails on errors
+npm run sweep            # parameter sweep of the measuring layer (SWEEP=1 to run it)
 npm run dev              # dev server for the toolkit; npm run dev:notes for Inlay Notes alone
 ```
 
@@ -27,14 +28,18 @@ npm run dev              # dev server for the toolkit; npm run dev:notes for Inl
 
 | Folder | Responsibility |
 |---|---|
-| `src/shell/` | The app around the tools: `boot.ts` (load, render the route, debounced saving, tab sync, legacy imports), `router.ts`, `types.ts` (the tool contract), `whole.ts` (the stored state, normalization, export/import), `db.ts`/`persist.ts` (IndexedDB, localStorage fallback), `legacy.ts` (one-time takeover from old apps), `practice.ts` + `tracker.ts` (practice time), `practice-stats.ts` (figures, streak, week, year, tool colours), pages `home.ts` (start), and Allgemein (`general.ts` head and tabs): `practice-page.ts` (`#/zeit`), `log-page.ts` (`#/log`), `guitar-page.ts` (`#/gitarre`), `data-page.ts` (`#/daten`); and `i18n.ts`, `theme.ts`, `logo.ts` |
-| `src/shared/` | What shell and tools both use: `styles.css` (all design tokens, tool colours `--tool-1…6`), `icons.ts`, `fmt.ts`, `note-names.ts` (spelling of note names, set with the language), `instrument.ts`, `fretboard.ts`, `gate-meter.ts`, and `audio/` (guitar input: `input.ts`, `open-saved.ts`, YIN `pitch.ts`, `note-tracker.ts`, `test-signals.ts`, `deps.ts`) |
+| `src/shell/` | The app around the tools: `boot.ts` (load, render the route, debounced saving, tab sync, legacy imports), `router.ts`, `types.ts` (the tool contract), `whole.ts` (the stored state, normalization, export/import), `db.ts`/`persist.ts` (IndexedDB, localStorage fallback), `legacy.ts` (one-time takeover from old apps), `practice.ts` + `tracker.ts` (practice time), `practice-stats.ts` (figures, streak, week, year, tool colours), pages `home.ts` (start), and Allgemein (`general.ts` head and tabs): `practice-page.ts` (`#/zeit`), `log-page.ts` (`#/log`), `guitar-page.ts` (`#/gitarre`, with `calibration.ts`: connection, noise floor, delay, click bleed, A4 in `shared.settings.calibration`), `data-page.ts` (`#/daten`); `license.test.ts`; and `i18n.ts`, `theme.ts`, `logo.ts` |
+| `src/shared/` | What shell and tools both use: `styles.css` (all design tokens, tool colours `--tool-1…6`), `icons.ts`, `fmt.ts`, `note-names.ts` (spelling of note names, set with the language), `instrument.ts`, `fretboard.ts`, `gate-meter.ts`, `audio/` (guitar input: `input.ts`, `hub.ts` the shared input, `capture.ts` gapless chunks for measuring, `open-saved.ts`, YIN `pitch.ts`, `note-tracker.ts`, `test-signals.ts`, `deps.ts`), and `measure/` (the measuring layer from the Vibrato Coach: `engine.ts` on the shared input, pitchy `tracker.ts`, `analysis.ts` vibrato/bend/contour, `timing.ts` latency and bleed, `clicks.ts`, `params.ts` with the source of every value, verification `cases.ts`, and `ui/` the input row and the live curve) |
 | `src/tools/notes/` | Inlay Notes (formerly NoteLearner): `tool.ts` (the tool object), `data.ts` (its stored part), `legacy.ts`/`legacy-db.ts` (reading NoteLearner's data), `core/`, `drill/`, `audio/` (answers and the answer voice), `ui/` |
-| `src/entries/` | `toolkit.ts` and `notes.ts`: which tools a build boots |
+| `src/tools/vibrato/` | Inlay Vibrato Coach: `tool.ts`, `data.ts` (settings as a value, runs as rows in `vibrato.attempts`), `exercises/` (config, grading, trends), `ui/`, `styles.css` (its own page pieces) |
+| `src/tools/bends/` | Inlay Bend Coach: one measuring page (`ui/measure.ts`, `measureBend`); stores only the target, the table lasts for the session |
+| `src/entries/` | `toolkit.ts` and one per tool (`notes.ts`, `vibrato.ts`, `bends.ts`): which tools a build boots |
 | `public/` | Copied next to `index.html` (toolkit build only): `sw.js` (service worker, network first), `manifest.webmanifest`, `icons/*.png`. Registered by `src/shell/pwa.ts` only on https/localhost |
 | `scripts/` | `build.mjs`, `file-check.mjs`, `make-icons.mjs` (renders `public/icons/*.png` from the Inlay mark; run it after changing the mark) |
 
-**The shell never imports a tool** (`src/shell/boundary.test.ts` checks it). Logic lives without DOM access where it can and is tested directly.
+**The shell never imports a tool, and no tool imports another tool** (`src/shell/boundary.test.ts` checks both). What two tools need goes to `src/shared/`.
+
+**One guitar input for all tools.** Pages open the input through `openShared` (`src/shared/audio/hub.ts`) and close their handle when they leave; the device stays open for 1.5 s, so moving between pages and tools does not reopen it. Another device id reopens it and tells the other holders (`onEnded`). Notes reads the analysers (`read`); the measuring layer subscribes to gapless chunks (`onChunk`, `setChannel`), and the recorder is only built once someone subscribes. Note detection (Notes) and the measuring layer (vibrato, bends) stay separate: only the input is shared. Channels are 1-based in the settings, 0-based in the audio code. Logic lives without DOM access where it can and is tested directly.
 
 ## Adding a tool
 
@@ -44,7 +49,7 @@ A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`)
 - `data`: `defaults`, `normalize` (untrusted input, field by field), `serialize` (compact JSON), optional `growth`, and an `idb` adapter: values as `kv`, rows in its own stores (`stores`, `write` only what changed, `committed`, `forget`, `load`). A new row store needs `DB_VERSION` in `src/shell/db.ts` bumped.
 - Optional: `summary` (one line on the start-page tile), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it), `liftShared` (hand settings the tool stored itself before they became shared to the shell, e.g. Notes' guitar input).
 - Pages get a `ToolCtx`: `shared` (settings incl. the guitar input, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`, and `practiceView(el)`, which draws the tool's own practice time by area (its progress shows that, editing stays in Allgemein › Log).
-- Language, design, note names, the guitar input, practice time and backups belong to the shell (Allgemein); a tool does not store its own copies or pages for them.
+- Language, design, note names, the guitar input and its calibration, practice time and backups belong to the shell (Allgemein); a tool does not store its own copies or pages for them.
 
 ## Conventions
 
@@ -90,7 +95,7 @@ Paths in this section are inside `src/tools/notes/`.
 
 ## Verifying UI changes
 
-Unit tests cover behaviour, so check layout in a real browser after visual changes: build, open `dist/index.html` (and `dist/notes.html`), and try both themes.
+Unit tests cover behaviour, so check layout in a real browser after visual changes: build, open `dist/index.html` (and the tool files), and try both themes.
 
 For guitar input without a guitar, Chromium can play a WAV file as the microphone:
 

@@ -7,9 +7,11 @@ A set of guitar practice tools in one place, sharing one design, one set of sett
 **Tools**
 
 - **Inlay Notes**: learn the notes on the fretboard. Drill with a metronome, cards in both directions, weak spots, a heatmap of your progress, and optional guitar input through an audio interface. (Formerly NoteLearner; your NoteLearner progress is carried over on the first start.)
-- Coming next: Inlay Vibrato Coach, Inlay Bend Coach, Inlay Metronome.
+- **Inlay Vibrato Coach**: measure vibrato against the targets of a vibrato course. Guided exercises with a click and passing rules, free play that measures every held note (rate, width, evenness, centre), and how each value develops.
+- **Inlay Bend Coach**: measure bends. Pick a target (½, 1, 1½ or 2 tones) and see for each bend the step you actually reached, the time to the target, overshoot, the hold, the release and the landing.
+- Coming next: Inlay Metronome.
 
-**Shared by all tools**: language (English, German), design (system, light, dark), note names (C D E F G A B, German H, solfège) and the practice-time bar with stopwatch and timer. The start page shows today, the last 7 and 30 days, your streak, this week per tool and your year as a calendar. **General** holds the practice time per tool, the log of all entries, the guitar input (device, channel, noise gate, tuner) and the data (storage, safety checks, backup and import).
+**Shared by all tools**: language (English, German), design (system, light, dark), note names (C D E F G A B, German H, solfège) and the practice-time bar with stopwatch and timer. The start page shows today, the last 7 and 30 days, your streak, this week per tool and your year as a calendar. **General** holds the practice time per tool, the log of all entries, the guitar input (device, channel, noise gate, tuner, and the calibration the measuring tools use: connection, noise floor, delay, click bleed, concert pitch) and the data (storage, safety checks, backup and import).
 
 ## Getting started
 
@@ -22,9 +24,9 @@ npm install
 npm run build
 ```
 
-Then open `dist/index.html` (all tools) or `dist/notes.html` (Inlay Notes alone) in your browser. Each file is self-contained. In Chromium-based browsers, files opened from disk share their data; the online version keeps its own, so move it with export/import under *Data*.
+Then open `dist/index.html` (all tools) or one tool alone (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`) in your browser. Each file is self-contained. In Chromium-based browsers, files opened from disk share their data; the online version keeps its own, so move it with export/import under *Data*.
 
-For guitar input the browser asks for microphone access. Choose your audio interface as the input.
+For guitar input the browser asks for microphone access. Choose your audio interface as the input. All tools share one open input: moving between them does not ask again or reopen the device.
 
 ## Development
 
@@ -33,13 +35,14 @@ For guitar input the browser asks for microphone access. Choose your audio inter
 | `npm run dev` | Development server for the toolkit; `npm run dev:notes` for Inlay Notes alone |
 | `npm test` | Tests (Vitest) |
 | `npx tsc --noEmit -p .` | Type check |
-| `npm run build` | `dist/index.html` and `dist/notes.html` |
-| `npm run check:file` | Opens both built files over `file://` in headless Edge |
+| `npm run build` | `dist/index.html` and one file per tool (`notes.html`, `vibrato.html`, `bends.html`) |
+| `npm run check:file` | Opens the built files over `file://` in headless Edge |
+| `npm run sweep` | Parameter sweep of the measuring layer (prints the verification table per candidate value) |
 
 On Windows, run the tests from a path with an uppercase drive letter (`C:\…`, not `c:\…`).
 
-Layout: `src/shell` (start, routing, storage, practice time, data), `src/shared` (styles, icons, formatting, note names), `src/tools/<tool>` (one folder per tool), `src/entries` (which tools a build contains). See [AGENTS.md](AGENTS.md) for how a tool plugs in. Decisions and designs (in German) are in [`docs/design`](docs/design) and [`docs/superpowers/specs`](docs/superpowers/specs); NoteLearner's are in [`docs/notes`](docs/notes).
+Layout: `src/shell` (start, routing, storage, practice time, guitar page with calibration, data), `src/shared` (styles, icons, formatting, note names, `audio/` the shared guitar input, `measure/` the measuring layer for vibrato and bends), `src/tools/<tool>` (one folder per tool), `src/entries` (which tools a build contains). See [AGENTS.md](AGENTS.md) for how a tool plugs in. Decisions and designs (in German) are in [`docs/design`](docs/design) and [`docs/superpowers/specs`](docs/superpowers/specs); NoteLearner's are in [`docs/notes`](docs/notes).
 
 ## License
 
-[GPL-3.0-or-later](LICENSE)
+[GPL-3.0-or-later](LICENSE). The built pages contain [pitchy](https://github.com/ianprime0509/pitchy) and [fft.js](https://github.com/indutny/fft.js) (both MIT); their notice is at the top of each HTML file.
