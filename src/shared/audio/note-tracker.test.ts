@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NoteTracker } from "./note-tracker";
+import { GATE_DB, NoteTracker } from "./note-tracker";
 import { noise, tone } from "./test-signals";
 
 const quiet = new Float32Array(2048);
@@ -14,6 +14,19 @@ describe("NoteTracker", () => {
     expect(f3.stable).toBe(45);
     expect(f3.detectionMs).toBe(32);
     expect(nt.frame(tone(110), 64).detectionMs).toBeNull();
+  });
+
+  it("the note and its cents follow the concert pitch A4 (shared calibration); 440 Hz when none is given", () => {
+    const at442 = new NoteTracker(48000, GATE_DB, 442);
+    at442.frame(quiet, 0);
+    let f = at442.frame(tone(442), 16);
+    for (const t of [32, 48]) f = at442.frame(tone(442), t);
+    expect(f.stable).toBe(69);
+    expect(f.cents).toBe(0);
+    const at440 = new NoteTracker(48000);
+    at440.frame(quiet, 0);
+    for (const t of [16, 32]) at440.frame(tone(442), t);
+    expect(at440.frame(tone(442), 48).cents).toBe(8); // 442 Hz is 7.85 c above A4 = 440
   });
 
   it("below the gate nothing is shown", () => {

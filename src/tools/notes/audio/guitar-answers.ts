@@ -22,8 +22,8 @@ export class GuitarAnswers {
   private firstAt: number | null = null;
   private win: { at: number; first: number | null } | null = null;
 
-  constructor(sampleRate: number, opts: { warmupMs?: number; gateDb?: number } = {}) {
-    this.tracker = new NoteTracker(sampleRate, opts.gateDb ?? GATE_DB);
+  constructor(sampleRate: number, opts: { warmupMs?: number; gateDb?: number; a4?: number } = {}) {
+    this.tracker = new NoteTracker(sampleRate, opts.gateDb ?? GATE_DB, opts.a4);
     this.warmupMs = opts.warmupMs ?? WARMUP_MS;
   }
 

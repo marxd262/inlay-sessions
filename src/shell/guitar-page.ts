@@ -257,7 +257,7 @@ export function createGuitarPage(deps: Partial<GuitarDeps> = {}): ShellPage {
       $("[data-filters]").innerHTML = `${tg.filters} ${flag(tg.echo, f.echoCancellation)} ${flag(tg.noise, f.noiseSuppression)} ${flag(tg.agc, f.autoGainControl)}`;
       if ([f.echoCancellation, f.noiseSuppression, f.autoGainControl].includes(true))
         setStatus([$("[data-status]").textContent, tg.filterOn].filter(Boolean).join(" · ")); // visible, not only a tooltip
-      tracker = new NoteTracker(inp.sampleRate, cfg.gateDb);
+      tracker = new NoteTracker(inp.sampleRate, cfg.gateDb, ctx.whole.shared.settings.calibration.a4);
       renderGateChannel();
       cents = [];
       btn.textContent = tg.stop;

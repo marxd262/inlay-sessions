@@ -137,7 +137,7 @@ export function createGuitarInput(opts: {
       const m = r.input;
       mic = m;
       err = null;
-      answers = new GuitarAnswers(m.sampleRate, { gateDb: cfg.gateDb });
+      answers = new GuitarAnswers(m.sampleRate, { gateDb: cfg.gateDb, a4: app.shared.settings.calibration.a4 });
       buf = new Float32Array(m.bufferSize);
       if (cfg.channel > m.channels) cfg.channel = 1;
       cfg.deviceId = m.deviceId;

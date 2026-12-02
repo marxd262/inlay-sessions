@@ -46,11 +46,12 @@ export function yin(buf: Float32Array, sampleRate: number, opts: { minHz?: numbe
   return { hz: sampleRate / (tau + Math.max(-1, Math.min(1, shift))), clarity };
 }
 
-export const midiFromHz = (hz: number): number => 69 + 12 * Math.log2(hz / 440);
+/** a4: the concert pitch (shared calibration); 440 Hz unless the guitar is tuned to another. */
+export const midiFromHz = (hz: number, a4 = 440): number => 69 + 12 * Math.log2(hz / a4);
 
-/** Cents from the nearest equal-tempered note (A4 = 440 Hz), −50 … +50. */
-export function centsOff(hz: number): number {
-  const m = midiFromHz(hz);
+/** Cents from the nearest equal-tempered note at concert pitch a4, −50 … +50. */
+export function centsOff(hz: number, a4 = 440): number {
+  const m = midiFromHz(hz, a4);
   return Math.round(100 * (m - Math.round(m))) || 0;
 }
 

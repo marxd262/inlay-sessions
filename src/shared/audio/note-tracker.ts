@@ -31,7 +31,7 @@ export class NoteTracker {
   private recent: { t: number; db: number }[] = []; // levels of the last ONSET_LOOKBACK_MS
   private lastOnset = -Infinity;
 
-  constructor(private sampleRate: number, private gate = GATE_DB) {}
+  constructor(private sampleRate: number, private gate = GATE_DB, private a4 = 440) {}
 
   get gateDb(): number {
     return this.gate;
@@ -84,7 +84,7 @@ export class NoteTracker {
     if (this.onsetAt !== null && tMs - this.onsetAt > ONSET_TIMEOUT_MS) this.onsetAt = null;
 
     const p = loud ? yin(buf, this.sampleRate) : null;
-    const midi = p ? Math.round(midiFromHz(p.hz)) : null;
+    const midi = p ? Math.round(midiFromHz(p.hz, this.a4)) : null;
     if (midi !== null && midi === this.last) this.count++;
     else {
       this.last = midi;
@@ -96,6 +96,6 @@ export class NoteTracker {
       detectionMs = tMs - this.onsetAt;
       this.onsetAt = null;
     }
-    return { db, hz: p?.hz ?? null, cents: p ? centsOff(p.hz) : null, stable, detectionMs, fresh: stable !== null && this.count === STABLE_FRAMES, onset };
+    return { db, hz: p?.hz ?? null, cents: p ? centsOff(p.hz, this.a4) : null, stable, detectionMs, fresh: stable !== null && this.count === STABLE_FRAMES, onset };
   }
 }

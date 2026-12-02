@@ -24,6 +24,17 @@ describe("NoteFrame.fresh", () => {
 });
 
 describe("GuitarAnswers", () => {
+  it("answers by the shared concert pitch: 419 Hz is A4 at A4 = 430, G#4 at 440", () => {
+    const answer = (a4?: number) => {
+      const ga = new GuitarAnswers(48000, { warmupMs: 0, a4 });
+      feed(ga, quiet, 0, 64);
+      ga.arm(80, () => true);
+      return feed(ga, tone(419), 96, 600)[0]?.midi;
+    };
+    expect(answer(430)).toBe(69);
+    expect(answer()).toBe(68);
+  });
+
   it("without arm there is never an answer", () => {
     const ga = new GuitarAnswers(48000, { warmupMs: 0 });
     feed(ga, quiet, 0, 0);
