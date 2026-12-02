@@ -142,6 +142,25 @@ describe("boot", () => {
     expect(app().textContent).toContain(lang.value === "en" ? "Practice time" : "Übungszeit");
   });
 
+  it("changing the design keeps the page running (a playing metronome is not rebuilt); note names and language redraw it", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    await wait(50);
+    const page = app().querySelector("[data-page]");
+    document.querySelector<HTMLButtonElement>("[data-app-settings-btn]")!.click();
+    const pick = (sel: string, v: string) => {
+      const el = document.querySelector<HTMLSelectElement>(sel)!;
+      el.value = v;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    pick("[data-theme-select]", "dark");
+    expect(handle.whole().shared.settings.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(app().querySelector("[data-page]")).toBe(page);
+    pick("[data-naming]", "solfege");
+    expect(app().querySelector("[data-page]")).not.toBe(page);
+  });
+
   it("takes over old data once on the first start and says so", async () => {
     localStorage.setItem("old-test", JSON.stringify({ n: 7, rows: [1] }));
     location.hash = "#/test";

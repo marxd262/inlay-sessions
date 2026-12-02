@@ -229,9 +229,10 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   // the gear at the top right of every page; a change is stored, applied and drawn at once
   menu = mountSettingsMenu({
     settings: () => whole.shared.settings,
-    changed: () => {
+    changed: (key) => {
       save();
       applyState();
+      if (key === "theme") return; // colours only: a playing metronome or a running drill keeps going
       onLocale();
       render();
     },

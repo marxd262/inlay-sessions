@@ -50,10 +50,23 @@ describe("the settings menu", () => {
     pick($("[data-naming]"), "solfege");
     pick($("[data-lang]"), "en");
     expect([settings.theme, settings.naming, settings.lang]).toEqual(["dark", "solfege", "en"]);
-    expect(changed).toHaveBeenCalledTimes(3);
+    expect(changed.mock.calls).toEqual([["theme"], ["naming"], ["lang"]]); // the app redraws only for what needs it
     expect($("[data-app-settings]").hidden).toBe(false);
     expect($("[data-lang]").closest("label")!.textContent).toContain("Language");
     expect(document.activeElement).toBe($("[data-lang]"));
+  });
+
+  it("Esc that closes the menu goes no further: a running drill or card round is not ended by it", () => {
+    const { $ } = mount();
+    const page = vi.fn();
+    window.addEventListener("keydown", page);
+    $<HTMLButtonElement>("[data-app-settings-btn]").click();
+    $("[data-app-settings] h2").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // focus left the selects
+    expect($("[data-app-settings]").hidden).toBe(true);
+    expect(page).not.toHaveBeenCalled();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // closed: Esc is the page's again
+    expect(page).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", page);
   });
 
   it("a click inside the open menu does not close it", () => {

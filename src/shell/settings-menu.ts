@@ -7,8 +7,10 @@ import type { Lang, Naming, SharedSettings, Theme } from "./types";
 const options = (names: Record<string, string>, cur: string) =>
   Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");
 
-/** changed: the app stores and applies the settings and draws the page again (boot). */
-export function mountSettingsMenu(o: { settings: () => SharedSettings; changed: () => void }) {
+export type SettingKey = "theme" | "naming" | "lang";
+
+/** changed: the app stores and applies the setting; only note names and language need the page drawn again (boot). */
+export function mountSettingsMenu(o: { settings: () => SharedSettings; changed: (key: SettingKey) => void }) {
   const host = document.createElement("div");
   host.className = "shell-top";
   document.body.prepend(host);
@@ -26,15 +28,15 @@ export function mountSettingsMenu(o: { settings: () => SharedSettings; changed: 
         <label>${th.language} <select data-lang>${options(LANG_NAMES, s.lang)}</select></label>
       </div></div></div>`;
     $("[data-app-settings-btn]").addEventListener("click", () => setOpen(!open));
-    const pick = <T extends string>(sel: string, set: (v: T) => void) =>
+    const pick = <T extends string>(sel: string, key: SettingKey, set: (v: T) => void) =>
       $<HTMLSelectElement>(sel).addEventListener("change", (e) => {
         set((e.target as HTMLSelectElement).value as T);
-        o.changed();
+        o.changed(key);
         render(sel); // the menu speaks the new language; the focus stays on the select
       });
-    pick<Theme>("[data-theme-select]", (v) => (s.theme = v));
-    pick<Naming>("[data-naming]", (v) => (s.naming = v));
-    pick<Lang>("[data-lang]", (v) => (s.lang = v));
+    pick<Theme>("[data-theme-select]", "theme", (v) => (s.theme = v));
+    pick<Naming>("[data-naming]", "naming", (v) => (s.naming = v));
+    pick<Lang>("[data-lang]", "lang", (v) => (s.lang = v));
     if (focus) $<HTMLElement>(focus).focus();
   }
   function setOpen(v: boolean, refocus = false) {
@@ -44,7 +46,8 @@ export function mountSettingsMenu(o: { settings: () => SharedSettings; changed: 
     if (open) $<HTMLSelectElement>("[data-app-settings] select").focus();
     else if (refocus) $<HTMLButtonElement>("[data-app-settings-btn]").focus();
   }
-  const onKey = (e: KeyboardEvent) => open && e.key === "Escape" && (e.preventDefault(), setOpen(false, true));
+  // the Esc that closes the menu is used up: it must not also end a running drill or card round (they listen on window)
+  const onKey = (e: KeyboardEvent) => open && e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), setOpen(false, true));
   const onDown = (e: Event) => open && !host.contains(e.target as Node) && setOpen(false);
   document.addEventListener("keydown", onKey);
   document.addEventListener("pointerdown", onDown, true);
