@@ -1,5 +1,5 @@
-// Metronome clicks with the lookahead pattern from Chris Wilson, "A Tale of Two Clocks": a JS timer wakes up every
-// 25 ms and schedules on the AudioContext clock every click due in the next 100 ms.
+// The coaches' clicks on the shared click engine (shared/clicks/engine.ts): its lookahead scheduler and voice.
+import { schedule, voice } from "../clicks/engine";
 import { SCHEDULER } from "./params";
 /** One scheduled click in AudioContext time. */
 export type Click = { t: number; accent: boolean; countIn: boolean; sub: boolean; bpm: number };
@@ -16,34 +16,25 @@ export type ClickPlayer = { stop(): void };
 /** next() yields clicks in time order (null = no more). onClick runs when a click is scheduled. */
 export function playClicks(ctx: AudioContext, next: () => Click | null, onClick?: (c: Click) => void): ClickPlayer {
   const nodes: OscillatorNode[] = [];
-  let pending = next();
-  const sound = (c: Click) => {
-    const kind = c.sub ? "sub" : c.accent ? "accent" : "beat";
-    const osc = ctx.createOscillator(), g = ctx.createGain(), d = SOUND.durSec.value;
-    osc.frequency.value = SOUND.hz.value[kind];
-    g.gain.setValueAtTime(SOUND.gain.value[kind], c.t);
-    g.gain.exponentialRampToValueAtTime(0.001, c.t + d);
-    osc.connect(g).connect(ctx.destination);
-    osc.start(c.t);
-    osc.stop(c.t + d);
-    osc.onended = () => nodes.splice(nodes.indexOf(osc), 1);
-    nodes.push(osc);
-  };
-  const tick = () => {
-    const until = ctx.currentTime + SCHEDULER.scheduleAheadSec.value;
-    while (pending && pending.t < until) {
-      if (pending.t >= ctx.currentTime) sound(pending); // a stalled thread drops late clicks instead of bunching them
-      onClick?.(pending);
-      pending = next();
-    }
-  };
-  const id = setInterval(tick, SCHEDULER.lookaheadMs.value);
-  tick();
+  const s = schedule(
+    ctx,
+    next,
+    (c, late) => {
+      if (!late) {
+        // a stalled thread drops late clicks instead of bunching them
+        const kind = c.sub ? "sub" : c.accent ? "accent" : "beat";
+        const osc = voice(ctx, c.t, { hz: SOUND.hz.value[kind], gain: SOUND.gain.value[kind], durSec: SOUND.durSec.value });
+        osc.onended = () => nodes.splice(nodes.indexOf(osc), 1);
+        nodes.push(osc);
+      }
+      onClick?.(c);
+    },
+    { lookaheadMs: SCHEDULER.lookaheadMs.value, aheadSec: SCHEDULER.scheduleAheadSec.value },
+  );
   return {
     stop() {
-      clearInterval(id);
+      s.stop();
       for (const o of [...nodes]) try { o.stop(); } catch { /* already stopped */ }
-      pending = null;
     },
   };
 }
