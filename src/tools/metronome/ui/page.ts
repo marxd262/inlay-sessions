@@ -47,9 +47,9 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
     <header class="home-head"><h1 class="wordmark">${logoMark(24)}${T.toolName}</h1></header>
     <nav class="tabs" aria-label="${T.modesLabel}">${(Object.keys(ROUTE) as Mode[]).map((m) => `<a href="${ROUTE[m]}"${m === mode ? ' aria-current="page"' : ""}>${T.modes[m]}</a>`).join("")}</nav>
     <div class="met-top">
-      <label class="pick">${T.sound} <select data-sound>${(["click", "beep", "wood"] as const).map((k) => `<option value="${k}"${k === s.sound ? " selected" : ""}>${T.sounds[k]}</option>`).join("")}</select></label>
+      <div class="field"><label for="met-sound">${T.sound}</label><select id="met-sound" data-sound>${(["click", "beep", "wood"] as const).map((k) => `<option value="${k}"${k === s.sound ? " selected" : ""}>${T.sounds[k]}</option>`).join("")}</select></div>
       <div data-slot-countin></div>
-      <label class="pick met-volume">${T.volume} <input type="range" min="0" max="100" step="1" data-volume value="${s.volume}"> <span data-volume-value>${s.volume} %</span></label>
+      <div class="field met-volume"><label for="met-volume">${T.volume}</label><span class="met-volume-row"><input id="met-volume" type="range" min="0" max="100" step="1" data-volume value="${s.volume}"><span data-volume-value>${s.volume} %</span></span></div>
     </div>
     <section class="met-stage">
       <div class="met-hero"><span class="met-flash" data-flash aria-hidden="true"></span><b data-hero>–</b><span data-hero-label>${T.bpm}</span></div>
@@ -62,7 +62,7 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
     </section>
     <section class="met-pattern" aria-label="${T.pattern.title}">
       <div class="met-pattern-head">
-        <label class="pick">${T.pattern.preset} <select data-preset></select></label>
+        <div class="field"><label for="met-preset">${T.pattern.preset}</label><select id="met-preset" data-preset></select></div>
         <div data-slot-beats></div><div data-slot-division></div>
         <span class="met-meta" data-slot-count></span>
         <button type="button" class="quiet" data-pattern-toggle aria-controls="met-pattern-body"></button>
@@ -130,9 +130,9 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
   } else if (mode === "ramp") {
     const start = bpmField("startBpm", T.fields.startBpm, () => s.ramp.startBpm, (v) => (s.ramp.startBpm = v));
     const stop = bpmField("stopBpm", T.fields.stopBpm, () => s.ramp.stopBpm, (v) => (s.ramp.stopBpm = v));
-    const modeSel = document.createElement("label");
-    modeSel.className = "pick";
-    modeSel.innerHTML = `${T.fields.scaleMode} <select data-scale-mode><option value="percent">${T.fields.scalePercent}</option><option value="fixed">${T.fields.scaleFixed}</option></select>`;
+    const modeSel = document.createElement("div");
+    modeSel.className = "field"; // title above, like the steppers next to it
+    modeSel.innerHTML = `<label for="scale-mode">${T.fields.scaleMode}</label><select id="scale-mode" data-scale-mode><option value="percent">${T.fields.scalePercent}</option><option value="fixed">${T.fields.scaleFixed}</option></select>`;
     const sel = modeSel.querySelector("select")!;
     sel.value = s.ramp.scaleMode;
     sel.addEventListener("change", () => ((s.ramp.scaleMode = sel.value === "fixed" ? "fixed" : "percent"), changed()));

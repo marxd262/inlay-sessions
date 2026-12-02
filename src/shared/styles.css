@@ -615,6 +615,7 @@ td.num { font-family: var(--mono); }
 /* stepper: one joined control (−5 − value ▾ tap + +5), an optional range slider under it, and its quick list */
 .field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .field > label { color: var(--text2); font-size: var(--fs-s); }
+.field > select { height: 36px; } /* as tall as a stepper beside it */
 .stepper { position: relative; display: inline-flex; align-items: stretch; }
 .stepper > button { height: 36px; min-width: 36px; padding: 0 var(--space-2); border-radius: 0; margin-left: -1px; font-variant-numeric: tabular-nums; }
 .stepper > button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }

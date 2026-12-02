@@ -83,6 +83,25 @@ describe("the metronome page", () => {
     expect(app.save).toHaveBeenCalled();
   });
 
+  it("ramp: the step kind is a field like the others, its title above it", () => {
+    const { $ } = mount("ramp");
+    const sel = $<HTMLSelectElement>("[data-scale-mode]");
+    const field = sel.closest(".field")!;
+    expect(field).not.toBeNull();
+    const label = field.querySelector<HTMLLabelElement>(":scope > label")!;
+    expect([label.textContent, label.htmlFor]).toEqual(["Schritt", sel.id]);
+  });
+
+  it("every control has its title above it: sound, volume and preset are fields like the steppers", () => {
+    const { $ } = mount();
+    for (const [sel, title] of [["[data-sound]", "Klang"], ["[data-volume]", "Lautstärke"], ["[data-preset]", "Vorlage"]] as const) {
+      const control = $(sel);
+      const label = control.closest(".field")?.querySelector<HTMLLabelElement>(":scope > label");
+      expect([label?.textContent, label?.htmlFor], sel).toEqual([title, control.id]);
+    }
+    expect($("[data-volume-value]").textContent).toBe("80 %");
+  });
+
   it("the keys are shown as keycaps", () => {
     const { $ } = mount();
     expect([...$("[data-keys]").querySelectorAll(".kbd")].map((k) => k.textContent)).toEqual(["Leertaste", "↑", "↓", "Shift"]);

@@ -103,6 +103,10 @@ describe("the start page", () => {
 });
 
 describe("Inlay Metronome's stylesheet", () => {
+  it("the fields of a mode line up at the top: titles and inputs on one height, a slider hangs below its own", () => {
+    const css = readFileSync("src/tools/metronome/styles.css", "utf8");
+    expect(css).toMatch(/\.met-fields \{[^}]*align-items: flex-start/);
+  });
   it("every rule is scoped to [data-tool=metronome]", () => {
     const sels = rules(readFileSync("src/tools/metronome/styles.css", "utf8")).filter((r) => !r.startsWith("@keyframes")).flatMap(selectorsOf);
     expect(sels.filter((s) => !s.startsWith('[data-tool="metronome"]'))).toEqual([]);
