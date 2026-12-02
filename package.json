@@ -11,7 +11,8 @@
     "dev:notes": "vite --open /notes.html",
     "check:file": "node scripts/file-check.mjs",
     "test": "vitest run",
-    "sweep": "vitest run src/shared/measure/choose-params.test.ts --silent=false"
+    "sweep": "vitest run src/shared/measure/choose-params.test.ts --silent=false",
+    "compare:pitch": "vitest run src/shared/audio/compare-detectors.test.ts --mode compare --silent=false"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.8",
