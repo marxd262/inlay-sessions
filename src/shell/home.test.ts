@@ -116,7 +116,7 @@ describe("shell start page", () => {
     homePage(root, shellCtx());
     for (const k of ["today", "d7", "d30"]) expect(root.querySelector(`[data-stat='${k}']`)!.textContent).toBe("0 min");
     expect(root.querySelector("[data-stat='streak']")!.textContent).toBe("0 Tage");
-    expect(root.querySelectorAll("[data-year] [data-level='0']:not([data-future])")).toHaveLength(91 - root.querySelectorAll("[data-year] [data-future]").length);
+    expect(root.querySelectorAll("[data-year] [data-level='0']:not([data-future])")).toHaveLength(182 - root.querySelectorAll("[data-year] [data-future]").length);
     expect(root.querySelectorAll("[data-year] [data-cell]:not([data-level='0'])")).toHaveLength(0);
     expect(root.querySelectorAll("[data-week-legend] .split-item")).toHaveLength(0);
   });
@@ -159,7 +159,7 @@ describe("shell start page", () => {
     expect(legend).toContain("Test Tool 30 min");
     expect(legend).toContain("Inlay Sessions 10 min");
     const year = root.querySelector<HTMLElement>("[data-year]")!;
-    expect(year.querySelectorAll("[data-cell]")).toHaveLength(91);
+    expect(year.querySelectorAll("[data-cell]")).toHaveLength(182);
     expect(year.getAttribute("aria-label")).toContain("2");
     expect(root.querySelector("[data-year-head]")!.textContent).toContain("2 Tage geübt");
   });
@@ -204,12 +204,12 @@ describe("shell start page", () => {
 
   it("the first week names its month only when the second does not start one (two names would overlap)", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-18T12:00:00"));
+    vi.setSystemTime(new Date("2027-02-17T12:00:00"));
     const root = document.createElement("div");
     homePage(root, shellCtx());
     const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent!.slice(0, 3), s.style.gridColumn]);
-    // 13 weeks from Monday, 24 August 2026: September starts in week 2, October in week 6, November in week 10
-    expect(labels).toEqual([["Sep", "2"], ["Okt", "6"], ["Nov", "10"]]);
+    // 26 weeks from Monday, 24 August 2026: September starts in week 2, so August is not named
+    expect(labels).toEqual([["Sep", "2"], ["Okt", "6"], ["Nov", "10"], ["Dez", "15"], ["Jan", "19"], ["Feb", "24"]]);
   });
 
   it("month names sit over the week a month starts in", () => {
@@ -218,11 +218,12 @@ describe("shell start page", () => {
     const root = document.createElement("div");
     homePage(root, shellCtx());
     const labels = [...root.querySelectorAll<HTMLElement>(".year-months span")].map((s) => [s.textContent!.slice(0, 3), s.style.gridColumn]);
-    // 13 weeks from Monday, 7 September 2026: October starts in week 4, November in week 8, December in week 13
-    expect(labels).toEqual([["Sep", "1"], ["Okt", "4"], ["Nov", "8"], ["Dez", "13"]]);
+    // half a year, 26 weeks from Monday, 8 June 2026
+    expect(labels).toEqual([["Jun", "1"], ["Jul", "4"], ["Aug", "8"], ["Sep", "13"], ["Okt", "17"], ["Nov", "21"], ["Dez", "26"]]);
+    expect(root.querySelector("[data-calendar] h2")!.textContent).toBe("Letzte 6 Monate");
   });
 
-  it("pages through the practice calendar three months at a time", () => {
+  it("pages through the practice calendar half a year at a time", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-03T12:00:00"));
     const ctx = shellCtx();
@@ -233,15 +234,13 @@ describe("shell start page", () => {
     const prev = () => root.querySelector<HTMLButtonElement>("[data-year-prev]")!;
     const next = () => root.querySelector<HTMLButtonElement>("[data-year-next]")!;
     expect(next().disabled).toBe(true); // nothing newer than now
-    expect(first()).toContain("7.9.2026".replace(/\./g, ".").split(".")[0]);
+    expect(first()).toContain("8. Juni 2026");
     const latest = first();
-    prev().click();
+    prev().click(); // the window with 2 April
     expect(first()).not.toBe(latest);
     expect(next().disabled).toBe(false);
-    prev().click(); // the window with 2 April
     expect(root.querySelector("[data-year-head]")!.textContent).toContain("1 Tag geübt");
     expect(prev().disabled).toBe(true); // no older practice
-    next().click();
     next().click();
     expect(first()).toBe(latest);
     homePage(root, ctx); // a new render starts at the newest window again

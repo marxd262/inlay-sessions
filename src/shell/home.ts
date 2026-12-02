@@ -12,7 +12,7 @@ import type { Lang, Naming, ShellCtx, ShellPage, Theme } from "./types";
 const DAY_MS = 86_400_000;
 const BACKUP_REMIND_DAYS = 14;
 let removeKeys: (() => void) | undefined; // the current render's key listener
-const CALENDAR_WEEKS = 13; // about three months; older ones are paged
+const CALENDAR_WEEKS = 26; // half a year; older ones are paged (styles.css has the same column count)
 let calendarBack = 0; // windows back from the newest; a new render starts at the newest
 const options = (names: Record<string, string>, cur: string) =>
   Object.entries(names).map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("");

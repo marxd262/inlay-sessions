@@ -93,10 +93,12 @@ describe("the start page", () => {
     expect(shared).toContain(".general-tile:hover");
     expect(shared).toContain(".general-tile:active");
   });
-  it("the practice calendar leads: wider than the week next to it, with larger cells", () => {
+  it("the practice calendar leads: wider than the week next to it; half a year of small cells", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");
     expect(css).toMatch(/\.home-overview \{[^}]*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 3fr\)/);
-    expect(css).toMatch(/\.year-months, \.year \{[^}]*repeat\(13, minmax\(10px, 32px\)\)/);
+    expect(css).toMatch(/\.year-months, \.year \{[^}]*repeat\(26, minmax\(8px, 16px\)\)/);
+    // a name over the last week runs to the left, inside the calendar, instead of being cut at its right edge
+    expect(css).toMatch(/\.year-months span\[style="grid-column:26"\] \{ justify-self: end; \}/);
   });
 });
 
