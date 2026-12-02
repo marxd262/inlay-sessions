@@ -11,7 +11,7 @@ Plan: [2026-12-02-phase-5-metronome.md](2026-12-02-phase-5-metronome.md). Commit
 - **Ein AudioContext:** einer für alle Besuche der Seite, erzeugt beim ersten Start (eine Nutzergeste).
 - **Pfeiltasten in der Ramp:** ändern das Ziel-Tempo, wie im Original.
 - **Test für blockiertes Audio:** nachgereicht, weil der Review Focus des Plans einen verlangt. Eine Mutationsprobe (ohne `showStopped`) lässt ihn fehlschlagen.
-- **Startkachel:** zeigt „120 BPM · ♩ Viertel“ statt „Weiter: <Modus> <BPM>“ aus dem Spec. Der zuletzt genutzte Modus wird nicht gespeichert. Kosten, falls falsch: Die Kachel spiegelt keine Ramp- oder Practice-Sitzung; kleine Folgeänderung.
+- **Startkachel:** zunächst „120 BPM · ♩ Viertel“ statt „Weiter: <Modus> <BPM>“ aus dem Spec. Auf Wunsch nachgezogen (`67ba660`): Der zuletzt gestartete Modus wird gespeichert, die Kachel zeigt „Weiter: Ramp 80 → 140 BPM“, und Kachel und Zifferntaste öffnen diesen Modus. Vor dem ersten Start bleibt „120 BPM · ♩ Viertel“.
 
 ## Abschluss-Review (opus), behoben mit Test (erst rot, dann grün)
 
