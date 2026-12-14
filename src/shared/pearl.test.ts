@@ -40,7 +40,8 @@ describe("mother of pearl (option B of the pearl study)", () => {
     expect(css).toMatch(/^\.primary, \.inseg button\[aria-pressed="true"\] \{ background: var\(--pearl-btn\); background-clip: var\(--pearl-btn-clip\); color: var\(--pearl-btn-text\);/m);
     const block = (i: number) => css.split("--pearl-btn:")[i];
     expect(block(1)).toMatch(/^ var\(--pearl-img, [^;]+\) center \/ cover;/); // dark: a pearl surface
-    for (const i of [2, 3]) expect(block(i)).toMatch(/--pearl-btn-clip: text, padding-box, border-box;[\s\S]*--pearl-btn-text: transparent;/); // light: lettering, black, rim
+    for (const i of [2, 3]) expect(block(i)).toMatch(/--pearl-btn-clip: padding-box, border-box;[\s\S]*--pearl-btn-text: #e6e3ec;/); // light: black, rim
+    expect(css).not.toMatch(/clip: text/); // Firefox fills a <button> with it: the label would be gone
   });
 
   it("the pastel is the \"stronger\" step of the A/B (2026-12-02): pink, mint and blue show beside the name at 24 px", () => {

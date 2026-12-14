@@ -38,10 +38,10 @@
   --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
-  /* buttons stay black: pearl lettering, black surface, a fine pearl rim (three layers, clipped in that order) */
-  --pearl-btn: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
-  --pearl-btn-hover: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
-  --pearl-btn-clip: text, padding-box, border-box; --pearl-btn-text: transparent;
+  /* buttons stay black with a fine pearl rim (two layers, clipped in that order); the lettering is the pearl's plain tone, because Firefox cannot clip a button's background to its text */
+  --pearl-btn: linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-hover: linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-clip: padding-box, border-box; --pearl-btn-text: #e6e3ec;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tool-other: #9a9aa2;
@@ -57,10 +57,10 @@
   --pearl: url(#inlay-pearl-deep); /* the logos' mother of pearl (src/shared/pearl.ts) */
   --ok: #17864a; --bad: #c9282d; --near: #8f5c00; --band: rgba(42, 109, 179, 0.12);
   --primary: #171717; --primary-hover: #000000; --on-primary: #ffffff;
-  /* buttons stay black: pearl lettering, black surface, a fine pearl rim (three layers, clipped in that order) */
-  --pearl-btn: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
-  --pearl-btn-hover: var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover, linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
-  --pearl-btn-clip: text, padding-box, border-box; --pearl-btn-text: transparent;
+  /* buttons stay black with a fine pearl rim (two layers, clipped in that order); the lettering is the pearl's plain tone, because Firefox cannot clip a button's background to its text */
+  --pearl-btn: linear-gradient(#171717, #171717), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-hover: linear-gradient(#000000, #000000), var(--pearl-img, linear-gradient(#e6e3ec, #e6e3ec)) center / cover;
+  --pearl-btn-clip: padding-box, border-box; --pearl-btn-text: #e6e3ec;
   --hi: rgba(255, 255, 255, 0.7); --key-shade: rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
   --tool-other: #9a9aa2;
