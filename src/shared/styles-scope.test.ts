@@ -34,7 +34,7 @@ describe("tool styles stay on their tool's pages", () => {
 });
 
 // building blocks any page may use: defined once in shared, never inside a tool's stylesheet
-const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tool h3", ".tool .step",
+const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tools.five", ".tool h3", ".tool .step",
   ".st", ".tuner", ".tuner-scale", ".tuner-compact", ".head-spacer", ".tool-lead", ".tool-quiet", ".stepper", ".quick-pop", ".field"];
 const starts = (sels: string[], g: string) => sels.some((s) => s === g || s.startsWith(`${g} `) || s.startsWith(`${g}:`) || s.startsWith(`${g}.`) || s.startsWith(`${g}[`) || s.startsWith(`${g} >`));
 

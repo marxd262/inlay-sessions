@@ -21,9 +21,11 @@ afterEach(() => {
 
 describe("Inlay Notes as a tool", () => {
   it("names its routes and practice areas", () => {
-    expect(Object.keys(notesTool.routes).sort()).toEqual(["", "drill", "fortschritt", "fortschritt/zeit", "karten", "weak"]);
-    expect(["karten", "drill", "weak", "fortschritt", "fortschritt/zeit", ""].map(notesTool.area)).toEqual(["karten", "drill", "weak", "other", "other", "other"]);
-    expect(notesTool.text().areas).toMatchObject({ karten: "Karten", drill: "Drill", weak: "Schwachstellen" }); // German, like the others
+    expect(Object.keys(notesTool.routes).sort()).toEqual(["", "check", "drill", "fortschritt", "fortschritt/zeit", "karten", "weak"]);
+    expect(["karten", "drill", "weak", "check", "fortschritt", "fortschritt/zeit", ""].map(notesTool.area)).toEqual(["karten", "drill", "weak", "check", "other", "other", "other"]);
+    expect(notesTool.text().areas).toMatchObject({ karten: "Karten", drill: "Drill", weak: "Schwachstellen", check: "Täglicher Check" }); // German, like the others
+    notesTool.setLocale!("en", "en");
+    expect(notesTool.text().areas).toMatchObject({ check: "Daily check" });
   });
 
   it("the tile summary counts the unlocked cards", () => {

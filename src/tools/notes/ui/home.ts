@@ -1,5 +1,6 @@
 import { buildCards, type Card, cardIdFor, type Direction, targetFor, unlockOrder , isArea } from "../core/cards";
 import { INSTRUMENTS, stringNumber } from "../../../shared/instrument";
+import { checkCards, dueCards, nextDue } from "../core/check";
 import { confidence } from "../core/stats";
 import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
 import { TOOLS } from "../core/tools";
@@ -8,20 +9,21 @@ import { unlockedCardIds, unlockedIdsFor } from "../core/unlock";
 import type { App, Page } from "../app";
 import { durationText, kbd, secs } from "../../../shared/fmt";
 import { renderFretboard } from "../../../shared/fretboard";
-import { attachPopup, cardPopupHtml, heat, heatMarks, UNSEEN } from "./heat";
+import { attachPopup, cardPopupHtml, heat, heatMarks, UNSEEN, whenText } from "./heat";
 import { dayBars, lastDays, sumMs, toolSplit } from "./practice-view";
 import { label, t } from "./i18n";
 import { ICON } from "../../../shared/icons";
 import { logoMark } from "./logo";
 
 // the core learning mode first; progress is information, so it sits last and quieter
-const TOOL_ROUTES = ["karten", "drill", "weak", "fortschritt"];
+const TOOL_ROUTES = ["karten", "drill", "weak", "check", "fortschritt"];
 const icon = (d: string) =>
   `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TOOL_ICONS: Record<string, string> = {
   karten: icon(`<rect x="3.5" y="5.5" width="10" height="12" rx="2"/><path d="M7 3.5h7.5a2 2 0 0 1 2 2v9"/>`),
   drill: icon(`<path d="M7 17.5h6l-2.5-14h-1z"/><path d="M5.5 17.5h9M10 12l4-6"/>`),
   weak: icon(`<circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="3"/><circle cx="10" cy="10" r="0.5"/>`),
+  check: icon(`<rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M3.5 8.5h13M7 3v3M13 3v3M7.5 12.5l2 2 3.5-3.5"/>`),
   fortschritt: icon(`<path d="M3.5 16.5h13M6 13.5v-3M10 13.5v-7M14 13.5v-5"/>`),
 };
 const DIRS: Direction[] = ["pos2name", "name2pos"];
@@ -44,6 +46,14 @@ export const homePage: Page = (root, app) => {
   const totals = { pos2name: 0, name2pos: 0 };
   for (const c of buildCards(inst)) if (c.dir === "pos2name" || c.dir === "name2pos") totals[c.dir]++;
   const unlockedAll = DIRS.reduce((n, d) => n + unlockedCardIds(inst, d, getUnlocked(app.state, inst)[d]).size, 0);
+  /** The check's piece: how many cards are due, else when the next one is. */
+  const duePiece = () => {
+    const now = Date.now();
+    const list = checkCards(inst, app.state);
+    const n = dueCards(list, now).length;
+    const next = nextDue(list, now);
+    return `<span class="tool-piece piece-text piece-due${n ? " on" : ""}">${th.meta.check(n, next ? whenText(next.dueAt - now) : "")}</span>`;
+  };
   // each mode card ends in a small piece of that mode, all at the same height
   const toolPiece = (r: string) => {
     const u = getUnlocked(app.state, inst);
@@ -66,6 +76,7 @@ export const homePage: Page = (root, app) => {
       return `<span class="tool-piece piece-steps" aria-label="${th.meta.drill(step, settings.drill.bpm)}">${steps}</span>`;
     }
     if (r === "weak") return `<span class="tool-piece piece-chips" aria-label="${th.meta.weak(settings.weakN)}">${weakChips()}</span>`;
+    if (r === "check") return duePiece();
     const today = sumMs(totalsByTool(notesLog(app), dayStart(Date.now()), Date.now() + 1));
     return `<span class="tool-piece piece-text">${th.meta.fortschritt(durationText(today))}</span>`;
   };
@@ -94,7 +105,7 @@ export const homePage: Page = (root, app) => {
       <h1 class="wordmark">${logoMark(24)}${tr.toolName}</h1>
     </header>
     <div class="lede-row"><p class="lede">${th.tagline}</p></div>
-    <nav class="tools" aria-label="${th.modes}">
+    <nav class="tools five" aria-label="${th.modes}">
       ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}${r === "karten" ? " tool-lead" : r === "fortschritt" ? " tool-quiet" : ""}" href="#/notes/${r}" aria-keyshortcuts="${i + 1}">
         <span class="tool-head">${TOOL_ICONS[r]}<h2>${th.tools[r][0]}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
         <p>${th.tools[r][1]}</p>
@@ -146,7 +157,7 @@ export const homePage: Page = (root, app) => {
   showDir(standDir);
   renderPractice(root.querySelector<HTMLElement>("[data-practice]")!, notesLog(app));
 
-  // keys 1–4 jump into the modes; one listener only, even when the page re-renders itself
+  // keys 1–5 jump into the modes; one listener only, even when the page re-renders itself
   homeKeys?.();
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (e.target as HTMLElement)?.closest?.("input, select")) return;
@@ -156,7 +167,14 @@ export const homePage: Page = (root, app) => {
   window.addEventListener("keydown", onKey);
   homeKeys = () => window.removeEventListener("keydown", onKey);
 
+  // a pinned tab stays open for days: count again when it is looked at, and every minute ("next in 5 minutes")
+  const recount = () => void (root.querySelector(".mode-check .tool-piece")!.outerHTML = duePiece());
+  document.addEventListener("visibilitychange", recount);
+  const recounting = setInterval(recount, 60_000);
+
   return () => {
+    document.removeEventListener("visibilitychange", recount);
+    clearInterval(recounting);
     homeKeys?.();
     homeKeys = undefined;
   };

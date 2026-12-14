@@ -76,7 +76,7 @@ describe("header row 1", () => {
     key(" "); // start a question
     key("Escape");
     expect(pop.hidden).toBe(true);
-    expect($(root, "[data-stage]").textContent).not.toContain("zum Starten"); // still running
+    expect($(root, "[data-say]").textContent).not.toContain("zum Starten"); // still running
   });
 
   it("values changed in the popover keep the old rules and refresh the chips", () => {

@@ -605,9 +605,11 @@ table.freelog tbody tr:first-child { animation: rise-in var(--dur-enter) var(--e
 table.freelog td { white-space: nowrap; }
 
 /* building blocks any page may use: number columns, footnotes, collapsible details, scrolling tables, progress dots,
-   chips, and the card grid variants (three cards, a list of cards) */
+   chips, and the card grid variants (three cards, five cards, a list of cards) */
 @media (min-width: 1000px) { .tools.three { grid-template-columns: 1.35fr 1fr 0.85fr; } }
 @media (min-width: 1000px) { .tools.list { grid-template-columns: 1fr 1fr 1fr; } }
+@media (min-width: 640px) { .tools.five .tool-lead { grid-column: span 2; } } /* five in a row are too narrow for their content */
+@media (min-width: 1000px) { .tools.five { grid-template-columns: 1fr 1fr 1fr; } }
 .tool h3 { margin: 0; }
 .tool .step { font: var(--fs-xs)/16px var(--mono); color: var(--muted); }
 td.num, th.num { text-align: right; white-space: nowrap; }

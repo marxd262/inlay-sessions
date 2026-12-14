@@ -3,6 +3,8 @@ import { textPrompt } from "./text-prompt";
 import { createVoice, type Voice } from "./voice";
 import { type InputState, parseKey } from "../core/input";
 import { INSTRUMENTS, isNatural, pitchClass, stringNumber } from "../../../shared/instrument";
+import { checkCards, dueCards, nextDue, type RunCard, runState, startRun } from "../core/check";
+import { CAP_DAYS, dueAt, dueByCap, memoryOf, recallAt } from "../core/memory";
 import { cardWeight, gapFor, Selector, weakPool } from "../core/select";
 import { confidence, isSeated, MAX_MS, MAX_MS_PER_PLACE, recordAttempt, setGuitarScale } from "../core/stats";
 import type { GuitarAnswer } from "../audio/guitar-answers";
@@ -10,7 +12,8 @@ import { openShared } from "../../../shared/audio/hub";
 import { listInputs } from "../../../shared/audio/input";
 import { positionsFor } from "../../../shared/audio/pitch";
 import type { GuitarDeps } from "../../../shared/audio/deps";
-import { getUnlocked } from "../core/store";
+import { checkPile, learnPile, type PileId, PILES } from "../core/piles";
+import { askedKinds, CARD_MOTION, type CardMotion, getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
 import { outlook } from "../core/outlook";
 import type { Page } from "../app";
@@ -18,7 +21,8 @@ import { kbd, num, secs } from "../../../shared/fmt";
 import { ICON } from "../../../shared/icons";
 import { currentNaming, label, t } from "./i18n";
 import { type Mark, renderFretboard } from "../../../shared/fretboard";
-import { attachPopup, cardPopupHtml, type HeatKind, heatMarks } from "./heat";
+import { attachPopup, cardPopupHtml, type HeatKind, heatMarks, percent, returnText, whenText } from "./heat";
+import { createCardTable, type Face } from "./card-table";
 import { createGuitarInput, noteText } from "./guitar-input";
 
 const SPACE_BOUNCE_MS = 400;
@@ -33,7 +37,7 @@ const RIGHT_TONE_DELAY_MS = 400;
 /** Pointer movement on the board (px since the answer) that counts as "I want to look": holds auto-next. */
 const HOLD_MOVE_PX = 15;
 
-export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
+export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
   const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
   return (root, app) => {
     const voice = deps.voice ?? createVoice(undefined, () => app.shared.settings.calibration.a4);
@@ -52,7 +56,8 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     let card: Card | undefined;
     let spelling = "";
     let prompt = ""; // text → name: the question in words, fixed for the question
-    let shownAt = 0;
+    let shownAt = 0; // when the question could be read: the clock starts here
+    let movedAt = 0; // when its card started to move
     let input: InputState = { pending: 0 };
     let marks: Mark[] = [];
     let feedbackTimer: number | undefined;
@@ -71,6 +76,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     // guitar input: open only while Karten runs with guitar
     let disposed = false;
     let heardNotes: number[] = []; // what the microphone heard for the current question
+    let lastStored = false; // the answer on screen was recorded (one over the time limit is not)
     let lastViaGuitar = false; // the answer on screen was played: a click on the board corrects it
     let lastClicked: { string: number; fret: number } | undefined;
     let heardAt: { string: number; fret: number } | undefined; // where the played note lies on the asked string
@@ -80,12 +86,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     const target = (dir: Direction) => settings.targetMs[dir];
     const targetOf = (c: Card) => targetFor(c, settings.targetMs);
     const guitar = () => settings.answerInput === "guitar";
-    /** The types asked now: with guitar, position → name cannot be played; the keyboard choice stays saved. */
-    const kinds = (): CardKind[] => {
-      if (!guitar()) return settings.cardTypes;
-      const playable = settings.cardTypes.filter((k) => !KEYBOARD_ONLY.includes(k));
-      return playable.length ? playable : ["name2pos"];
-    };
+    const kinds = () => askedKinds(settings);
     /** The note of a place, keyboard input only (a guitar's microphone would hear it) and when switched on. */
     const tone = (s: number, f: number) => {
       if (settings.sound && !guitar()) voice.play(s, f);
@@ -107,7 +108,16 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     /** A card never answered has no confidence yet: show "–", not 0,00. */
     const confText = (c: Card) => (stats(c.id)?.attempts.length ? num(conf(c), 2) : "–");
 
+    // the daily check works off a fixed list; it stays after the last answer, for the closing words
+    let run: RunCard[] = [];
+    const checkList = () => checkCards(inst, app.state);
+    const beginRun = () => startRun(checkList(), app.state, Date.now());
+    const stillOpen = () => run.filter((r) => runState(r, app.state).state !== "known");
+    /** Not to be repeated: right, and in the check also counted and not too slow. */
+    const passed = (c: Card, correct: boolean) => (mode === "check" ? !stillOpen().some((r) => r.card.id === c.id) : correct);
+
     function pool(): Card[] {
+      if (mode === "check") return stillOpen().map((r) => r.card);
       const ids = new Set(kinds().flatMap((k) => [...unlockedIds(k)]));
       const unlocked = allCards.filter((c) => ids.has(c.id));
       return mode === "weak" ? weakPool(unlocked, settings.weakN, conf) : unlocked;
@@ -115,7 +125,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
 
     root.innerHTML = `
       <a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
-      <h1>${mode === "learn" ? tr.session.titleLearn : tr.session.titleWeak}</h1>
+      <div class="ct-head"><h1>${{ learn: tr.session.titleLearn, weak: tr.session.titleWeak, check: tr.check.title }[mode]}</h1>${mode === "check" ? `<span class="check-run" data-run hidden></span>` : ""}</div>
       <div class="head" data-head>
         <div class="head-row">
           <span class="multi" data-types>
@@ -140,13 +150,16 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
               <label>${tr.session.autoOk}<span><input type="number" min="0.5" max="10" step="0.1" data-auto-ok> s</span></label>
               <label>${tr.session.autoBad}<span><input type="number" min="0.5" max="10" step="0.1" data-auto-bad> s</span></label>
               <label class="settings-check"><input type="checkbox" data-sound> ${tr.session.soundOn}</label>
+              <h2>${tr.piles.speed}</h2>
+              <span class="inseg" role="group" aria-label="${tr.piles.speed}">${(Object.keys(CARD_MOTION) as CardMotion[]).map((k) => `<button type="button" data-motion="${k}">${tr.piles.speeds[k]}</button>`).join("")}</span>
               ${mode === "weak" ? `<h2>${tr.session.titleWeak}</h2><label>${tr.session.count}<span><input type="number" min="5" step="1" data-weakn></span></label>` : ""}
             </div>
           </span>
         </div>
       </div>
-      <div class="stage" data-stage></div>
+      <div data-stage></div>
       <div data-board></div>
+      <div class="say" data-say hidden></div>
       <div class="names" data-names></div>
       ${tr.session.keysHint[currentNaming()] ? `<p class="status" data-keyshint>${tr.session.keysHint[currentNaming()]}</p>` : ""}
       <div class="stats" data-stats></div>
@@ -171,7 +184,18 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     $("[data-head]").append(gi.row);
     const withMic = (then: () => void) => (guitar() ? gi.open(then) : then());
     const stage = $<HTMLElement>("[data-stage]");
+    const say = $<HTMLElement>("[data-say]");
     const board = $<HTMLElement>("[data-board]");
+    const table = createCardTable(stage, () => CARD_MOTION[settings.cardMotion]);
+    const motionBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-motion]")];
+    const renderMotion = () => motionBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.motion === settings.cardMotion)));
+    for (const b of motionBtns)
+      b.addEventListener("click", () => {
+        settings.cardMotion = b.dataset.motion as CardMotion;
+        app.save();
+        renderMotion();
+      });
+    renderMotion();
     const names = $<HTMLElement>("[data-names]");
     const nextBtn = $<HTMLButtonElement>("[data-next]");
     const pauseHint = $<HTMLElement>("[data-pausehint]");
@@ -281,6 +305,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
         setGuitarScale(settings.targetMs);
         app.save();
         renderStatus();
+        renderStage();
         if (phase === "feedback" && card) renderEval(card.dir);
       });
     }
@@ -323,7 +348,9 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
         renderPicker();
         renderStatus();
         app.save();
+        renewRun();
         if (phase === "asking" || phase === "feedback") nextQuestion();
+        else renderStage(); // other cards lie on the piles now
       });
     renderPicker();
     if (mode === "weak") {
@@ -333,6 +360,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
         settings.weakN = Math.max(5, Math.round(Number(el.value) || 10));
         el.value = String(settings.weakN);
         app.save();
+        renderStage();
       });
     }
 
@@ -352,6 +380,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       }
       app.save();
       renderStatus();
+      renderStage();
       if (phase === "feedback" && card) renderEval(card.dir);
     });
     const modeBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-input-mode] button")];
@@ -411,11 +440,16 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       renderPicker();
       renderAutoControls();
       renderStatus();
-      if (phase === "paused") card = undefined; // asked for the other input: resume with a fresh card
+      renewRun();
+      if (phase === "paused") {
+        card = undefined; // asked for the other input: resume with a fresh card
+        table.clear();
+      }
       if (!running) return renderStage();
       // the question on screen was asked for the other input: drop it without an attempt and ask anew
       stopAutoNext();
       gi.disarm();
+      leaveTable();
       card = undefined;
       phase = "paused";
       renderStage();
@@ -502,6 +536,82 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       names.appendChild(b);
     }
 
+    /** Daily check: other cards are asked now, so the list starts anew. */
+    function renewRun() {
+      if (mode !== "check") return;
+      run = phase === "idle" ? [] : beginRun();
+      if (phase === "paused") {
+        card = undefined;
+        table.clear();
+      }
+      if (phase === "idle" || phase === "paused") renderStage();
+    }
+
+    /** Daily check: how much is left; the piles show the rest. */
+    function renderRun() {
+      if (mode !== "check") return;
+      const el = $<HTMLElement>("[data-run]");
+      el.hidden = phase === "idle";
+      const missed = run.filter((r) => runState(r, app.state).state === "missed").length;
+      el.innerHTML = el.hidden ? "" : `<strong>${tr.check.left(stillOpen().length, run.length)}</strong>${missed ? ` <span>${tr.check.back(missed)}</span>` : ""}`;
+    }
+
+    /** The pile a card lies on now; null: it is not in this check any more. */
+    function pileOf(c: Card): PileId | null {
+      if (mode !== "check") return learnPile(isSeated(stats(c.id), targetOf(c)));
+      const r = run.find((x) => x.card.id === c.id);
+      return r ? checkPile(r, app.state, Date.now()) : null;
+    }
+    function renderPiles() {
+      // before a check the due cards lie ready; Karten shows what is unlocked, Weak Spots the weakest there are now
+      const cards = mode === "check" && !run.length ? dueCards(checkList(), Date.now()).map((c) => c.card) : mode === "check" ? run.map((r) => r.card) : pool();
+      const on = cards.map((c) => ({ id: c.id, pile: pileOf(c) ?? "open" }));
+      const locked = mode === "learn" ? kinds().reduce((n, k) => n + totals[k] - unlockedIds(k).size, 0) : 0;
+      const side = (ids: PileId[]) =>
+        ids.map((id) => ({ id, name: tr.piles[id], cards: on.filter((c) => c.pile === id).map((c) => c.id), extra: id === "stock" ? locked : 0 }));
+      table.piles(side(PILES[mode].left), side(PILES[mode].right));
+    }
+    /** The card on the table goes: filed when it was answered, else simply gone. */
+    function leaveTable() {
+      const to = card && phase === "feedback" ? pileOf(card) : null;
+      if (to) table.put(to);
+      else table.clear();
+    }
+    /** What the asked card shows now. */
+    function faceOf(c: Card): Face {
+      const answered = phase === "feedback";
+      const pending = input.pending === 1 ? "♯ _" : input.pending === -1 ? "♭ _" : "?";
+      const face: Face = byName(c)
+        ? { big: answered ? label(c.pc, "sharp") : pending, ...(c.dir === "text2name" ? { prompt } : answered ? {} : { kind: tr.piles.which }) }
+        : { big: spelling, sub: isArea(c) ? (c.dir === "allnote" ? tr.session.allRange : tr.session.zoneRange(c.from, c.to)) : tr.string(stringNumber(inst, c.string)), ...(answered ? {} : { kind: tr.piles.where }) };
+      if (!answered) return face;
+      if (!lastStored) return { ...face, note: tr.piles.notCounted };
+      const ok = passed(c, lastCorrect);
+      const note =
+        mode !== "check" ? tr.piles[pileOf(c) === "solid" ? "sits" : "notYet"]
+        : ok ? whenText(dueAt(memoryOf(stats(c.id), targetOf(c))!) - Date.now())
+        : lastCorrect ? tr.check.tooSlow : tr.piles.oneMore;
+      return { ...face, note, mark: ok ? "ok" : "bad" };
+    }
+
+    /** Daily check outside a run: what is due, or that it is done and when the next card comes. */
+    function checkIdle(): string {
+      const now = Date.now();
+      const list = checkList();
+      const button = (text: string) => `<p class="actions"><a class="button primary" href="#/notes/karten">${text}</a></p>`;
+      if (!list.length) return `<div class="sub">${tr.check.empty}${button(tr.session.titleLearn)}</div>`;
+      const due = dueCards(list, now).length;
+      const next = nextDue(list, now);
+      const lapsed = run.filter((r) => runState(r, app.state).lapsed).length;
+      const start = `${kbd("Space")} ${tr.session.toStart}`;
+      const lines = [
+        lapsed ? tr.check.lapsed(lapsed) : "",
+        due ? (run.length ? `${tr.check.dueAgain(due)} · ${start}` : start) : next ? tr.check.next(whenText(next.dueAt - now)) : "",
+      ];
+      const title = run.length ? tr.check.finished(run.length) : due ? tr.check.due(due) : tr.check.nothing;
+      return `<div class="check-idle"><div class="prompt">${title}</div>${lines.filter(Boolean).map((l) => `<div class="sub">${l}</div>`).join("")}${due ? "" : button(tr.check.more)}</div>`;
+    }
+
     function renderStatus() {
       const u = getUnlocked(app.state, inst);
       // how far each type is unlocked, right where the types are chosen: "Bild → Name (14/78)"
@@ -560,6 +670,22 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       return `${label(c.pc, "sharp")} (${where})`;
     }
 
+    /** Daily check: how well the card was remembered, why it came, and when it returns. */
+    function recallText(c: Card, correct: boolean): string {
+      const s = stats(c.id)!; // the check only asks cards answered before
+      const known = passed(c, correct);
+      const parts: string[] = [];
+      if (!lastStored) parts.push(tr.check.notCounted);
+      else if (s.attempts.length - run.find((r) => r.card.id === c.id)!.from === 1) { // a repeat says nothing about the days before
+        const askedAt = s.attempts.at(-1)!.ts;
+        const before = memoryOf({ ...s, attempts: s.attempts.slice(0, -1) }, targetOf(c))!;
+        parts.push(tr.check.recallWas(percent(recallAt(before, askedAt))));
+        if (dueByCap(before, askedAt)) parts.push(tr.check.byCap(CAP_DAYS));
+      }
+      if (lastStored && correct && !known) parts.push(tr.check.tooSlow);
+      return [...parts, known ? returnText(dueAt(memoryOf(s, targetOf(c))!), Date.now()) : tr.check.repeat].join(" · ");
+    }
+
     function renderEval(kind: CardKind) {
       evaluated = true;
       // zones live on the name→position board, text → name on the position → name board
@@ -608,6 +734,14 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
           html += `<div class="outlook"><h2>${tr.session.kinds.allnote}: ${tr.free(free.length, totals.allnote)}</h2>
             ${weakest.length ? `<div>${tr.session.weakest}</div><ul>${weakest.map((c) => `<li>${posText(c)} · ${tr.confidence} ${confText(c)}</li>`).join("")}</ul>` : ""}</div>`;
         }
+      } else if (mode === "check") {
+        // only answered cards: the list names the notes, so an open one would give its answer away
+        const list = run
+          .filter((r) => runState(r, app.state).state !== "open")
+          .sort((a, b) => stats(b.card.id)!.attempts.at(-1)!.ts - stats(a.card.id)!.attempts.at(-1)!.ts)
+          .slice(0, 8)
+          .map(({ card: c }) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${passed(c, true) ? returnText(dueAt(memoryOf(stats(c.id), targetOf(c))!), now) : tr.check.repeat}</li>`);
+        html = list.length ? `<div class="outlook"><h2>${tr.check.runHead}</h2><ul>${list.join("")}</ul></div>` : "";
       } else {
         const list = p.map((c) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${tr.confidence} ${confText(c)}</li>`);
         html = `<div class="outlook"><h2>${tr.session.weakest}</h2><ul>${list.join("")}</ul></div>`;
@@ -625,27 +759,30 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       );
     }
 
+    /** The line under the neck: what to do before the start, in a pause, at the end, or what is wrong with the input. */
+    function sayHtml(): string {
+      if (phase !== "idle" && phase !== "paused") return "";
+      const micError = gi.error();
+      if (micError) return `<div class="sub">${micError} · <a href="#/gitarre">${tr.session.guitarSetup}</a></div>`;
+      if (phase === "paused") return `<div class="sub">${tr.session.paused} · ${kbd("Space")} ${tr.session.toResume}</div>`;
+      if (mode === "check") return checkIdle();
+      return `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : tr.session.nothingFree}</div>`;
+    }
+    let said = "";
     function renderStage() {
+      renderRun();
+      renderPiles();
       names.hidden = !(byName(card) && (phase === "asking" || phase === "feedback"));
       nextBtn.hidden = phase !== "feedback";
       pauseHint.hidden = phase !== "asking" && phase !== "feedback";
       evalEl.hidden = !(phase === "feedback" || (phase === "paused" && evaluated)); // a pause shows the last evaluation
       if (evalEl.hidden) popup.hide();
-      const micError = gi.error();
-      if (micError && (phase === "idle" || phase === "paused"))
-        stage.innerHTML = `<div class="sub">${micError} · <a href="#/gitarre">${tr.session.guitarSetup}</a></div>`;
-      else if (phase === "idle") stage.innerHTML = `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : tr.session.nothingFree}</div>`;
-      else if (phase === "paused") stage.innerHTML = `<div class="sub">${tr.session.paused} · ${kbd("Space")} ${tr.session.toResume}</div>`;
-      else if (byName(card)) {
-        const p = input.pending === 1 ? "♯ _" : input.pending === -1 ? "♭ _" : "?";
-        const ask = card.dir === "text2name" ? `<div class="prompt" data-prompt>${prompt}</div>` : "";
-        stage.innerHTML = `${ask}<div class="big">${phase === "asking" ? p : label(card.pc, "sharp")}</div>`;
-      } else if (isArea(card)) {
-        const where = card.dir === "allnote" ? tr.session.allRange : tr.session.zoneRange(card.from, card.to);
-        stage.innerHTML = `<div class="big">${spelling}</div><div class="sub">${where}</div>`;
-      } else if (card) {
-        stage.innerHTML = `<div class="big">${spelling}</div><div class="sub">${tr.string(stringNumber(inst, card.string))}</div>`;
-      }
+      if (card && (phase === "asking" || phase === "feedback")) table.face(faceOf(card));
+      const html = sayHtml();
+      if (html === said) return; // redrawn every minute: a button in it must not lose the focus
+      said = html;
+      say.innerHTML = html;
+      say.hidden = !html;
     }
 
     /** What counts as the right note for the asked card: the window after a pluck prefers it (a brushed string). */
@@ -661,8 +798,10 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       return () => false;
     }
 
-    function ask() {
+    /** resumed: the card lies covered on the table, otherwise it comes from its pile. */
+    function ask(resumed = false) {
       if (!card) return;
+      const from = pileOf(card) ?? "open";
       input = { pending: 0 };
       marks = card.dir === "pos2name" ? [{ string: card.string, fret: card.fret, kind: "target" }] : [];
       if (card.dir === "text2name") prompt = textPrompt(stringNumber(inst, card.string), card.fret, Math.random); // no mark: only the words
@@ -674,18 +813,29 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       app.ping?.();
       renderStage();
       renderBoard();
-      shownAt = performance.now();
+      const readable = resumed ? table.cover(false) : table.draw(card.id, faceOf(card), from);
+      movedAt = performance.now();
+      shownAt = movedAt + (card.dir === "pos2name" ? 0 : readable); // position → name asks on the neck, where it shows at once
       gi.arm(shownAt, accepts());
     }
 
     function nextQuestion() {
       silence();
       stopAutoNext();
+      leaveTable();
+      if (mode === "check" && phase === "idle") {
+        const due = beginRun();
+        if (!due.length) return renderStage(); // nothing due: what the last run left stays on the table
+        run = due;
+      }
       const p = pool();
-      if (!p.length) return renderStage(); // nothing free for the chosen kinds: the stage says so
-      // a forced repeat must still be unlocked and in an active direction
-      const allowed = new Set(kinds().flatMap((k) => [...unlockedIds(k)]));
-      card = selector.next(p, (c) => cardWeight(stats(c.id), targetOf(c), Date.now()), (id) => (allowed.has(id) ? byId.get(id) : undefined));
+      if (!p.length) return end(mode === "check"); // the check is done, or nothing is free for the chosen kinds: the page says so
+      // a forced repeat must still be unlocked and in an active direction, in the check still open
+      const allowed = new Set(mode === "check" ? p.map((c) => c.id) : kinds().flatMap((k) => [...unlockedIds(k)]));
+      const now = Date.now();
+      const weight = (c: Card) =>
+        mode === "check" ? Math.max(0.01, 1 - recallAt(memoryOf(stats(c.id), targetOf(c))!, now)) : cardWeight(stats(c.id), targetOf(c), now);
+      card = selector.next(p, weight, (id) => (allowed.has(id) ? byId.get(id) : undefined));
       spelling = isNatural(card.pc) ? label(card.pc, "sharp") : label(card.pc, Math.random() < 0.5 ? "sharp" : "flat");
       ask();
     }
@@ -693,24 +843,33 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
     function answer(correct: boolean, given: string, clicked?: { string: number; fret: number }, via?: { input: "guitar"; ms: number }) {
       if (!card) return;
       gi.disarm();
-      const ms = via?.ms ?? performance.now() - shownAt;
+      table.settle();
+      const now = performance.now();
+      // answered while the card still turned: timed from its start, and never less once it can be read
+      const ms = via?.ms ?? Math.max(now - shownAt, Math.min(now, shownAt) - movedAt);
       lastCorrect = correct;
       app.ping?.();
       const maxMs = isArea(card) ? Math.max(MAX_MS, card.positions.length * MAX_MS_PER_PLACE) : MAX_MS;
       const rec = recordAttempt(stats(card.id), { ts: Date.now(), ms, correct, ...(via ? { input: via.input } : {}) }, maxMs);
+      lastStored = rec !== stats(card.id); // over the limit recordAttempt gives back the old stats
       if (rec) app.state.cards[card.id] = rec;
-      selector.report(card, correct, gapFor(pool()));
+      selector.report(card, passed(card, correct), gapFor(pool()));
+      let unlocked = false;
       if (mode === "learn" && (card.dir === "pos2name" || card.dir === "name2pos")) { // text → name unlocks nothing itself
         const u = getUnlocked(app.state, inst);
         const dir = card.dir;
+        const before = u[dir].length;
         u[dir] = tryUnlock(inst, dir, u[dir], (id) => isSeated(stats(id), target(dir)));
+        unlocked = u[dir].length > before;
       }
       app.save();
-      lastViaGuitar = !!via && !!rec; // an answer not recorded (over MAX_MS) has nothing to correct
+      lastViaGuitar = !!via && lastStored; // an answer not recorded (over MAX_MS) has nothing to correct
       lastClicked = clicked;
       heardAt = via ? clicked : undefined;
       lastCorrected = false;
       showResult(correct, ms, given, clicked, !!via);
+      if (lastStored) table.react(passed(card, correct));
+      if (unlocked) table.deal("stock", "loose");
       startAutoNext(correct);
       if (!via) answerTone(card, correct, clicked);
     }
@@ -743,7 +902,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       const c = confidence(stats(card.id), targetOf(card));
       lastLine = `<span class="result-icon ${correct ? "ok" : "bad"}">${correct ? ICON.check : ICON.cross}</span> ${secs(ms)} · ${tr.confidence} ${num(c, 2)}${
         !correct && given ? ` · ${tr.session.yourAnswer}: ${given}` : ""
-      }${played ? ` · ${heardText(card)}` : ""}${lastCorrected ? ` · ${correctedText(card)}` : ""}`;
+      }${mode === "check" ? ` · ${recallText(card, correct)}` : ""}${played ? ` · ${heardText(card)}` : ""}${lastCorrected ? ` · ${correctedText(card)}` : ""}`;
       phase = "feedback";
       $<HTMLElement>("[data-correct-hint]").hidden = !played;
       renderEval(card.dir);
@@ -774,21 +933,27 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       const st = stats(c.id);
       const last = st?.attempts.at(-1);
       if (!st || !last || last.input !== "guitar") return;
+      const before = passed(c, last.correct);
       app.state.cards[c.id] = {
         ...st,
         attempts: [...st.attempts.slice(0, -1), { ...last, correct, corrected: true }],
         wrong: st.wrong + (last.correct === correct ? 0 : correct ? -1 : 1),
       };
-      if (last.correct !== correct) selector.revise(c, correct, gapFor(pool()));
+      const after = passed(c, correct);
+      if (before !== after) selector.revise(c, after, gapFor(pool()));
+      let unlocked = false;
       if (mode === "learn" && c.dir === "name2pos") {
         const u = getUnlocked(app.state, inst);
+        const n = u.name2pos.length;
         u.name2pos = tryUnlock(inst, "name2pos", u.name2pos, (id) => isSeated(stats(id), target("name2pos")));
+        unlocked = u.name2pos.length > n;
       }
       stopAutoNext();
       lastCorrect = correct;
       lastCorrected = true;
       app.save();
       showResult(correct, last.ms, "", lastClicked, true);
+      if (unlocked) table.deal("stock", "loose");
     }
 
     /** "heard A₂ (string 5, fret 0)" for a name → position card, the heard notes in order for a zone. */
@@ -811,6 +976,8 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       stopAutoNext();
       app.pauseTracking?.();
       const answered = phase === "feedback";
+      if (answered) leaveTable();
+      else table.cover(true);
       if (answered) card = undefined; // already answered: resume with a fresh card
       phase = "paused";
       if (!answered) marks = []; // paused while asking: no hint on the board; an answer keeps its marks to read
@@ -850,7 +1017,7 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
         e.preventDefault();
         if (e.repeat) return;
         if (phase === "idle") void withMic(nextQuestion);
-        else if (phase === "paused") void withMic(() => (card ? ask() : nextQuestion()));
+        else if (phase === "paused") void withMic(() => (card ? ask(true) : nextQuestion()));
         // a second Space right after confirming is a bounce, not a request to pause
         else if (phase === "asking" && performance.now() - shownAt > SPACE_BOUNCE_MS) pause();
         return;
@@ -868,7 +1035,16 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       if (e.key === "Escape" && (phase === "asking" || phase === "paused")) end();
     }
 
-    function end() {
+    /** done: the check is worked off and keeps its list for the closing words. */
+    function end(done = false) {
+      if (!done) {
+        run = [];
+        table.clear();
+      }
+      if (mode === "check") {
+        lastLine = "";
+        renderStatus();
+      }
       silence();
       evaluated = false;
       gi.disarm();
@@ -881,8 +1057,12 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
       renderBoard();
     }
 
+    /** A tab left open: time has passed, so more may be due. */
+    const recount = () => void (mode === "check" && phase === "idle" && renderStage());
+    const recounting = setInterval(recount, 60_000);
     function onVisibility() {
       if (document.visibilityState === "hidden" && (phase === "asking" || phase === "feedback")) pause();
+      else recount();
     }
 
     window.addEventListener("keydown", onKey);
@@ -895,9 +1075,11 @@ export function sessionPage(mode: "learn" | "weak", deps: Partial<GuitarDeps> & 
 
     return () => {
       disposed = true;
+      clearInterval(recounting);
       clearTimeout(rightToneTimer);
       voice.dispose();
       gi.dispose();
+      table.dispose();
       stopAutoNext();
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVisibility);

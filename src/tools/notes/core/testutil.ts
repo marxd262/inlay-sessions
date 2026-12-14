@@ -16,5 +16,36 @@ export function seededRng(seed: number): () => number {
 
 /** A Notes page context for tests: the given Notes state, fresh shared settings and practice time, and `over`. */
 export function notesApp(state: AppState = defaultState(), over: Partial<App> = {}): App {
+  // cards at rest: plucks and answers of a test would otherwise fall into the moment a card still turns over
+  if (!over.state) state.settings.cardMotion = "off";
   return { state, shared: defaultShared(), save: () => true, ...over };
+}
+
+/** Stands in for Element.animate: records the moves; like a browser, onfinish comes a task after finish(). */
+export function fakeMotion() {
+  type Move = { el: Element; frames: Keyframe[]; ms: number; done: boolean; finish(): void; onfinish: (() => void) | null };
+  const moves: Move[] = [];
+  const real = Element.prototype.animate;
+  Element.prototype.animate = function (this: Element, frames: unknown, o: unknown) {
+    const m: Move = {
+      el: this, frames: frames as Keyframe[], ms: (o as { duration: number }).duration, done: false, onfinish: null,
+      finish() {
+        if (m.done) return;
+        m.done = true;
+        setTimeout(() => m.onfinish?.(), 0);
+      },
+    };
+    moves.push(m);
+    return m as unknown as Animation;
+  } as typeof real;
+  return {
+    moves,
+    /** Moves of a whole card, without the pulse or shake after an answer. */
+    cards: () => moves.filter((m) => /rotateY/.test(JSON.stringify(m.frames))),
+    async finishAll() {
+      for (const m of moves) m.finish();
+      await new Promise((r) => setTimeout(r, 1));
+    },
+    restore: () => void (Element.prototype.animate = real),
+  };
 }

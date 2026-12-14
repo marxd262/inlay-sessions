@@ -1,4 +1,4 @@
-import { CARD_KINDS, type CardKind, type Direction, unlockOrder } from "./cards";
+import { CARD_KINDS, type CardKind, type Direction, KEYBOARD_ONLY, unlockOrder } from "./cards";
 import { GUITAR_6_STD, type Instrument, INSTRUMENTS } from "../../../shared/instrument";
 import type { Attempt, CardStats } from "./stats";
 import { initialUnlocked, type Unlocked } from "./unlock";
@@ -15,6 +15,10 @@ export type DrillSettings = {
 };
 export type AutoNext = { on: boolean; okMs: number; badMs: number };
 
+/** How long a card moves in the card modes, in ms. */
+export const CARD_MOTION = { off: 0, fast: 170, normal: 260, calm: 420 } as const;
+export type CardMotion = keyof typeof CARD_MOTION;
+
 export type Settings = {
   targetMs: Record<Direction, number> & { guitar: number };
   cardTypes: CardKind[]; // what is asked; at least one
@@ -26,6 +30,8 @@ export type Settings = {
   autoNextBy: Record<"keyboard" | "guitar", AutoNext>;
   /** Karten and Weak Spots play the note of the place on answers (keyboard input only). */
   sound: boolean;
+  /** Speed of the cards in Karten, Weak Spots and the daily check. */
+  cardMotion: CardMotion;
   drill: DrillSettings;
 };
 /** Inlay Notes' own part of the stored state; language, design, practice time and backups belong to the shell. */
@@ -50,6 +56,7 @@ export function defaultState(): AppState {
       answerInput: "keyboard",
       autoNextBy: { keyboard: { on: false, okMs: 800, badMs: 1500 }, guitar: { on: true, okMs: 1500, badMs: 4000 } },
       sound: true,
+      cardMotion: "calm",
       drill: { step: 1, bpm: 40, stringOrder: "original", auto: false, autoCycles: 3, autoSeconds: 30, step1Metronome: false },
     },
     unlocked: { [GUITAR_6_STD.id]: initialUnlocked(GUITAR_6_STD) },
@@ -105,6 +112,7 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
       guitar: autoNextOf(isObj(s.autoNextBy) ? s.autoNextBy.guitar : undefined, d.autoNextBy.guitar),
     },
     sound: typeof s.sound === "boolean" ? s.sound : d.sound,
+    cardMotion: oneOf(s.cardMotion, Object.keys(CARD_MOTION) as CardMotion[], d.cardMotion),
     drill: {
       step: oneOf(dr.step, [1, 2, 3, 4, 5, 6] as const, d.drill.step),
       bpm: Math.round(num(dr.bpm, d.drill.bpm, 30, 200)),
@@ -165,6 +173,13 @@ export function serialize(state: AppState): string {
       ? v.map((a: Attempt) => (flagsOf(a) ? [Math.round(a.ts / 1000), Math.round(a.ms), a.correct ? 1 : 0, flagsOf(a)] : [Math.round(a.ts / 1000), Math.round(a.ms), a.correct ? 1 : 0]))
       : v,
   );
+}
+
+/** The types asked now: with guitar, position → name cannot be played; the keyboard choice stays saved. */
+export function askedKinds(s: Pick<Settings, "answerInput" | "cardTypes">): CardKind[] {
+  if (s.answerInput !== "guitar") return s.cardTypes;
+  const playable = s.cardTypes.filter((k) => !KEYBOARD_ONLY.includes(k));
+  return playable.length ? playable : ["name2pos"];
 }
 
 export function getUnlocked(state: AppState, inst: Instrument): Unlocked {

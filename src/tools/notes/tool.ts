@@ -15,7 +15,7 @@ import { logoMark } from "./ui/logo";
 import { progressPage, progressTimePage } from "./ui/progress";
 import { sessionPage } from "./ui/session";
 
-const AREAS = ["karten", "drill", "weak"];
+const AREAS = ["karten", "drill", "weak", "check"];
 const DIRS: Direction[] = ["pos2name", "name2pos"];
 
 /** "42 of 132 cards unlocked", as the Karten card on the Notes start page says it. */
@@ -35,6 +35,7 @@ export const notesTool: Tool<AppState> = {
     drill: drillPage,
     karten: sessionPage("learn"),
     weak: sessionPage("weak"),
+    check: sessionPage("check"),
     fortschritt: progressPage,
     "fortschritt/zeit": progressTimePage,
   },

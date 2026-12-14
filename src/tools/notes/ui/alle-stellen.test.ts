@@ -116,8 +116,8 @@ describe("Alle Stellen edge cases", () => {
 
   it("with nothing free, the stage says so and Space does not break", () => {
     const { root } = mount("learn", (s) => (s.unlocked[GUITAR_6_STD.id].name2pos = []));
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Für die gewählten Kartenarten ist noch nichts frei");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Für die gewählten Kartenarten ist noch nichts frei");
     expect(() => key(" ")).not.toThrow();
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Für die gewählten Kartenarten ist noch nichts frei");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Für die gewählten Kartenarten ist noch nichts frei");
   });
 });

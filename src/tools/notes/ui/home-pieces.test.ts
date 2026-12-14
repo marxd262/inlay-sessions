@@ -13,7 +13,7 @@ describe("mode cards show a piece of the product", () => {
     document.body.replaceChildren(root);
     homePage(root, notesApp(st, { save: vi.fn(() => true) }));
     const pieces = root.querySelectorAll(".tool .tool-piece");
-    expect(pieces).toHaveLength(4);
+    expect(pieces).toHaveLength(5);
     const strip = root.querySelector(".mode-karten .piece-strip")!;
     expect(strip.querySelectorAll("span")).toHaveLength(78);
     expect(strip.getAttribute("aria-label")).toContain("frei");
@@ -26,6 +26,52 @@ describe("mode cards show a piece of the product", () => {
     expect(chips[0]).toBe("A · 5"); // the only card with a (slow, wrong) attempt
     expect(root.querySelector(".mode-fortschritt .tool-piece")!.textContent).toContain("geübt");
     expect(root.querySelector(".tool-meta")).toBeNull();
+  });
+  it("the check tile says how many cards are due", () => {
+    const root = document.createElement("div");
+    const piece = () => root.querySelector(".mode-check .tool-piece")!.textContent;
+    const st = defaultState();
+    homePage(root, notesApp(st));
+    expect(piece()).toBe("Nichts fällig");
+    st.cards["gtr6-std:pos2name:1:0"] = { attempts: [{ ts: Date.now() - 40 * 86_400_000, ms: 1000, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
+    st.cards["gtr6-std:pos2name:2:0"] = { attempts: [{ ts: Date.now(), ms: 1000, correct: true }], total: 1, wrong: 0, firstSeen: 0 }; // not due
+    homePage(root, notesApp(st));
+    expect(piece()).toBe("1 fällig");
+    expect(root.querySelector(".mode-check .piece-due")!.classList.contains("on")).toBe(true);
+  });
+  it("with nothing due the check tile says when the next card is", () => {
+    const st = defaultState();
+    st.cards["gtr6-std:pos2name:1:0"] = { attempts: [{ ts: Date.now(), ms: 1000, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
+    const root = document.createElement("div");
+    homePage(root, notesApp(st));
+    expect(root.querySelector(".mode-check .tool-piece")!.textContent).toBe("Nichts fällig · nächste in 5 Tagen");
+    expect(root.querySelector(".mode-check .piece-due")!.classList.contains("on")).toBe(false);
+  });
+  it("the check tile counts anew when a tab left open is looked at again", () => {
+    const st = defaultState();
+    const now = Date.now();
+    st.cards["gtr6-std:pos2name:1:0"] = { attempts: [{ ts: now, ms: 1000, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
+    const root = document.createElement("div");
+    const leave = homePage(root, notesApp(st)) as () => void;
+    const piece = () => root.querySelector(".mode-check .tool-piece")!.textContent;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 10 * 86_400_000);
+    expect(piece()).toContain("Nichts fällig");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(piece()).toBe("1 fällig");
+    leave();
+    clock.mockReturnValue(now);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(piece()).toBe("1 fällig"); // listener gone with the page
+    clock.mockRestore();
+  });
+  it("the check tile counts what the page asks: with guitar only played cards", () => {
+    const st = defaultState();
+    st.settings.answerInput = "guitar";
+    st.settings.cardTypes = ["pos2name"];
+    st.cards["gtr6-std:name2pos:0:4"] = { attempts: [{ ts: Date.now() - 40 * 86_400_000, ms: 1000, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
+    const root = document.createElement("div");
+    homePage(root, notesApp(st));
+    expect(root.querySelector(".mode-check .tool-piece")!.textContent).toBe("1 fällig");
   });
   it("weak chips count text→name cards", () => {
     const st = defaultState();

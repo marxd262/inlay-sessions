@@ -2,6 +2,7 @@ import { cardIdFor, type Direction, type Position, targetFor, textCardId, unlock
 import { historySeries } from "../core/history";
 import { type Instrument, pitchClass, stringNumber } from "../../../shared/instrument";
 import { type CardStats, cardTimeMs, confidence } from "../core/stats";
+import { dueAt, memoryOf, recallAt } from "../core/memory";
 import { type AppState, getUnlocked } from "../core/store";
 import { unlockedIdsFor, unlockedZoneIds } from "../core/unlock";
 import { lineChart } from "./chart";
@@ -41,6 +42,19 @@ function ago(ts: number, now: number): string {
   return days <= 0 ? p.today : days === 1 ? p.yesterday : p.daysAgo(days);
 }
 
+export const percent = (recall: number) => Math.round(recall * 100);
+
+/** "in 5 hours": how long until something that is `ms` away. */
+export function whenText(ms: number): string {
+  const tr = t().check;
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return tr.minutes(minutes);
+  const hours = Math.max(1, Math.round(ms / 3_600_000));
+  return hours < 24 ? tr.hours(hours) : tr.days(Math.round(hours / 24));
+}
+/** When a card comes back: now, or in how long. */
+export const returnText = (dueAt: number, now: number) => (dueAt <= now ? t().check.now : t().check.again(whenText(dueAt - now)));
+
 export function cardPopupHtml(inst: Instrument, kind: HeatKind, pos: Position, state: AppState, now = Date.now()): string {
   const id = idOf(inst, kind, pos);
   const s = state.cards[id];
@@ -53,7 +67,7 @@ export function cardPopupHtml(inst: Instrument, kind: HeatKind, pos: Position, s
   }`;
   // name → position is one card per string and note, so 0 and 12 share it and light up together
   const others = unlockOrder(inst).filter((p) => p.string === pos.string && p.fret !== pos.fret && idOf(inst, kind, p) === id).map((p) => p.fret);
-  return detailsHtml(others.length ? `${head}<br><span class="popup-also">${tr.popup.alsoFret(others)}</span>` : head, s, target, now);
+  return detailsHtml(others.length ? `${head}<br><span class="popup-also">${tr.popup.alsoFret(others)}</span>` : head, s, target, now, unlocked);
 }
 
 /** Popup for an area card ("B · frets 3–6 · Zone", "B · frets 0–12 · Alle Stellen"). */
@@ -63,19 +77,20 @@ export function zonePopupHtml(inst: Instrument, card: ZoneCard, state: AppState,
   const head = `<strong>${label(card.pc, "sharp")}</strong> · ${tr.session.zoneRange(card.from, card.to)} · ${tr.session.kinds[card.dir]}${
     unlocked ? "" : ` · ${tr.popup.locked}`
   }`;
-  return detailsHtml(head, state.cards[card.id], targetFor(card, state.settings.targetMs), now);
+  return detailsHtml(head, state.cards[card.id], targetFor(card, state.settings.targetMs), now, unlocked);
 }
 
-function detailsHtml(head: string, s: CardStats | undefined, target: number, now: number): string {
+function detailsHtml(head: string, s: CardStats | undefined, target: number, now: number, unlocked: boolean): string {
   const tr = t();
   if (!s?.attempts.length) return `<div>${head}</div><div>${tr.popup.noAttempts}</div>`;
   const h = historySeries(s, target);
+  const m = unlocked ? memoryOf(s, target) : null; // a locked card is not asked again
   const played = s.attempts.filter((a) => a.input === "guitar").length;
   const marks = { shape: h.map((p) => (p.guitar ? ("diamond" as const) : ("dot" as const))), ring: h.map((p) => p.corrected) };
   return `<div>${head}</div>
 <div>${tr.confidence} ${num(confidence(s, target), 2)} · ${tr.popup.time} ${secs(cardTimeMs(s, target)!)} · ${played ? tr.popup.attemptsPlayed(s.total, played) : `${tr.popup.attempts}: ${s.total}`} · ${tr.popup.errors} ${Math.round(
     (s.wrong / Math.max(1, s.total)) * 100,
-  )} % · ${tr.popup.last} ${ago(s.attempts.at(-1)!.ts, now)}</div>
+  )} % · ${tr.popup.last} ${ago(s.attempts.at(-1)!.ts, now)}</div>${m ? `\n<div>${tr.check.recall(percent(recallAt(m, now)))} · ${returnText(dueAt(m), now)}</div>` : ""}
 ${lineChart(h.map((p) => p.ms), { ref: target, bad: h.map((p) => !p.correct), ...marks, fmt: (v) => secs(v), title: tr.popup.chartTime })}
 ${lineChart(h.map((p) => p.conf), { ref: 1, ...marks, fmt: (v) => num(v, 2), title: tr.confidence })}`;
 }

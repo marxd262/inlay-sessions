@@ -8,7 +8,7 @@ import { effectiveMs } from "../core/stats";
 import { type AppState, defaultState } from "../core/store";
 import type { GuitarDeps } from "../../../shared/audio/deps";
 import { sessionPage } from "./session";
-import { notesApp } from "../core/testutil";
+import { fakeMotion, notesApp } from "../core/testutil";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 /** Card A on the low E string only (index of string 0 / fret 5), guitar on. */
-function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => {}, mode: "learn" | "weak" = "learn") {
+function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => {}, mode: "learn" | "weak" | "check" = "learn") {
   const state = defaultState();
   state.settings.answerInput = "guitar";
   state.settings.cardTypes = ["name2pos"];
@@ -277,8 +277,8 @@ describe("guitar edge cases", () => {
     const d = deps({ openInput: vi.fn(async () => Promise.reject(new InputError("denied", "no"))) });
     const { root } = mount(d);
     await start();
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("verweigert");
-    expect(root.querySelector('[data-stage] a[href="#/gitarre"]')).not.toBeNull();
+    expect(root.querySelector("[data-say]")!.textContent).toContain("verweigert");
+    expect(root.querySelector('[data-say] a[href="#/gitarre"]')).not.toBeNull();
   });
 
   it("device unplugged during a question: the session pauses and shows the disconnect text", async () => {
@@ -286,7 +286,7 @@ describe("guitar edge cases", () => {
     const { root } = mount(d);
     await start();
     d.input.end();
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Gerät getrennt");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Gerät getrennt");
     expect(d.input.close).toHaveBeenCalled();
   });
 });
@@ -476,18 +476,60 @@ describe("review fixes", () => {
     expect(root.querySelector("[data-stage] .sub")!.textContent).toContain("Saite");
   });
 
-  it("a played answer that was not recorded (over 60 s) cannot rewrite the previous attempt", async () => {
+  it.each([undefined, "guitar"] as const)("a played answer that was not recorded (over 60 s) cannot rewrite the previous attempt (%s)", async (input) => {
+    const before = { ts: 1, ms: 900, correct: false, ...(input ? { input } : {}) };
     const d = deps();
     const id = `${GUITAR_6_STD.id}:name2pos:0:9`;
     const { root, app } = mount(d, (s) => {
-      s.cards[id] = { attempts: [{ ts: 1, ms: 900, correct: false }], total: 1, wrong: 1, firstSeen: 1 };
+      s.cards[id] = { attempts: [before], total: 1, wrong: 1, firstSeen: 1 };
     });
     await start();
     clock += 61_000;
     pluck(45);
     hit(root, 0, 5);
-    expect(app.state.cards[id].attempts).toEqual([{ ts: 1, ms: 900, correct: false }]);
+    expect(app.state.cards[id].attempts).toEqual([before]);
     expect(root.querySelector("[data-stats]")!.textContent).not.toContain("korrigiert");
+  });
+
+  it("a pluck before the card can be read is no answer, one after it is", async () => {
+    const motion = fakeMotion();
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const { root, app } = mount(deps());
+    app.state.settings.cardMotion = "calm";
+    await start();
+    pluck(45);
+    key(" "); // the second question: the input is warm
+    const asked = clock;
+    signal = quiet;
+    tick();
+    pluck(45);
+    expect(clock - asked).toBeGreaterThan(147); // its attack fell into the turn
+    expect(attempts(app)).toHaveLength(1);
+    const before = clock;
+    pluck(45);
+    expect(attempts(app)).toHaveLength(2);
+    expect(attempts(app)[1].ms).toBeLessThan(clock - asked - 147 + 1); // timed from the readable card, not from the move
+    expect(attempts(app)[1].ms).toBeGreaterThanOrEqual(before - asked - 147);
+    hit(root, 0, 7); // it was B: the card changes before it is filed
+    expect(root.querySelector(".ct-center .front")!.classList.contains("bad")).toBe(true);
+    now.mockRestore();
+    motion.restore();
+  });
+
+  it("daily check: a corrected answer updates the return date", async () => {
+    const id = `${GUITAR_6_STD.id}:name2pos:0:9`;
+    const { root } = mount(deps(), (s) => {
+      s.cards[id] = { attempts: [{ ts: Date.now() - 40 * 86_400_000, ms: 900, correct: true }], total: 1, wrong: 0, firstSeen: 1 };
+    }, "check");
+    await start();
+    pluck(47); // heard B2: wrong
+    const line = () => root.querySelector("[data-stats]")!.textContent!;
+    expect(line()).toMatch(/Erinnerung war 80 % · kommt gleich noch einmal/);
+    expect(root.querySelector("[data-run]")!.textContent).toContain("Noch 1 von 1");
+    hit(root, 0, 5);
+    expect(line()).toMatch(/Erinnerung war 80 % · wieder in \d+ Tagen/);
+    key(" "); // the correction counts: nothing left to repeat
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Geschafft");
   });
 
   it("moving over the board during the evaluation holds the timer, so a correction can be made", async () => {
@@ -567,7 +609,7 @@ describe("the input opens with guitar, before the first question", () => {
     for (let i = 0; i < 6; i++) tick();
     expect(root.querySelector("[data-tuner-note]")!.textContent).toBe("A₂");
     expect(attempts(app)).toHaveLength(0);
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("zum Starten");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("zum Starten");
   });
 
   it("switching to guitar while idle opens the microphone right away", async () => {

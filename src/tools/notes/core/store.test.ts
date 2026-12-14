@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type AppState, defaultState, normalizeState, serialize } from "./store";
+import { type AppState, CARD_MOTION, defaultState, normalizeState, serialize } from "./store";
 
 // the shell stores and imports the whole state now; these read and write Notes' own part the same way
 const parseImport = (text: string) => {
@@ -101,5 +101,17 @@ describe("allnote in settings", () => {
   it("allnote is a valid card type in imports", () => {
     const s = parseImport(JSON.stringify({ version: 2, settings: { cardTypes: ["allnote", "zone"] }, unlocked: {}, cards: {} })) as AppState;
     expect(s.settings.cardTypes).toEqual(["zone", "allnote"]);
+  });
+});
+
+describe("card speed", () => {
+  const back = (cardMotion: unknown) => {
+    const raw = JSON.parse(serialize(defaultState()));
+    raw.settings.cardMotion = cardMotion;
+    return (normalizeState(raw) as ReturnType<typeof defaultState>).settings.cardMotion;
+  };
+  it("is calm unless a known speed was chosen", () => {
+    expect([back(undefined), back("warp"), back("off"), back("fast")]).toEqual(["calm", "calm", "off", "fast"]);
+    expect(CARD_MOTION[defaultState().settings.cardMotion]).toBe(420);
   });
 });

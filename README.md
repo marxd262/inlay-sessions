@@ -6,7 +6,7 @@ A set of guitar practice tools in one place, sharing one design, one set of sett
 
 **Tools**
 
-- **Inlay Notes**: learn the notes on the fretboard. Drill with a metronome, cards in both directions, weak spots, a heatmap of your progress, and optional guitar input through an audio interface. (Formerly NoteLearner; your NoteLearner progress is carried over on the first start.)
+- **Inlay Notes**: learn the notes on the fretboard. Drill with a metronome, cards in both directions, weak spots, a daily check that brings cards back before they fade (FSRS-7, graded by your answer time), a heatmap of your progress, and optional guitar input through an audio interface. (Formerly NoteLearner; your NoteLearner progress is carried over on the first start.)
 - **Inlay Vibrato Coach**: measure vibrato against the targets of a vibrato course. Guided exercises with a click and passing rules, free play that measures every held note (rate, width, evenness, centre), and how each value develops.
 - **Inlay Bend Coach**: measure bends. Pick a target (½, 1, 1½ or 2 tones) and see for each bend the step you actually reached, the time to the target, overshoot, the hold, the release and the landing.
 - **Inlay Metronome**: a metronome with a pattern per beat (accent, normal, quiet, muted; presets for straight, swing, triplets and more), count-in, tap tempo, three sounds, a tempo ramp and a practice mode that alternates slow and fast. (Your settings from the old metronome are carried over on the first start.)

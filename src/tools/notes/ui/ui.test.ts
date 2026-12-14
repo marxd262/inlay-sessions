@@ -29,11 +29,11 @@ describe("renderFretboard", () => {
 });
 
 describe("homePage", () => {
-  it("renders 4 tool links and backup controls", () => {
+  it("renders 5 tool links and backup controls", () => {
     const root = document.createElement("div");
     homePage(root, notesApp(defaultState(), { save: vi.fn() }));
     expect([...root.querySelectorAll("a.tool")].map((a) => a.getAttribute("href"))).toEqual([
-      "#/notes/karten", "#/notes/drill", "#/notes/weak", "#/notes/fortschritt",
+      "#/notes/karten", "#/notes/drill", "#/notes/weak", "#/notes/check", "#/notes/fortschritt",
     ]);
     expect(root.querySelector("[data-stand]")).not.toBeNull();
   });
@@ -48,14 +48,16 @@ describe("string labels", () => {
 });
 
 describe("home shortcuts", () => {
-  it("keys 1–4 open the modes, each card shows its key", () => {
+  it("keys 1–5 open the modes, each card shows its key", () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
     const cleanup = homePage(root, notesApp(defaultState(), { save: vi.fn(() => true) }));
-    expect([...root.querySelectorAll(".tool .kbd")].map((k) => k.textContent)).toEqual(["1", "2", "3", "4"]);
+    expect([...root.querySelectorAll(".tool .kbd")].map((k) => k.textContent)).toEqual(["1", "2", "3", "4", "5"]);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
     expect(location.hash).toBe("#/notes/drill");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "4" }));
+    expect(location.hash).toBe("#/notes/check");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "5" }));
     expect(location.hash).toBe("#/notes/fortschritt");
     if (typeof cleanup === "function") cleanup();
     location.hash = "";

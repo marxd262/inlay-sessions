@@ -109,13 +109,13 @@ describe("auto-next per input with a timer bar", () => {
     const shown = evaluation.innerHTML;
     key("p");
     vi.advanceTimersByTime(3000);
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Pausiert");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Pausiert");
     expect(evaluation.hidden).toBe(false);
     expect(evaluation.innerHTML).toBe(shown);
     expect(root.querySelectorAll("[data-board] circle.mark").length).toBeGreaterThan(0); // the answer's marks stay
     key(" ");
     expect(inFeedback()).toBe(false);
-    expect(root.querySelector("[data-stage]")!.textContent).not.toContain("Pausiert");
+    expect(root.querySelector("[data-say]")!.textContent).not.toContain("Pausiert");
   });
 
   it("P pauses while asking and shows the previous question's evaluation", () => {
@@ -124,7 +124,7 @@ describe("auto-next per input with a timer bar", () => {
     key(right);
     key(" "); // next question
     key("p");
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Pausiert");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Pausiert");
     expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(false);
   });
 
@@ -132,7 +132,7 @@ describe("auto-next per input with a timer bar", () => {
     const { root } = mount();
     key(" ");
     key("p");
-    expect(root.querySelector("[data-stage]")!.textContent).toContain("Pausiert");
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Pausiert");
     expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(true);
   });
 
