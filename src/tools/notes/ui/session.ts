@@ -1067,6 +1067,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
 
     window.addEventListener("keydown", onKey);
     document.addEventListener("visibilitychange", onVisibility);
+    app.onHold?.((held) => held && (phase === "asking" || phase === "feedback") && pause());
     renderInputControls();
     if (guitar()) void withMic(() => {}); // tune and check the input before starting
     renderStage();

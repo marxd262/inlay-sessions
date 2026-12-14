@@ -23,7 +23,7 @@ let leave: (() => void) | void;
 function mount(mode: Mode = "metronom", patch: (s: MetronomeState) => void = () => {}) {
   const state = defaultState();
   patch(state);
-  const app = { state, shared: defaultShared(), save: vi.fn(() => true), ping: vi.fn(), pauseTracking: vi.fn() };
+  const app = { state, shared: defaultShared(), save: vi.fn(() => true), ping: vi.fn(), pauseTracking: vi.fn(), hold: (_: boolean) => {}, onHold: (cb: (on: boolean) => void) => void (app.hold = cb) };
   const root = document.createElement("div");
   document.body.append(root);
   leave = metronomePage(mode)(root, app);
@@ -56,6 +56,21 @@ afterEach(() => {
 });
 
 describe("the metronome page", () => {
+  it("the tuner silences it: it would hear the click; it does not start again by itself", () => {
+    const { app } = mount();
+    app.hold(true);
+    expect(app.pauseTracking).not.toHaveBeenCalled(); // it was not playing
+    app.hold(false);
+    key(" ");
+    run(1);
+    expect(audio.started.length).toBeGreaterThan(0);
+    app.hold(true);
+    audio.started = [];
+    run(2);
+    app.hold(false);
+    run(2);
+    expect(audio.started).toEqual([]);
+  });
   it("start and stop by button and space; it clicks while playing; practice time is pinged", () => {
     const { app, $ } = mount();
     const btn = $<HTMLButtonElement>("[data-start]");

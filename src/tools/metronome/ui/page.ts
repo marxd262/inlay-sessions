@@ -329,6 +329,7 @@ export const metronomePage = (mode: Mode) => (root: HTMLElement, app: App): (() 
     showStopped();
   };
   startBtn.addEventListener("click", () => (player.playing() ? stop() : start()));
+  app.onHold?.((held) => held && player.playing() && stop()); // the tuner would hear it
 
   // ---- keys: space starts and stops, up and down change the main tempo (not while typing or in the grid)
   const onKey = (e: KeyboardEvent) => {

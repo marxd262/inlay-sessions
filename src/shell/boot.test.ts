@@ -60,6 +60,38 @@ describe("boot", () => {
     vi.useRealTimers();
   });
 
+  it("the tuner holds the page under it, and only that one", async () => {
+    const held: string[] = [];
+    const tool = testTool();
+    const page = (name: string) => (root: HTMLElement, ctx: { onHold(cb: (on: boolean) => void): void }) => {
+      root.innerHTML = `<p data-page="${name}"></p>`;
+      ctx.onHold((on) => held.push(`${name} ${on}`));
+    };
+    Object.assign(tool.routes, { "": page("start"), b: page("b") });
+    const tuner = () => document.querySelector<HTMLElement>('[data-slot="tuner"] [data-open]')!;
+    location.hash = "#/test";
+    handle = await boot([tool], { standalone: false, pwa: false });
+    tuner().click();
+    tuner().click();
+    expect(held).toEqual(["start true", "start false"]);
+    held.length = 0;
+    tuner().click();
+    location.hash = "#/test/b"; // the panel closes, the page that goes hears nothing of it
+    await until(() => app().querySelector("[data-page]")?.getAttribute("data-page") === "b");
+    expect(document.querySelector<HTMLElement>("[data-panel]")!.hidden).toBe(true);
+    expect(held).toEqual(["start true"]);
+    held.length = 0;
+    tuner().click();
+    expect(held).toEqual(["b true"]);
+    handle.ctx("test").onLocale(); // the bar is built anew: the page must not stay held
+    expect(held).toEqual(["b true", "b false"]);
+    location.hash = "#/"; // a page that asks for nothing
+    await until(() => !app().querySelector("[data-page]"));
+    held.length = 0;
+    tuner().click();
+    expect(held).toEqual([]);
+  });
+
   it("an unknown route goes to the start page", async () => {
     location.hash = "#/nope";
     handle = await boot([testTool()], { standalone: false, pwa: false });

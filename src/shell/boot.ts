@@ -17,6 +17,7 @@ import { resolve, type ShellRoute } from "./router";
 import { scheduleSkeleton } from "./skeleton";
 import { applyTheme } from "./theme";
 import { mountTracker } from "./tracker";
+import { createTuner } from "./tuner";
 import type { ShellCtx, ShellPage, Tool, ToolCtx, Whole } from "./types";
 import { loadWhole, serializeWhole, STORAGE_KEY } from "./whole";
 
@@ -128,11 +129,13 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   let area = "shell";
   const trackerCtx = { get shared() { return whole.shared; }, save };
-  let tracker = mountTracker(trackerCtx, () => area);
+  let hold: ((held: boolean) => void) | undefined; // what the page on screen does while the tuner is open
+  const mountBar = () => mountTracker(trackerCtx, () => area, [createTuner({ shared: () => whole.shared, hold: (on) => hold?.(on) })]);
+  let tracker = mountBar();
   const onLocale = () => {
     banner.textContent = t().saveError;
     tracker.destroy();
-    tracker = mountTracker(trackerCtx, () => area);
+    tracker = mountBar();
   };
 
   const ctxs = new Map<string, ToolCtx<any>>();
@@ -146,6 +149,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
         notice: showNotice,
         ping: () => tracker.ping(),
         pauseTracking: () => tracker.pauseAuto(),
+        onHold: (cb) => void (hold = cb),
         onLocale,
         storage: p.kind,
         practiceView: (el) => renderToolPractice(el, whole, tools, tool.id),
@@ -173,6 +177,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
       location.hash = r.to;
       return;
     }
+    hold = undefined; // first: route closes the panel, and the page being left must not start again
     tracker.route(area); // book running clocks to the page being left
     area = r.area;
     cleanup?.();

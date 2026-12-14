@@ -80,11 +80,12 @@ function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => 
   state.settings.autoNextBy.guitar.on = false;
   state.unlocked[GUITAR_6_STD.id].name2pos = [idx(0, 5)];
   patch(state);
-  const app = notesApp(state, { save: vi.fn(() => true) });
+  let hold: (on: boolean) => void = () => {};
+  const app = notesApp(state, { save: vi.fn(() => true), onHold: (cb) => void (hold = cb) });
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = sessionPage(mode, d)(root, app);
-  return { root, app };
+  return { root, app, hold: (on: boolean) => hold(on) };
 }
 const start = async () => {
   key(" ");
@@ -514,6 +515,27 @@ describe("review fixes", () => {
     expect(root.querySelector(".ct-center .front")!.classList.contains("bad")).toBe(true);
     now.mockRestore();
     motion.restore();
+  });
+
+  it.each(["learn", "weak", "check"] as const)("%s: the tuner pauses an open question, what is played to tune is no answer", async (mode) => {
+    const id = `${GUITAR_6_STD.id}:name2pos:0:9`;
+    const { root, app, hold } = mount(deps(), (s) => {
+      s.cards[id] = { attempts: [{ ts: Date.now() - 40 * 86_400_000, ms: 900, correct: true }], total: 1, wrong: 0, firstSeen: 1 };
+    }, mode);
+    hold(true); // nothing is asked yet: nothing to pause
+    expect(root.querySelector("[data-say]")!.textContent).not.toContain("Pausiert");
+    hold(false);
+    await start();
+    hold(true);
+    expect(root.querySelector("[data-say]")!.textContent).toContain("Pausiert");
+    pluck(45);
+    hold(false);
+    pluck(45);
+    expect(attempts(app)).toHaveLength(1); // it stays paused
+    key(" ");
+    await flush();
+    pluck(45);
+    expect(attempts(app)).toHaveLength(2);
   });
 
   it("daily check: a corrected answer updates the return date", async () => {

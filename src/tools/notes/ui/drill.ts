@@ -134,7 +134,15 @@ export function createDrillPage(audio: () => AudioContext = () => new AudioConte
       renderBar();
     }
     for (const b of modeBtns) b.addEventListener("click", () => setInput(b.dataset.mode as "keyboard" | "guitar"));
+    let held = false; // the tuner is open: what is played is for it
+    app.onHold?.((on) => {
+      held = on;
+      if (!on) return;
+      if (running || pendingStart) stop();
+      else if (autoTimer) step1Toggle();
+    });
     function onGuitarAnswer(a: GuitarAnswer) {
+      if (held) return;
       if (judging && running) judge.answer(a.midi, a.tMs);
       else if (followMode() && follow) followPlayed(a.midi);
     }

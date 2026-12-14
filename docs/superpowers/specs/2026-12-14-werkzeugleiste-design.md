@@ -27,7 +27,7 @@ Außerdem ist sie heute 660 px breit. Auf dem Handy ist sie links und rechts abg
 | 2. Stimmgerät | Note, Abweichung, sechs Saiten | Das Feld meldet, wenn es zugeht (Mikrofon aus). Seiten können sich pausieren lassen. |
 | 3. Metronom | Tempo, Tap, Start/Stopp | Der Klick gehört nicht mehr der Metronom-Seite. Ein Werkzeug darf einen Platz in die Leiste stellen, weil der Rahmen kein Werkzeug importiert. Nie zwei Klicks gleichzeitig. |
 
-Schritt 2 und 3 bekommen eigene Designs. Schritt 1 verbaut ihnen nichts: Ein weiterer Platz ist ein weiterer Eintrag in einer Liste, und die Leiste kennt keine einzelnen Werkzeuge.
+Schritt 2 und 3 bekommen eigene Designs (Schritt 2: `2026-12-14-stimmgeraet-design.md`). Schritt 1 verbaut ihnen nichts: Ein weiterer Platz ist ein weiterer Eintrag in einer Liste, und die Leiste kennt keine einzelnen Werkzeuge.
 
 ## 3. Ansätze
 

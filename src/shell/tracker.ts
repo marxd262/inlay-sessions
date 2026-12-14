@@ -25,8 +25,8 @@ const ICONS = {
   reset: icon(`<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/>`),
 };
 
-/** The floating bar shared by all pages. */
-export function mountTracker(app: { readonly shared: Shared; save(): boolean }, tool: () => string) {
+/** The floating bar shared by all pages; more: further slots after the timer. */
+export function mountTracker(app: { readonly shared: Shared; save(): boolean }, tool: () => string, more: BarTool[] = []) {
   const tr = t().tracker;
   const p = () => app.shared.practice;
   const cfg = () => app.shared.settings.tracker;
@@ -85,10 +85,12 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
         <a href="#/zeit">${tr.allTimes}</a>`;
       const box = el.querySelector<HTMLInputElement>("[data-auto]")!;
       box.addEventListener("change", act(() => (cfg().auto = box.checked)));
-      return (now) => {
-        el.querySelector("[data-today]")!.textContent = today(now);
-        el.querySelector("[data-phase]")!.textContent = phase(now) ?? "–";
-        box.checked = cfg().auto;
+      return {
+        update(now) {
+          el.querySelector("[data-today]")!.textContent = today(now);
+          el.querySelector("[data-phase]")!.textContent = phase(now) ?? "–";
+          box.checked = cfg().auto;
+        },
       };
     },
   };
@@ -102,9 +104,11 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
         <div class="tb-actions"><button type="button" class="primary" data-sw-toggle></button><button type="button" data-sw-reset aria-label="${tr.stopwatch}: ${tr.reset}" title="${tr.reset}">${ICONS.reset}</button></div>`;
       el.querySelector("[data-sw-toggle]")!.addEventListener("click", toggleStopwatch);
       el.querySelector("[data-sw-reset]")!.addEventListener("click", act(() => resetClock(p(), "stopwatch", Date.now(), tool())));
-      return (now) => {
-        el.querySelector("[data-sw]")!.textContent = clockText(clockMs(p().stopwatch, now));
-        el.querySelector("[data-sw-toggle]")!.textContent = playLabel(p().stopwatch);
+      return {
+        update(now) {
+          el.querySelector("[data-sw]")!.textContent = clockText(clockMs(p().stopwatch, now));
+          el.querySelector("[data-sw-toggle]")!.textContent = playLabel(p().stopwatch);
+        },
       };
     },
   };
@@ -125,18 +129,20 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
         }));
       el.querySelector("[data-tm-toggle]")!.addEventListener("click", toggleTimer);
       el.querySelector("[data-tm-reset]")!.addEventListener("click", act(() => resetClock(p(), "timer", Date.now(), tool())));
-      return (now) => {
-        const tm = p().timer;
-        el.querySelector("[data-tm]")!.textContent = left(now);
-        el.querySelector("[data-tm-toggle]")!.textContent = tm.since === null && tm.acc >= tm.duration ? tr.start : playLabel(tm);
-        for (const b of presets) b.setAttribute("aria-pressed", String(Number(b.dataset.preset) * 60_000 === (tm.duration || DEFAULT_TIMER_MS)));
+      return {
+        update(now) {
+          const tm = p().timer;
+          el.querySelector("[data-tm]")!.textContent = left(now);
+          el.querySelector("[data-tm-toggle]")!.textContent = tm.since === null && tm.acc >= tm.duration ? tr.start : playLabel(tm);
+          for (const b of presets) b.setAttribute("aria-pressed", String(Number(b.dataset.preset) * 60_000 === (tm.duration || DEFAULT_TIMER_MS)));
+        },
       };
     },
   };
   const bar = createBar({
     label: tr.bar, collapse: tr.collapse, expand: tr.expand,
     lead: { tool: auto, word: tr.today, rest: (now) => `${today(now)} ${tr.todayShort}` },
-    tools: [stopwatch, timer],
+    tools: [stopwatch, timer, ...more],
     collapsed: () => cfg().collapsed,
     setCollapsed(v) {
       cfg().collapsed = v;

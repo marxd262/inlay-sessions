@@ -13,8 +13,8 @@ export type BarTool = {
   running(now: number): boolean;
   /** The button beside the value: pause or go on. */
   toggle?: { label: string; run(): void };
-  /** Fills the panel once; returns what updates it. */
-  panel(el: HTMLElement): (now: number) => void;
+  /** Fills the panel once; returns what updates it and what to do when it closes. */
+  panel(el: HTMLElement, close: () => void): { update?(now: number): void; close?(): void };
 };
 
 const PLAY = icon(`<path d="M5 3.5v9l7-4.5z"/>`);
@@ -43,7 +43,8 @@ export function createBar(o: {
   document.body.appendChild(el);
   const $ = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
   const panel = $("[data-panel]");
-  let open: { tool: BarTool; update(now: number): void } | null = null;
+  type Open = { tool: BarTool } & ReturnType<BarTool["panel"]>;
+  let open: Open | null = null;
   let over = false; // the mouse is on the bar
   /** Collapsed, the bar shows itself while the mouse is on it or a panel is open. */
   const peek = () => el.classList.toggle("peek", o.collapsed() && (over || !!open));
@@ -79,18 +80,22 @@ export function createBar(o: {
     el.classList.toggle("collapsed", c);
     fold.title = c ? o.expand : o.collapse;
     fold.setAttribute("aria-label", fold.title);
-    open?.update(now);
+    open?.update?.(now);
   }
   function show(t: BarTool | null) {
+    const was = open;
     open = null;
+    was?.close?.();
     panel.replaceChildren();
     panel.hidden = !t;
     for (const x of all) opener(x.id).setAttribute("aria-expanded", String(x === t));
     if (!t) return void peek();
     panel.setAttribute("aria-label", t.name);
     panel.innerHTML = `<h2>${t.name}</h2><div class="tb-body"></div>`;
-    open = { tool: t, update: t.panel(panel.querySelector<HTMLElement>(".tb-body")!) };
-    open.update(Date.now());
+    const mine: Open = { tool: t };
+    open = mine;
+    Object.assign(mine, t.panel(panel.querySelector<HTMLElement>(".tb-body")!, () => open === mine && show(null)));
+    mine.update?.(Date.now());
   }
   const collapse = (v: boolean) => {
     over = false; // the mouse is still there, but it asked for this
@@ -152,6 +157,7 @@ export function createBar(o: {
       el.classList.add("flash");
     },
     destroy() {
+      show(null);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown, true);
       el.remove();

@@ -87,6 +87,11 @@ export type ToolCtx<S> = {
   ping(): void;
   /** The user stopped practising on purpose. */
   pauseTracking(): void;
+  /**
+   * What the page does while the tuner needs the guitar and quiet: every page that listens or clicks registers here,
+   * or tuning counts as practice. true: stop; false: the tuner is closed. Forgotten when the page is left.
+   */
+  onHold(cb: (held: boolean) => void): void;
   /** Language or note names changed: rebuild shared chrome. */
   onLocale(): void;
   storage: "indexeddb" | "localStorage";

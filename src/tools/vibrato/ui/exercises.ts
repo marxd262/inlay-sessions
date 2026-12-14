@@ -328,6 +328,7 @@ export const exercisePage: Page = (root, app, id) => {
     void start();
   };
   window.addEventListener("keydown", onKey);
+  app.onHold?.((held) => held && running && stop(false));
 
   const loop = () => {
     raf = requestAnimationFrame(loop);

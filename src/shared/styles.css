@@ -285,6 +285,25 @@ body { padding-bottom: var(--space-20); }
 .tool-bar .tb-actions .primary:hover { background: var(--pearl-btn-hover); background-clip: var(--pearl-btn-clip); }
 .tb-line { width: 100%; margin: 0; display: flex; align-items: center; justify-content: space-between; }
 .tb-line strong { color: var(--text); font-weight: 500; }
+/* the tuner (src/shell/tuner.ts): note, cents, the stroke of the guitar page's scale, the strobe */
+.tn { width: 100%; min-height: 152px; display: flex; flex-direction: column; align-items: center; }
+.tn-a4 { position: absolute; top: var(--space-4); right: var(--space-4); line-height: 20px; color: var(--muted); }
+.tn-note { font-size: 44px; line-height: 48px; font-weight: 500; color: var(--text); }
+.tn-note sub { font-size: var(--fs-m); vertical-align: baseline; color: var(--text2); margin-left: 2px; font-weight: 400; line-height: 0; }
+.tn-cents { min-height: 20px; line-height: 20px; margin-bottom: var(--space-2); text-align: center; font-family: var(--mono); }
+.tn[data-state="idle"] .tn-note, .tn[data-state="wait"] .tn-note { color: var(--muted); }
+.tn[data-state="tuned"] :is(.tn-note, .tn-cents) { color: var(--ok); }
+.tn-strobe { width: 100%; display: flex; flex-direction: column; gap: 3px; margin-top: var(--space-3); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.tn-strobe i { --w: 32px; --c: var(--text2); height: 7px; background: repeating-linear-gradient(90deg, var(--c) 0 calc(var(--w) / 2), transparent 0 var(--w)); background-size: 1280px 100%; }
+.tn-strobe i:nth-child(2) { --w: 16px; }
+.tn-strobe i:nth-child(3) { --w: 8px; }
+.tn[data-state="tuned"] .tn-strobe i { --c: var(--ok); }
+.tn:is([data-state="idle"], [data-state="wait"]) .tn-strobe { opacity: 0.2; }
+.tn[data-state="error"] :is(.tn-note, .gt-scale, .tn-strobe) { display: none; }
+.tn[data-state="error"] { justify-content: center; }
+.tn[data-state="error"] .tn-cents { font-family: inherit; }
+.tn-more { margin-top: var(--space-3); font-size: var(--fs-xs); line-height: 16px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .tn-strobe { display: none; } }
 .tool-bar .tb-pill { display: none; height: 36px; padding: 0 var(--space-4); border-color: var(--line-strong); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: var(--shadow-pop); }
 .tool-bar.collapsed:not(.peek) .tb-row { display: none; }
 .tool-bar.collapsed:not(.peek) .tb-pill { display: inline-flex; }
@@ -302,7 +321,7 @@ body { padding-bottom: var(--space-20); }
 @keyframes tb-flash { from { border-color: var(--line-strong); } to { border-color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { .tb-panel { animation: none; } }
 /* a phone: what runs comes first; with two values stopping moves into the panel */
-@media (max-width: 480px) { .tb-word, .tool-bar:is([data-values="1"], [data-values="2"]) .tb-lead .tb-value, .tool-bar[data-values="2"] .tb-slot .tb-toggle { display: none; } }
+@media (max-width: 480px) { .tb-word, .tool-bar:is([data-values="1"], [data-values="2"]) .tb-lead .tb-value, .tool-bar[data-values="2"] :is(.tb-slot .tb-toggle, .tb-lead, .tb-lead + .tb-sep) { display: none; } }
 .tabs { display: flex; gap: var(--space-1); margin: calc(var(--space-2) * -1) 0 var(--space-6); border-bottom: 1px solid var(--line); }
 .tabs a { padding: var(--space-2) var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text2); font-size: var(--fs-s); }
 .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }

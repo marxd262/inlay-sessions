@@ -229,3 +229,16 @@ export function sample(f: (t: number) => number, t0: number, t1: number, note: n
   for (let t = t0; t < t1; t += dt) out.push({ t, c: f(t - t0), note });
   return out;
 }
+
+/**
+ * Runs `go` once the input is quieter than `limit` (RMS). After tuning a string may still ring: measured from there it would be a take.
+ * Returns what calls it off.
+ */
+export function whenQuiet(limit: number, go: () => void): () => void {
+  const off = engine.onChunk(({ samples }) => {
+    if (Math.sqrt(samples.reduce((a, v) => a + v * v, 0) / samples.length) >= limit) return;
+    off();
+    go();
+  });
+  return off;
+}

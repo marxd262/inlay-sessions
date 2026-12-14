@@ -8,15 +8,18 @@ const state = { a: null as string | null, b: null as string | null, aRuns: false
 const run = vi.fn();
 const build = vi.fn();
 const onWindow = vi.fn();
+const closed = vi.fn();
+let closeSelf: () => void;
 const tool = (id: "a" | "b", name: string): BarTool => ({
   id, name, icon: `<svg data-icon="${id}"></svg>`,
   value: () => state[id],
   running: () => state[`${id}Runs`],
   toggle: { label: `${name}: Start / Pause`, run },
-  panel(el) {
+  panel(el, close) {
     build(id);
+    closeSelf = close;
     el.innerHTML = `<button data-in="${id}">x</button><span data-now></span>`;
-    return (now) => (el.querySelector("[data-now]")!.textContent = String(now));
+    return { update: (now) => void (el.querySelector("[data-now]")!.textContent = String(now)), close: () => closed(id) };
   },
 });
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel)!;
@@ -31,7 +34,7 @@ beforeEach(() => {
   collapsed = false;
   Object.assign(state, { a: null, b: null, aRuns: false, bRuns: false });
   document.body.replaceChildren();
-  const lead: BarTool = { id: "lead", name: "Übungszeit", icon: "", value: () => "12 min", running: () => false, panel: () => () => {} };
+  const lead: BarTool = { id: "lead", name: "Übungszeit", icon: "", value: () => "12 min", running: () => false, panel: () => ({}) };
   bar = createBar({
     label: "Werkzeuge", collapse: "Einklappen", expand: "Ausklappen", lead: { tool: lead, word: "Heute", rest: () => "12 min heute" },
     tools: [tool("a", "Stoppuhr"), tool("b", "Timer")], collapsed: () => collapsed, setCollapsed: (v) => (collapsed = v),
@@ -179,6 +182,32 @@ describe("tool bar", () => {
     expect(pin.querySelector("svg")).toBe(svg); // the same pin throughout, so it can move between its two states
     pin.dispatchEvent(new PointerEvent("pointerleave"));
     expect(pin.hasAttribute("data-settled")).toBe(false);
+  });
+  it("a panel learns once that it closes, whichever way", () => {
+    const ways: [string, () => void][] = [
+      ["its icon again", () => open("a").click()],
+      ["another slot", () => open("b").click()],
+      ["Esc", () => press(document.body, "Escape")],
+      ["a press outside", () => document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }))],
+      ["collapsing", () => ($("[data-collapse]").click(), $("[data-pill]").click())],
+      ["a new page", () => bar.close()],
+      ["by itself", () => closeSelf()],
+    ];
+    for (const [name, way] of ways) {
+      open("a").click();
+      closed.mockClear();
+      way();
+      expect([name, closed.mock.calls]).toEqual([name, [["a"]]]);
+      bar.close();
+    }
+    open("a").click();
+    const late = closeSelf;
+    open("b").click();
+    late(); // a panel that is gone closes nothing any more
+    expect(open("b").getAttribute("aria-expanded")).toBe("true");
+    closed.mockClear();
+    bar.destroy();
+    expect(closed.mock.calls).toEqual([["b"]]);
   });
   it("the flash is taken back when it is over, or it would come again on opening the bar", () => {
     bar.flash();

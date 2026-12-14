@@ -11,7 +11,7 @@ import { backLink } from "./exercises";
 import { signed } from "./fmt";
 import { t } from "./i18n";
 import { inputRow, isSetUp, threshold } from "../../../shared/measure/ui/input-ui";
-import { drawCurve, legend, pitchOf, startLive, VIEW_SEC, type Live } from "../../../shared/measure/ui/live";
+import { drawCurve, legend, pitchOf, startLive, VIEW_SEC, whenQuiet, type Live } from "../../../shared/measure/ui/live";
 import { freeRow } from "./result";
 
 const MAX_ROWS = 30; // presentation only
@@ -39,6 +39,7 @@ export const freePage: Page = (root, app) => {
     <p class="foot">${E.widthFoot}</p>`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   let live: Live | null = null, player: ClickPlayer | null = null, raf = 0, metro = false, rows = 0, left = false;
+  let held = false, wait: (() => void) | undefined; // the tuner is open; what waits for the string to fall silent after it
   const refCache = new Map<number, number>();
 
   const target = () => ($<HTMLSelectElement>("[data-ref]").value === "pick" ? midiToHz(stringFretMidi(Number($<HTMLSelectElement>("[data-str]").value), Number($<HTMLInputElement>("[data-fret]").value)), s.a4) : null);
@@ -61,7 +62,7 @@ export const freePage: Page = (root, app) => {
   const restart = () => {
     live?.stop();
     live = null;
-    if (!isSetUp(app) || !engine.state.open) return;
+    if (held || !isSetUp(app) || !engine.state.open) return;
     const tg = target();
     const ws = windowSamplesFor(engine.state.sampleRate, tg ? tg * 2 ** (-1 / 12) : P.minHz.value);
     live = startLive({
@@ -69,7 +70,7 @@ export const freePage: Page = (root, app) => {
       floorRms: s.floorRms!,
       refAt: (_, cur) => (cur ? { hz: refFor(cur) } : null),
       onNote: (n) => {
-        if (left || !n.held) return; // leaving flushes the sounding note: no practice ping, no write into the old page
+        if (left || held || !n.held) return; // leaving and the tuner flush the sounding note: no practice ping, no write into the old page
         app.ping?.();
         const tHz = target(), r = tHz ? { hz: tHz, midi: Math.round(hzToMidi(tHz, s.a4)) } : freeReference(n, s.a4);
         if (!r) return;
@@ -108,6 +109,18 @@ export const freePage: Page = (root, app) => {
   });
   showPick();
   restart();
+  app.onHold?.((on) => {
+    held = on;
+    wait?.();
+    if (!on) {
+      wait = whenQuiet(threshold(s.floorRms ?? 1), restart);
+      if (metro) startMetro();
+      return;
+    }
+    restart(); // held: it only stops
+    player?.stop();
+    app.pauseTracking?.();
+  });
 
   const loop = () => {
     raf = requestAnimationFrame(loop);
@@ -121,6 +134,7 @@ export const freePage: Page = (root, app) => {
   raf = requestAnimationFrame(loop);
   return () => {
     left = true;
+    wait?.();
     cancelAnimationFrame(raf);
     live?.stop();
     player?.stop();

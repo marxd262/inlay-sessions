@@ -71,12 +71,13 @@ function mount(patch: (s: AppState) => void = () => {}, d = deps()) {
   state.settings.answerInput = "guitar";
   state.settings.drill.step = 2;
   patch(state);
-  const app = notesApp(state, { save: vi.fn(() => true) });
+  let hold: (on: boolean) => void = () => {};
+  const app = notesApp(state, { save: vi.fn(() => true), onHold: (cb) => void (hold = cb) });
   const ctx = fakeCtx();
   const root = document.createElement("div");
   document.body.replaceChildren(root);
   cleanup = createDrillPage(() => ctx as unknown as AudioContext, d)(root, app);
-  return { root, app, ctx, d };
+  return { root, app, ctx, d, hold: (on: boolean) => hold(on) };
 }
 const tickFrame = () => frames.shift()?.(nowMs);
 
@@ -390,6 +391,42 @@ describe("drill step 1: metronome option and 'follows you'", () => {
     const note = root.querySelector("[data-note]")!.textContent;
     for (let i = 0; i < 10; i++) pluck(askedStep1(root)!.midi);
     expect(root.querySelector("[data-note]")!.textContent).not.toBe(note);
+  });
+
+  it("while the tuner is open it does not follow; afterwards it does again", async () => {
+    const { root, hold } = await step1();
+    const first = askedStep1(root)!;
+    hold(true);
+    pluck(first.midi); // right, but played to tune
+    expect(askedStep1(root)!.string).toBe(first.string);
+    pluck(first.midi + 2);
+    expect(root.querySelector("[data-played]")!.textContent).toBe("");
+    hold(false);
+    pluck(first.midi);
+    expect(askedStep1(root)!.string).not.toBe(first.string);
+  });
+
+  it("the tuner stops the seconds countdown and a running round, and starts nothing afterwards", async () => {
+    const one = await step1((s) => {
+      s.settings.answerInput = "keyboard";
+      s.settings.drill.auto = true;
+    });
+    vi.useFakeTimers();
+    space();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    one.hold(true);
+    expect(vi.getTimerCount()).toBe(0);
+    one.hold(false);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+    cleanup?.();
+    const round = await begin();
+    play(round.ctx, round.root, 600, silent);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    round.hold(true);
+    expect(vi.getTimerCount()).toBe(0);
+    round.hold(false);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("without guitar step 1 keeps its seconds countdown", async () => {

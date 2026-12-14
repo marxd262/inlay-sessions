@@ -7,7 +7,7 @@ import { P } from "../../../shared/measure/params";
 import { median, std } from "../../../shared/measure/stats";
 import { windowSamplesFor, type Frame, type Note } from "../../../shared/measure/tracker";
 import { inputRow, isSetUp, threshold } from "../../../shared/measure/ui/input-ui";
-import { drawCurve, legend, pitchOf, startLive, VIEW_SEC, type Live } from "../../../shared/measure/ui/live";
+import { drawCurve, legend, pitchOf, startLive, VIEW_SEC, whenQuiet, type Live } from "../../../shared/measure/ui/live";
 import { num, signed } from "../../../shared/fmt";
 import { ICON } from "../../../shared/icons";
 import type { ToolCtx } from "../../../shell/types";
@@ -171,6 +171,7 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
     <p class="sr" aria-live="polite" data-announce></p>`;
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<E>(sel)!;
   let live: Live | null = null, raf = 0, rows = 0, left = false;
+  let held = false, wait: (() => void) | undefined; // the tuner is open; what waits for the string to fall silent after it
   const refCache = new Map<number, number>();
 
   const pick = $<HTMLSelectElement>("[data-target]");
@@ -192,13 +193,13 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
   const restart = () => {
     live?.stop();
     live = null;
-    if (!isSetUp(app) || !engine.state.open) return;
+    if (held || !isSetUp(app) || !engine.state.open) return;
     live = startLive({
       windowSamples: windowSamplesFor(engine.state.sampleRate, P.minHz.value),
       floorRms: cal.floorRms!,
       refAt: (_, cur) => (cur ? { hz: refFor(cur) } : null),
       onNote: (n) => {
-        if (left || !n.held) return; // leaving flushes the sounding note: no practice ping, no write into the old page
+        if (left || held || !n.held) return; // leaving and the tuner flush the sounding note: no practice ping, no write into the old page
         app.ping?.();
         const r = measureBend(n, cal.a4, app.state.targetCents, windowSamplesFor(engine.state.sampleRate, P.minHz.value) / engine.state.sampleRate);
         if (!r) return;
@@ -213,6 +214,13 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
   };
   const row = inputRow($("[data-input]"), app, restart);
   restart();
+  app.onHold?.((on) => {
+    held = on;
+    wait?.();
+    if (!on) return void (wait = whenQuiet(threshold(cal.floorRms ?? 1), restart));
+    restart(); // held: it only stops
+    app.pauseTracking?.();
+  });
 
   const loop = () => {
     raf = requestAnimationFrame(loop);
@@ -227,6 +235,7 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
   raf = requestAnimationFrame(loop);
   return () => {
     left = true;
+    wait?.();
     cancelAnimationFrame(raf);
     live?.stop();
     row.destroy();
