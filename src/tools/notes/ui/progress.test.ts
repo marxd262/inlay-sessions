@@ -60,6 +60,7 @@ describe("progressPage", () => {
     const cells = root.querySelectorAll<HTMLElement>("[data-allnote-card]");
     expect(cells).toHaveLength(12);
     expect(cells[0].style.background).toBe(cells[1].style.background); // all locked alike
+    for (const t of ["[data-zones]", "[data-allnotes]"]) expect(root.querySelector(t)!.closest(".grid-wrap")).not.toBeNull(); // scrolls by itself on a phone
   });
 
   it("an answered Alle Stellen card colours its cell", () => {

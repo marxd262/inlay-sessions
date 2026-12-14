@@ -109,6 +109,16 @@ describe("a tool's practice panel", () => {
   });
 });
 
+describe("a phone's width", () => {
+  it("what stands side by side on a desk goes under each other, so no page scrolls sideways", () => {
+    const css = readFileSync("src/shared/styles.css", "utf8");
+    const phone = css.split("\n").filter((l) => l.startsWith("@media (max-width: 640px)")).join("\n");
+    for (const c of [".stats-row", ".facts", ".log-row"]) expect(phone).toContain(`${c} { grid-template-columns:`);
+    expect(phone).toMatch(/\.lede-row \{ flex-wrap: wrap/);
+    expect(css).toMatch(/^\.day \{[^}]*min-width: 0/m); // 30 days: a bar may be narrower than its number
+  });
+});
+
 describe("the start page", () => {
   it("the general cards are the quietest part: no surface of their own, only a hairline; on wide screens they sit on the tiles' columns", () => {
     const css = readFileSync("src/shared/styles.css", "utf8");

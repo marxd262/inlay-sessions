@@ -42,6 +42,13 @@ export const progressPage: Page = (root, app) => {
     root.append(h, board);
   }
 
+  /** A table wider than a phone scrolls in its own frame, not the page. */
+  const scrolling = (table: HTMLTableElement) => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid-wrap";
+    wrap.append(table);
+    return wrap;
+  };
   const zoneIds = unlockedZoneIds(inst, u.name2pos);
   const zones = buildCards(inst).filter((c): c is ZoneCard => c.dir === "zone");
   const zh = document.createElement("h2");
@@ -63,7 +70,7 @@ export const progressPage: Page = (root, app) => {
     cell.addEventListener("mousemove", (ev) => popup.show(ev, c.id, () => zonePopupHtml(inst, c, app.state)));
     cell.addEventListener("mouseleave", () => popup.hide());
   });
-  root.append(zh, zt);
+  root.append(zh, scrolling(zt));
 
   // Alle Stellen: one cell per note, like the zone cells
   const allIds = unlockedZoneIds(inst, u.name2pos, "allnote");
@@ -85,7 +92,7 @@ export const progressPage: Page = (root, app) => {
     el.addEventListener("mousemove", (ev) => popup.show(ev, c.id, () => zonePopupHtml(inst, c, app.state)));
     el.addEventListener("mouseleave", () => popup.hide());
   });
-  root.append(ah, at);
+  root.append(ah, scrolling(at));
 
   const status = (dir: Direction, i: number) => {
     const id = cardIdFor(inst, dir, order[i]);
