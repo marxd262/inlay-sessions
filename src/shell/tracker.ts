@@ -1,3 +1,6 @@
+// Practice time in the tool bar: the automatic time, the stopwatch and the timer, as three slots of bar.ts.
+import { icon } from "../shared/icons";
+import { type BarTool, createBar } from "./bar";
 import { clockMs, dayStart, IDLE_MS, pauseAuto, pauseClock, ping, resetClock, setTimer, splitClocks, startClock, tickTimer, totalsByTool } from "./practice";
 import { durationText } from "../shared/fmt";
 import { t } from "./i18n";
@@ -5,6 +8,7 @@ import type { Shared } from "./types";
 
 const SAVE_EVERY_MS = 30_000;
 const PRESETS = [5, 10, 15, 20];
+const DEFAULT_TIMER_MS = 10 * 60_000;
 
 /** "mm:ss", or "h:mm:ss" from one hour on. */
 export function clockText(ms: number): string {
@@ -15,46 +19,18 @@ export function clockText(ms: number): string {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-// line icons (16px, 1.5 stroke), drawn in the text colour
-const icon = (d: string) =>
-  `<svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   stopwatch: icon(`<circle cx="8" cy="9" r="5"/><path d="M8 9V6.5M6.5 2h3M12 4.5l1-1"/>`),
   timer: icon(`<path d="M4 2h8M4 14h8M5 2c0 3 6 3 6 6s-6 3-6 6M11 2c0 3-6 3-6 6s6 3 6 6"/>`),
-  play: icon(`<path d="M5 3.5v9l7-4.5z"/>`),
-  pause: icon(`<path d="M5.5 3.5v9M10.5 3.5v9"/>`),
   reset: icon(`<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/>`),
-  down: icon(`<path d="M4 6l4 4 4-4"/>`),
-  up: icon(`<path d="M4 10l4-4 4 4"/>`),
 };
 
-/** Floating practice-time bar shared by all pages. */
+/** The floating bar shared by all pages. */
 export function mountTracker(app: { readonly shared: Shared; save(): boolean }, tool: () => string) {
   const tr = t().tracker;
-  const el = document.createElement("div");
-  el.className = "tracker";
-  el.setAttribute("role", "region");
-  el.setAttribute("aria-label", tr.title);
-  document.body.appendChild(el);
   const p = () => app.shared.practice;
   const cfg = () => app.shared.settings.tracker;
   let audio: AudioContext | undefined;
-
-  el.innerHTML = `
-    <button type="button" class="tk-auto" data-auto title="${tr.autoTitle}"><span class="tk-dot"></span>${tr.auto}<span class="tk-time tk-auto-time" data-auto-time></span></button>
-    <span class="tk-today"><span class="tk-label">${tr.today}</span> <span data-today></span></span>
-    <span class="tk-sep"></span>
-    <span class="tk-group" title="${tr.stopwatch}">${ICONS.stopwatch}<span class="tk-time" data-sw></span>
-      <button type="button" class="tk-btn" data-sw-toggle aria-label="${tr.stopwatch}: ${tr.startPause}"></button>
-      <button type="button" class="tk-btn" data-sw-reset aria-label="${tr.stopwatch}: ${tr.reset}">${ICONS.reset}</button></span>
-    <span class="tk-sep"></span>
-    <span class="tk-group" title="${tr.timer}">${ICONS.timer}<span class="tk-time" data-tm></span>
-      <span class="tk-presets" data-presets>${PRESETS.map((m) => `<button type="button" class="tk-preset" data-preset="${m}">${m}</button>`).join("")}</span>
-      <button type="button" class="tk-btn" data-tm-toggle aria-label="${tr.timer}: ${tr.startPause}"></button>
-      <button type="button" class="tk-btn" data-tm-reset aria-label="${tr.timer}: ${tr.reset}">${ICONS.reset}</button></span>
-    <button type="button" class="tk-btn tk-fold" data-collapse></button>
-    <span class="tk-pill"><span class="tk-dot"></span><span data-pill></span></span>`;
-  const $ = <T extends Element>(sel: string) => el.querySelector<T>(sel)!;
 
   function chime() {
     if (!audio) return;
@@ -71,40 +47,111 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
     });
   }
 
+  const act = (fn: () => void) => () => {
+    fn();
+    app.save();
+    render();
+  };
+  const today = (now: number) => durationText(Object.values(totalsByTool(p().log, dayStart(now), now + 1)).reduce((a, b) => a + b, 0));
+  /** The phase being counted right now, ticking like the stopwatch; null: nothing is being counted. */
+  const phase = (now: number) => {
+    const last = p().autoOpen !== null ? p().log[p().autoOpen!] : undefined;
+    return cfg().auto && last && now - last.end <= IDLE_MS ? clockText(now - last.start) : null;
+  };
+  const begun = (c: { acc: number; since: number | null }) => c.since !== null || c.acc > 0;
+  const left = (now: number) => clockText((p().timer.duration || DEFAULT_TIMER_MS) - clockMs(p().timer, now));
+  const toggleStopwatch = act(() => {
+    const sw = p().stopwatch;
+    if (sw.since === null) startClock(sw, Date.now());
+    else pauseClock(p(), "stopwatch", Date.now(), tool());
+  });
+  const toggleTimer = act(() => {
+    const tm = p().timer;
+    if (tm.since !== null) return pauseClock(p(), "timer", Date.now(), tool());
+    if (tm.duration - tm.acc <= 0) setTimer(p(), tm.duration || DEFAULT_TIMER_MS);
+    if (typeof AudioContext !== "undefined") audio ??= new AudioContext(); // created on a click, so it may play later
+    startClock(p().timer, Date.now());
+  });
+  const playLabel = (c: { acc: number; since: number | null }) => (c.since !== null ? tr.pause : begun(c) ? tr.goOn : tr.start);
+
+  const auto: BarTool = {
+    id: "auto", name: tr.title, icon: "",
+    value: (now) => phase(now) ?? today(now),
+    running: (now) => phase(now) !== null,
+    panel(el) {
+      el.innerHTML = `<p class="tb-line"><span>${tr.today}</span><strong data-today></strong></p>
+        <p class="tb-line"><span>${tr.phase}</span><strong data-phase></strong></p>
+        <label class="tb-line">${tr.autoOn} <input type="checkbox" data-auto></label>
+        <a href="#/zeit">${tr.allTimes}</a>`;
+      const box = el.querySelector<HTMLInputElement>("[data-auto]")!;
+      box.addEventListener("change", act(() => (cfg().auto = box.checked)));
+      return (now) => {
+        el.querySelector("[data-today]")!.textContent = today(now);
+        el.querySelector("[data-phase]")!.textContent = phase(now) ?? "–";
+        box.checked = cfg().auto;
+      };
+    },
+  };
+  const stopwatch: BarTool = {
+    id: "stopwatch", name: tr.stopwatch, icon: ICONS.stopwatch,
+    value: (now) => (begun(p().stopwatch) ? clockText(clockMs(p().stopwatch, now)) : null),
+    running: () => p().stopwatch.since !== null,
+    toggle: { label: `${tr.stopwatch}: ${tr.startPause}`, run: toggleStopwatch },
+    panel(el) {
+      el.innerHTML = `<span class="tb-big" data-sw></span>
+        <div class="tb-actions"><button type="button" class="primary" data-sw-toggle></button><button type="button" data-sw-reset aria-label="${tr.stopwatch}: ${tr.reset}" title="${tr.reset}">${ICONS.reset}</button></div>`;
+      el.querySelector("[data-sw-toggle]")!.addEventListener("click", toggleStopwatch);
+      el.querySelector("[data-sw-reset]")!.addEventListener("click", act(() => resetClock(p(), "stopwatch", Date.now(), tool())));
+      return (now) => {
+        el.querySelector("[data-sw]")!.textContent = clockText(clockMs(p().stopwatch, now));
+        el.querySelector("[data-sw-toggle]")!.textContent = playLabel(p().stopwatch);
+      };
+    },
+  };
+  const timer: BarTool = {
+    id: "timer", name: tr.timer, icon: ICONS.timer,
+    value: (now) => (begun(p().timer) ? left(now) : null), // run out it stays at 00:00, for whoever missed the chime
+    running: () => p().timer.since !== null,
+    toggle: { label: `${tr.timer}: ${tr.startPause}`, run: toggleTimer },
+    panel(el) {
+      el.innerHTML = `<span class="tb-big" data-tm></span>
+        <div class="tb-actions">${PRESETS.map((m) => `<button type="button" data-preset="${m}">${m}</button>`).join("")}<span>${tr.minutes}</span></div>
+        <div class="tb-actions"><button type="button" class="primary" data-tm-toggle></button><button type="button" data-tm-reset aria-label="${tr.timer}: ${tr.reset}" title="${tr.reset}">${ICONS.reset}</button></div>`;
+      const presets = [...el.querySelectorAll<HTMLElement>("[data-preset]")];
+      for (const b of presets)
+        b.addEventListener("click", act(() => {
+          pauseClock(p(), "timer", Date.now(), tool());
+          setTimer(p(), Number(b.dataset.preset) * 60_000);
+        }));
+      el.querySelector("[data-tm-toggle]")!.addEventListener("click", toggleTimer);
+      el.querySelector("[data-tm-reset]")!.addEventListener("click", act(() => resetClock(p(), "timer", Date.now(), tool())));
+      return (now) => {
+        const tm = p().timer;
+        el.querySelector("[data-tm]")!.textContent = left(now);
+        el.querySelector("[data-tm-toggle]")!.textContent = tm.since === null && tm.acc >= tm.duration ? tr.start : playLabel(tm);
+        for (const b of presets) b.setAttribute("aria-pressed", String(Number(b.dataset.preset) * 60_000 === (tm.duration || DEFAULT_TIMER_MS)));
+      };
+    },
+  };
+  const bar = createBar({
+    label: tr.bar, collapse: tr.collapse, expand: tr.expand,
+    lead: { tool: auto, word: tr.today, rest: (now) => `${today(now)} ${tr.todayShort}` },
+    tools: [stopwatch, timer],
+    collapsed: () => cfg().collapsed,
+    setCollapsed(v) {
+      cfg().collapsed = v;
+      app.save();
+    },
+  });
+
   function render() {
     const now = Date.now();
     if (tickTimer(p(), now, tool())) {
       chime();
-      el.classList.remove("flash");
-      void el.offsetWidth; // restart the animation if it is still running
-      el.classList.add("flash");
+      bar.flash();
       app.save();
     }
-    const today = Object.values(totalsByTool(p().log, dayStart(now), now + 1)).reduce((a, b) => a + b, 0);
-    const last = p().autoOpen !== null ? p().log[p().autoOpen!] : undefined;
-    const live = cfg().auto && !!last && now - last.end <= IDLE_MS;
-    el.classList.toggle("live", live);
-    // the phase being counted right now, ticking like the stopwatch
-    const autoText = live ? clockText(now - last!.start) : "";
-    $("[data-auto-time]").textContent = autoText;
-    el.classList.toggle("auto-off", !cfg().auto);
-    el.classList.toggle("collapsed", cfg().collapsed);
-    $("[data-today]").textContent = durationText(today);
-    // a running clock is what you glance at; otherwise the total for today
-    const running = [
-      autoText,
-      p().stopwatch.since !== null && ICONS.stopwatch + clockText(clockMs(p().stopwatch, now)),
-      p().timer.since !== null && ICONS.timer + clockText(p().timer.duration - clockMs(p().timer, now)),
-    ].filter(Boolean);
-    $("[data-pill]").innerHTML = running.length ? running.join(" · ") : `${durationText(today)} ${tr.todayShort}`;
-    $("[data-sw]").textContent = clockText(clockMs(p().stopwatch, now));
-    $("[data-sw-toggle]").innerHTML = p().stopwatch.since !== null ? ICONS.pause : ICONS.play;
-    const tm = p().timer;
-    $("[data-tm]").textContent = clockText(tm.duration - clockMs(tm, now));
-    $("[data-tm-toggle]").innerHTML = tm.since !== null ? ICONS.pause : ICONS.play;
-    $<HTMLElement>("[data-presets]").hidden = tm.since !== null;
-    $("[data-collapse]").innerHTML = cfg().collapsed ? ICONS.up : ICONS.down;
-    $("[data-collapse]").setAttribute("aria-label", cfg().collapsed ? tr.expand : tr.collapse);
+    bar.update(now);
   }
 
   /** Write running clocks into the log and save. */
@@ -119,42 +166,6 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
     dirty = false;
     app.save();
   }
-
-  const act = (fn: () => void) => () => {
-    fn();
-    app.save();
-    render();
-  };
-  $("[data-auto]").addEventListener("click", act(() => (cfg().auto = !cfg().auto)));
-  $("[data-collapse]").addEventListener("click", act(() => {
-    cfg().collapsed = !cfg().collapsed;
-    el.classList.remove("peek");
-  }));
-  $("[data-sw-toggle]").addEventListener("click", act(() => {
-    const sw = p().stopwatch;
-    if (sw.since === null) startClock(sw, Date.now());
-    else pauseClock(p(), "stopwatch", Date.now(), tool());
-  }));
-  $("[data-sw-reset]").addEventListener("click", act(() => resetClock(p(), "stopwatch", Date.now(), tool())));
-  el.querySelectorAll<HTMLElement>("[data-preset]").forEach((b) =>
-    b.addEventListener("click", act(() => {
-      pauseClock(p(), "timer", Date.now(), tool());
-      setTimer(p(), Number(b.dataset.preset) * 60_000);
-    })),
-  );
-  $("[data-tm-toggle]").addEventListener("click", act(() => {
-    const tm = p().timer;
-    if (tm.since !== null) return pauseClock(p(), "timer", Date.now(), tool());
-    if (tm.duration - tm.acc <= 0) setTimer(p(), (tm.duration || 10 * 60_000));
-    if (typeof AudioContext !== "undefined") audio ??= new AudioContext(); // created on a click, so it may play later
-    startClock(p().timer, Date.now());
-  }));
-  $("[data-tm-reset]").addEventListener("click", act(() => {
-    resetClock(p(), "timer", Date.now(), tool());
-  }));
-  el.addEventListener("animationend", () => el.classList.remove("flash"));
-  el.addEventListener("mouseenter", () => cfg().collapsed && el.classList.add("peek"));
-  el.addEventListener("mouseleave", () => el.classList.remove("peek"));
 
   const onHide = () => document.visibilityState === "hidden" && persist();
   document.addEventListener("visibilitychange", onHide);
@@ -177,6 +188,7 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
       pauseAuto(p(), now); // a new tool starts a new phase
       splitClocks(p(), now, prev);
       dirty = true;
+      bar.close();
       render();
     },
     /** An explicit pause (Space, Esc, metronome stopped): stop counting now. */
@@ -192,7 +204,7 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", persist);
       void audio?.close();
-      el.remove();
+      bar.destroy();
     },
   };
 }

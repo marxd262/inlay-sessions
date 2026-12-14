@@ -254,37 +254,55 @@ body { padding-bottom: var(--space-20); }
 .split-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-/* floating practice bar */
-.tracker {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-bar);
-  display: flex; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-2) 0 var(--space-3);
-  background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--line-strong); border-radius: var(--radius-m);
-  box-shadow: var(--shadow-pop); backdrop-filter: blur(8px);
-  color: var(--text2); font-size: var(--fs-s); white-space: nowrap;
-}
-.tracker button { height: 28px; padding: 0 var(--space-2); font-size: var(--fs-s); background: transparent; border-color: transparent; box-shadow: none; color: var(--text2); }
-.tracker button:hover { background: var(--raised); color: var(--text); }
-.tk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-strong); display: inline-block; }
-.tracker.live .tk-dot { background: var(--ok); border-color: transparent; }
-.tracker.auto-off .tk-auto { color: var(--muted); text-decoration: line-through; }
-.tk-auto { gap: var(--space-2); }
-.tk-label { color: var(--muted); }
-.tk-today [data-today], .tk-time { color: var(--text); font-family: var(--mono); font-size: var(--fs-s); }
-.tk-time { min-width: 44px; display: inline-block; }
-.tk-sep { width: 1px; height: 20px; background: var(--line-strong); }
-.tk-group { display: inline-flex; align-items: center; gap: var(--space-1); }
-.tk-group > svg { color: var(--muted); margin-right: var(--space-1); }
-.tracker .tk-btn { width: 28px; padding: 0; justify-content: center; }
-.tk-presets { display: inline-flex; gap: 2px; }
-.tracker .tk-preset { padding: 0 6px; font-family: var(--mono); color: var(--muted); }
-.tk-pill { display: none; align-items: center; gap: var(--space-2); }
-.tk-pill [data-pill] { color: var(--text); font-family: var(--mono); }
-.tracker.collapsed:not(.peek) { padding: 0 var(--space-4); height: 36px; border-radius: var(--radius-pill); }
-.tracker.collapsed:not(.peek) > :not(.tk-pill) { display: none; }
-.tracker.collapsed:not(.peek) .tk-pill { display: inline-flex; }
-.tracker.flash { animation: tk-flash var(--dur-pulse) var(--ease) 3 alternate; } /* one short attention pulse, then the class is removed */
-@keyframes tk-flash { from { border-color: var(--line-strong); } to { border-color: var(--accent); } }
-.tk-pill [data-pill] svg { vertical-align: -3px; margin-right: var(--space-1); color: var(--muted); }
+/* the floating tool bar (src/shell/bar.ts): a slot per tool, its panel above, a pill when collapsed */
+.tool-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-bar); max-width: calc(100vw - 16px); color: var(--text2); font-size: var(--fs-s); white-space: nowrap; }
+.tb-row, .tb-panel, .tb-pill { background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); backdrop-filter: blur(8px); }
+.tb-row { display: flex; align-items: center; gap: var(--space-1); height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-m); }
+.tool-bar button { height: 32px; padding: 0 var(--space-2); background: transparent; border-color: transparent; box-shadow: none; color: var(--text2); }
+.tool-bar button:hover { background: var(--raised); color: var(--text); }
+.tb-sep { width: 1px; height: 20px; margin: 0 var(--space-1); background: var(--line-strong); flex: none; }
+.tb-slot { display: inline-flex; align-items: center; border: 1px solid transparent; border-radius: var(--radius); }
+.tb-slot > [data-open] { min-width: 36px; justify-content: center; }
+.tool-bar .tb-slot:has([data-toggle]:not([hidden])) { border-color: var(--line); }
+.tool-bar .tb-slot > [aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.tb-slot.running > [data-open] svg { color: var(--accent); }
+.tb-value, .tb-pill span { color: var(--text); font-family: var(--mono); }
+.tb-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-strong); }
+.tb-lead.running .tb-dot { background: var(--ok); border-color: transparent; }
+.tb-lead.running .tb-word { display: none; } /* the running phase is not today's total */
+.tool-bar .tb-toggle { width: 30px; padding: 0; justify-content: center; }
+/* out of the flow, so the bar does not move when it opens */
+.tb-panel { position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); transform: translateX(-50%); width: 300px; max-width: calc(100vw - 16px); padding: var(--space-4); border-radius: var(--radius-l); white-space: normal; animation: tb-in var(--dur-enter) var(--ease); }
+@keyframes tb-in { from { opacity: 0; translate: 0 4px; } }
+.tb-panel h2 { margin: 0 0 var(--space-3); font-size: var(--fs-s); line-height: 20px; color: var(--text2); }
+.tb-body { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.tb-big { font-size: 44px; line-height: 48px; font-weight: 500; color: var(--text); }
+.tb-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.tool-bar .tb-actions button { background: var(--raised); border-color: var(--line); color: var(--text); }
+.tool-bar .tb-actions button:hover { background: var(--hover); }
+.tool-bar .tb-actions [aria-pressed="true"] { border-color: var(--accent); }
+.tool-bar .tb-actions .primary { min-width: 96px; justify-content: center; background: var(--pearl-btn); background-clip: var(--pearl-btn-clip); color: var(--pearl-btn-text); border-color: transparent; }
+.tool-bar .tb-actions .primary:hover { background: var(--pearl-btn-hover); background-clip: var(--pearl-btn-clip); }
+.tb-line { width: 100%; margin: 0; display: flex; align-items: center; justify-content: space-between; }
+.tb-line strong { color: var(--text); font-weight: 500; }
+.tool-bar .tb-pill { display: none; height: 36px; padding: 0 var(--space-4); border-color: var(--line-strong); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: var(--shadow-pop); }
+.tool-bar.collapsed:not(.peek) .tb-row { display: none; }
+.tool-bar.collapsed:not(.peek) .tb-pill { display: inline-flex; }
+.tool-bar.flash .tb-row, .tool-bar.flash .tb-pill { animation: tb-flash var(--dur-pulse) var(--ease) 3 alternate; } /* one short attention pulse, then the class is removed */
+/* the pin: stuck in the surface it holds the bar open, over it and tilted it is out; the mouse on it shows what a click does */
+.tool-bar .pin { transform-origin: 12px 23px; transition: transform var(--dur-enter) var(--ease); }
+.tool-bar button > svg:has(.pin) { overflow: visible; }
+.tool-bar .tb-pill > svg:last-child { transform: translateY(4px); } /* the loose pin reaches above its icon: centre what is seen */
+.tool-bar.collapsed .pin { transform: translate(-3px, -6.5px) rotate(28deg); }
+@media (hover: hover) { .tool-bar:not(.collapsed) [data-collapse]:not([data-settled]):hover .pin { transform: translate(-3px, -6.5px) rotate(28deg); animation: tb-pull 280ms var(--ease); } }
+@media (hover: hover) { .tool-bar.collapsed [data-collapse]:hover .pin { transform: none; animation: tb-stick 280ms var(--ease); } }
+@keyframes tb-pull { 0% { transform: none; } 30% { transform: translateY(1px); } 65% { transform: translateY(-8.5px); } }
+@keyframes tb-stick { 0% { transform: translate(-3px, -6.5px) rotate(28deg); } 45% { transform: translateY(-8.5px); } 75% { transform: translateY(1.5px); } }
+@media (prefers-reduced-motion: reduce) { .tool-bar .tb-row [data-collapse] .pin { transition: none; animation: none; } }
+@keyframes tb-flash { from { border-color: var(--line-strong); } to { border-color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .tb-panel { animation: none; } }
+/* a phone: what runs comes first; with two values stopping moves into the panel */
+@media (max-width: 480px) { .tb-word, .tool-bar:is([data-values="1"], [data-values="2"]) .tb-lead .tb-value, .tool-bar[data-values="2"] .tb-slot .tb-toggle { display: none; } }
 .tabs { display: flex; gap: var(--space-1); margin: calc(var(--space-2) * -1) 0 var(--space-6); border-bottom: 1px solid var(--line); }
 .tabs a { padding: var(--space-2) var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text2); font-size: var(--fs-s); }
 .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
@@ -322,7 +340,6 @@ body { padding-bottom: var(--space-20); }
 .inline-btn { height: 28px; padding: 0 var(--space-3); font-size: var(--fs-s); margin-left: var(--space-2); }
 .data-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 .mono { font-family: var(--mono); font-size: var(--fs-s); }
-.tracker .tk-auto-time:empty { display: none; }
 .log-row { grid-template-columns: 140px 1fr auto 72px; }
 .log-actions { display: inline-flex; gap: var(--space-1); justify-content: flex-end; opacity: 0; transition: opacity var(--dur) var(--ease); }
 .log-row:hover .log-actions, .log-row:focus-within .log-actions { opacity: 1; }
