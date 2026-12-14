@@ -21,7 +21,7 @@ export function clockText(ms: number): string {
 
 const ICONS = {
   stopwatch: icon(`<circle cx="8" cy="9" r="5"/><path d="M8 9V6.5M6.5 2h3M12 4.5l1-1"/>`),
-  timer: icon(`<path d="M4 2h8M4 14h8M5 2c0 3 6 3 6 6s-6 3-6 6M11 2c0 3-6 3-6 6s6 3 6 6"/>`),
+  timer: icon(`<path d="M3.5 2h9M3.5 14h9M4.5 2v1.5C4.5 6 8 6.5 8 8s-3.5 2-3.5 4.5V14M11.5 2v1.5C11.5 6 8 6.5 8 8s3.5 2 3.5 4.5V14"/>`),
   reset: icon(`<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/>`),
 };
 
