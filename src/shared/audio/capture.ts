@@ -1,4 +1,4 @@
-// Gapless capture of one channel for the measuring layer: an AudioWorklet (from a Blob URL, so it works over file://)
+// Gapless capture of one channel for the measuring layer: an AudioWorklet (from a data: URL: over file:// Edge refuses a Blob URL)
 // that only records, with each chunk's AudioContext frame index. Built on the first listener only, so an input that
 // nobody records from behaves exactly as before. From the Vibrato Coach's engine.
 
@@ -53,9 +53,8 @@ export function createCapture(ctx: AudioContext, source: AudioNode, channels: nu
     sink.gain.value = 0; // the graph must reach the destination to be processed; the guitar stays silent
     sink.connect(ctx.destination);
     if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
       try {
-        await ctx.audioWorklet.addModule(url);
+        await ctx.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(WORKLET)}`);
         const w = new AudioWorkletNode(ctx, "inlay-capture", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: channels, channelCountMode: "explicit", channelInterpretation: "discrete" });
         w.port.onmessage = (e) => emit(e.data as CaptureChunk);
         w.port.postMessage({ ch: channel });
@@ -63,8 +62,6 @@ export function createCapture(ctx: AudioContext, source: AudioNode, channels: nu
         node = w;
       } catch {
         // a blocked or broken worklet: record with the script processor instead of delivering nothing
-      } finally {
-        URL.revokeObjectURL(url);
       }
       if (closed) return;
     }

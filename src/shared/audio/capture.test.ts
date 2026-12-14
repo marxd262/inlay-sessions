@@ -44,13 +44,15 @@ describe("capture", () => {
 
   it("with a listener: chunks of the chosen channel, and the channel can change", async () => {
     vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
-    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:w", revokeObjectURL: () => {} });
     const { ctx } = fakeCtx(true);
     const cap = createCapture(ctx, source, 4);
     cap.setChannel(1);
     const got: number[] = [];
     cap.onChunk((c) => got.push(c.frame));
     await flush();
+    const url = (ctx.audioWorklet!.addModule as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
+    expect(url).toMatch(/^data:text\/javascript,/); // Edge refuses a blob: module on a page opened from disk
+    expect(decodeURIComponent(url)).toContain('registerProcessor("inlay-capture", Capture)');
     const node = FakeWorkletNode.made[0];
     expect(node.opts.channelCount).toBe(4);
     expect(node.port.sent).toContainEqual({ ch: 1 });
@@ -63,7 +65,6 @@ describe("capture", () => {
 
   it("a worklet that fails to load falls back to the script processor instead of staying silent", async () => {
     vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
-    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:w", revokeObjectURL: () => {} });
     const { ctx, sp } = fakeCtx(true);
     (ctx.audioWorklet!.addModule as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("blocked"));
     const cap = createCapture(ctx, source, 2);

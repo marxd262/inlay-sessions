@@ -57,7 +57,7 @@ Dazu wird die **Eingabe gemeinsam**: Ein Gerät wird einmal geöffnet und versor
 
 - Wie bisher: TypeScript, Vite, Vitest, kein Framework, alles per `file://`, Design-Regeln aus `AGENTS.md`, Texte de + en.
 - **Neue Abhängigkeit `pitchy` 4.1.0 (MIT)**: Sie kommt aus dem Vibrato Coach mit. Ihr Lizenzhinweis (und der von `fft.js`) gehört in die gebauten HTML-Dateien, wie in Vibratos `index.html`.
-- **AudioWorklet** wird aus einer Blob-URL geladen (funktioniert per `file://`). Wo Worklets fehlen, gibt es den ScriptProcessor-Rückfall, wie im Vibrato Coach heute.
+- **AudioWorklet** wird aus einer `data:`-Adresse geladen (funktioniert per `file://`; eine Blob-URL lehnt Edge dort ab, Stand 2026-12-14). Wo Worklets fehlen, gibt es den ScriptProcessor-Rückfall, wie im Vibrato Coach heute.
 - Das Datenformat bleibt `Whole` Version 1. Neue gemeinsame Felder werden Feld für Feld normalisiert, mit Standardwerten.
 
 ## Ansätze
