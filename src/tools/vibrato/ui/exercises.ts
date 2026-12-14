@@ -223,7 +223,7 @@ export const exercisePage: Page = (root, app, id) => {
     subLine.textContent = `${E.idle} · ${E.idleSub(perSegment ? ex.segments[0].bpm! : bpm())}`;
     $("[data-msg]").innerHTML = !isSetUp(app) ? "" : s.latencySec === null ? `${E.noLatency} <a href="#/gitarre">${E.measureLink}</a>` : s.inputType === "mic" && !s.bleedMeasured ? `${E.noBleed} <a href="#/gitarre">${E.measureLink}</a>` : "";
   };
-  const row = inputRow($("[data-input]"), app, () => idleStage());
+  const row = inputRow($("[data-input]"), app, () => idleStage(), true);
   idleStage();
 
   const renderChips = () => {

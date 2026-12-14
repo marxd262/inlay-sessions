@@ -511,17 +511,7 @@ h1.wordmark { font-size: var(--fs-l); line-height: 1.2; margin: 0; }
 .meter-dev { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .meter-slot { flex: 1; display: flex; }
 .meter-gate { font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
-.tuner { display: inline-flex; align-items: center; gap: var(--space-2); width: 196px; }
-.tuner b { font: 500 var(--fs-s) var(--mono); color: var(--text); min-width: 3ch; }
-.tuner-scale { position: relative; width: 96px; height: 12px; }
-.tuner-scale::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 1px; background: var(--line-strong); }
-.tuner-scale::after { content: ""; position: absolute; left: 50%; top: 1px; width: 1px; height: 11px; background: var(--muted); }
-.tuner-mark { position: absolute; top: 2px; width: 3px; height: 9px; margin-left: -1px; border-radius: 2px; background: var(--text2); }
-.tuner-mark[data-tuned] { background: var(--ok); }
-.tuner-cents { font: var(--fs-xs) var(--mono); color: var(--muted); min-width: 6ch; }
-/* the compact variant in the input row of the measuring pages */
-.tuner-compact { width: 176px; }
-.tuner-compact .tuner-scale { width: 80px; }
+.heard { font: 500 var(--fs-s) var(--mono); color: var(--text); min-width: 3ch; } /* the note the input hears; the width keeps the level bar still */
 .gt-gate { border-bottom: 0; }
 .gt-gate [data-gate-ch] { font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 /* row 1 never wraps a control */
@@ -619,7 +609,7 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .year-scale { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: var(--space-2); color: var(--muted); font-size: var(--fs-xs); }
 @media (max-width: 760px) { .home-overview { grid-template-columns: 1fr; } }
 
-/* measuring layer (vibrato, bends, calibration): curve, legend, small tuner, latency strip, status */
+/* measuring layer (vibrato, bends, calibration): curve, legend, latency strip, status */
 .err { color: var(--bad); font-size: var(--fs-s); line-height: 20px; }
 .gt-strings span small { font: var(--fs-xs) var(--mono); }
 .gt-strings span[data-off] small { color: var(--near); }

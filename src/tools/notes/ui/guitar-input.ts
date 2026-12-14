@@ -12,7 +12,7 @@ export const noteText = (midi: number) =>
   `${label(midi % 12, "sharp")}${String(Math.floor(midi / 12) - 1).replace(/[0-9-]/g, (ch) => "₀₁₂₃₄₅₆₇₈₉"[Number(ch)] ?? "₋")}`;
 
 export type GuitarInput = {
-  /** The quiet meter row: signal dot, device, level with gate, gate value, mini tuner. */
+  /** The quiet meter row: signal dot, device, level with gate, gate value, heard note. */
   row: HTMLElement;
   /** Opens the saved input once (a call while it opens replaces what runs afterwards), then runs `then`. */
   open(then?: () => void): Promise<void>;
@@ -29,7 +29,7 @@ export type GuitarInput = {
 
 /**
  * The guitar input shared by Karten and the drill: opening (by name if the id changed), the frame loop, the meter
- * row with its gate, the mini tuner (it holds the note through a re-pluck and averages the cents) and the answers.
+ * row with its gate and the heard note (it stays through a re-pluck) and the answers.
  */
 export function createGuitarInput(opts: {
   app: App;
@@ -51,8 +51,6 @@ export function createGuitarInput(opts: {
   let afterOpen: (() => void) | null = null;
   let err: string | null = null;
   let disposed = false;
-  let tunerMidi: number | null = null;
-  let tunerCents: number[] = [];
 
   const row = document.createElement("div");
   row.className = "meter-row";
@@ -60,7 +58,7 @@ export function createGuitarInput(opts: {
   row.innerHTML = `<span class="signal" data-signal></span><span class="meter-dev" data-guitar-device></span>
     <span class="meter-slot" data-gate-slot></span>
     <span class="meter-gate" data-gate-label></span>
-    <span class="tuner" data-tuner><b data-tuner-note></b><span class="tuner-scale"><span class="tuner-mark" data-tuner-mark hidden></span></span><span class="tuner-cents" data-tuner-cents></span></span>`;
+    <b class="heard" data-heard></b>`;
   const $ = <T extends HTMLElement>(sel: string) => row.querySelector<T>(sel)!;
   const gateLabel = $("[data-gate-label]");
   const gateMeter = createGateMeter({
@@ -77,17 +75,11 @@ export function createGuitarInput(opts: {
   $("[data-gate-slot]").append(gateMeter.el);
   gateLabel.textContent = shellT().input.gate(cfg.gateDb);
 
-  let tunerShown = "";
-  function renderTuner(midi: number | null, cents: number | null) {
-    if (`${midi}|${cents}` === tunerShown) return; // silence repeats every frame: write only on change
-    tunerShown = `${midi}|${cents}`;
-    const mark = $("[data-tuner-mark]");
-    const on = midi !== null && cents !== null;
-    $("[data-tuner-note]").textContent = on ? noteText(midi) : "";
-    $("[data-tuner-cents]").textContent = on ? `${cents > 0 ? "+" : cents < 0 ? "−" : ""}${Math.abs(cents)} ct` : "";
-    mark.hidden = !on;
-    if (on) mark.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
-    mark.toggleAttribute("data-tuned", on && Math.abs(cents) <= 5);
+  let heard: number | null = null;
+  function showHeard(midi: number | null) {
+    if (midi === heard) return; // every frame repeats it: write only on change
+    heard = midi;
+    $("[data-heard]").textContent = midi === null ? "" : noteText(midi);
   }
 
   function frame(time: number) {
@@ -96,16 +88,8 @@ export function createGuitarInput(opts: {
     const { note, answer } = answers.frame(buf, time);
     $("[data-signal]").toggleAttribute("data-on", note.db >= cfg.gateDb);
     gateMeter.setLevel(note.db);
-    if (note.stable !== null && note.cents !== null) {
-      if (note.stable !== tunerMidi) tunerCents = [];
-      tunerMidi = note.stable;
-      tunerCents = [...tunerCents, note.cents].slice(-4);
-      renderTuner(tunerMidi, Math.round(tunerCents.reduce((a, b) => a + b, 0) / tunerCents.length));
-    } else if (note.db < cfg.gateDb) {
-      tunerMidi = null; // a re-pluck resets the tracker for a few frames: keep the note while the string sounds
-      tunerCents = [];
-      renderTuner(null, null);
-    }
+    if (note.stable !== null) showHeard(note.stable);
+    else if (note.db < cfg.gateDb) showHeard(null); // a re-pluck resets the tracker for a few frames: keep the note while the string sounds
     opts.onFrame?.(time);
     if (answer) opts.onAnswer(answer);
     if (mic) frameId = d.raf(frame);
@@ -120,7 +104,7 @@ export function createGuitarInput(opts: {
     $("[data-signal]").removeAttribute("data-on");
     $("[data-guitar-device]").textContent = "";
     gateMeter.setLevel(-Infinity);
-    renderTuner(null, null);
+    showHeard(null);
   }
 
   async function open(then: () => void = () => {}) {

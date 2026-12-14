@@ -125,7 +125,6 @@ export const freePage: Page = (root, app) => {
   const loop = () => {
     raf = requestAnimationFrame(loop);
     if (!live) return;
-    row.pitch(live.lastFrame);
     const p = pitchOf(live.lastFrame, s.a4, threshold(s.floorRms ?? 1));
     $("[data-note]").textContent = p ? p.name : "–";
     $("[data-cents]").textContent = p ? `${signed(p.cents)} c` : "";

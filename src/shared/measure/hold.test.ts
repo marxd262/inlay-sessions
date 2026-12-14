@@ -74,6 +74,13 @@ describe.each([
   ["Vibrato free play", freePage, () => vibratoTool.data.defaults()],
   ["Bend Coach", measurePage, () => bendsTool.data.defaults()],
 ] as const)("%s while the tuner is open", (_, page, state) => {
+  it("names the sounding note big, above the curve", async () => {
+    const m = await mount(page as never, state());
+    feed(A.signal.slice(0, Math.floor(A.signal.length / 2 / 512) * 512));
+    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(m.root.querySelector(".stage .note-big")!.textContent).toMatch(/^[A-G]♯?\d$/);
+  });
   it("measures nothing, and goes on by itself afterwards", async () => {
     const m = await mount(page as never, state());
     feed(A.signal);

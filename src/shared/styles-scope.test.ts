@@ -35,7 +35,7 @@ describe("tool styles stay on their tool's pages", () => {
 
 // building blocks any page may use: defined once in shared, never inside a tool's stylesheet
 const GENERAL = ["td.num", "th.num", ".foot", ".details", ".details-body", ".grid-wrap", ".pips", ".chips", ".tools.three", ".tools.list", ".tools.five", ".tool h3", ".tool .step",
-  ".st", ".tuner", ".tuner-scale", ".tuner-compact", ".head-spacer", ".tool-lead", ".tool-quiet", ".stepper", ".quick-pop", ".field"];
+  ".st", ".heard", ".head-spacer", ".tool-lead", ".tool-quiet", ".stepper", ".quick-pop", ".field"];
 const starts = (sels: string[], g: string) => sels.some((s) => s === g || s.startsWith(`${g} `) || s.startsWith(`${g}:`) || s.startsWith(`${g}.`) || s.startsWith(`${g}[`) || s.startsWith(`${g} >`));
 
 describe("general building blocks live in shared", () => {
@@ -59,8 +59,8 @@ describe("general building blocks live in shared", () => {
 
 describe("one of each", () => {
   const all = ["src/shared/styles.css", "src/tools/vibrato/styles.css"].map((f) => readFileSync(f, "utf8")).join("\n");
-  it("one small tuner, one spacer, one lead and one quiet card: no tool's own copies", () => {
-    expect(all).not.toMatch(/\.mini-tuner|\.head-row \.spacer|\.mode-karten|\.mode-uebungen \{|\.mode-fortschritt/);
+  it("one heard note, one spacer, one lead and one quiet card: no tool's own copies", () => {
+    expect(all).not.toMatch(/\.mini-tuner|\.tuner|\.head-row \.spacer|\.mode-karten|\.mode-uebungen \{|\.mode-fortschritt/);
   });
   it("area colours come from --tool-<area> (as the shell's practice view uses them), not from a class per area", () => {
     expect(all).not.toMatch(/\.tool-(karten|drill|weak|uebungen|frei|other) \{/);

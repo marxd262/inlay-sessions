@@ -57,6 +57,20 @@ describe("the measuring input row", () => {
     row.destroy();
   });
 
+  it("names the heard note only where the page asks for it, never with cents or a scale", async () => {
+    const frame = { t: 0, hz: 111, hzF: 111, clarity: 1, rms: 0.2 } as unknown as Parameters<ReturnType<typeof inputRow>["pitch"]>[0];
+    for (const heard of [false, true]) {
+      const el = document.createElement("div");
+      const row = inputRow(el, ctx(), () => {}, heard);
+      await flush();
+      expect(el.querySelector("[data-heard]")?.textContent).toBe(heard ? "–" : undefined);
+      row.pitch(frame);
+      expect(el.querySelector("[data-heard]")?.textContent).toBe(heard ? "A2" : undefined);
+      expect(el.querySelector(".tuner-scale, [data-cents], [data-note]")).toBeNull(); // the page's own big note is [data-note]
+      row.destroy();
+    }
+  });
+
   it("without a set-up guitar it links to #/gitarre and opens nothing", async () => {
     const el = document.createElement("div");
     const row = inputRow(el, ctx(null), () => {});

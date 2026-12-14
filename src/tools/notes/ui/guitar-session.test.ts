@@ -132,7 +132,7 @@ describe("input switch", () => {
     await start();
     pluck(57);
     expect(root.querySelector("[data-meter]")!.textContent).toContain("Line 6 Helix");
-    expect(root.querySelector("[data-tuner-note]")!.textContent).toBe("A₃");
+    expect(root.querySelector("[data-heard]")!.textContent).toBe("A₃");
     expect(root.querySelector("[data-signal]")!.hasAttribute("data-on")).toBe(true);
   });
 });
@@ -433,16 +433,16 @@ describe("review fixes", () => {
     expect(app.state.settings.cardTypes).toEqual(["pos2name", "zone"]);
   });
 
-  it("the tuner is written only when what it shows changes", async () => {
+  it("the heard note is written only when it changes", async () => {
     const d = deps();
     const { root } = mount(d);
     await flush();
     await flush();
     warm();
-    const tuner = root.querySelector("[data-tuner]")!;
+    const heard = root.querySelector("[data-heard]")!;
     let changes = 0;
     const obs = new MutationObserver((m) => (changes += m.length));
-    obs.observe(tuner, { subtree: true, childList: true, characterData: true, attributes: true });
+    obs.observe(heard, { subtree: true, childList: true, characterData: true, attributes: true });
     for (let i = 0; i < 20; i++) tick();
     await Promise.resolve();
     obs.disconnect();
@@ -621,7 +621,7 @@ describe("gate and the window in Karten", () => {
 });
 
 describe("the input opens with guitar, before the first question", () => {
-  it("opening Karten with guitar opens the microphone at once: level and tuner work, no question yet", async () => {
+  it("opening Karten with guitar opens the microphone at once: level and heard note work, no question yet", async () => {
     const d = deps();
     const { root, app } = mount(d);
     await flush();
@@ -629,7 +629,7 @@ describe("the input opens with guitar, before the first question", () => {
     expect(d.openInput).toHaveBeenCalledTimes(1);
     signal = tone(110);
     for (let i = 0; i < 6; i++) tick();
-    expect(root.querySelector("[data-tuner-note]")!.textContent).toBe("A₂");
+    expect(root.querySelector("[data-heard]")!.textContent).toBe("A₂");
     expect(attempts(app)).toHaveLength(0);
     expect(root.querySelector("[data-say]")!.textContent).toContain("zum Starten");
   });

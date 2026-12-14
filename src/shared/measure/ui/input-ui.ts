@@ -1,8 +1,8 @@
 // Guitar input helpers for the measuring tools: reopening the saved device, recording frames for a measurement, and
-// the quiet input row under each page's toolbar (signal, device, level, a small tuner). From the Vibrato Coach.
+// the quiet input row under each page's toolbar (signal, device, level, the heard note). From the Vibrato Coach.
 import type { Shared } from "../../../shell/types";
 import { t } from "../../../shell/i18n";
-import { dbfs, esc, signed } from "../../fmt";
+import { dbfs, esc } from "../../fmt";
 import { Engine, engine, InputError } from "../engine";
 import { P } from "../params";
 import { createFrameAnalyzer, windowSamplesFor, type Frame } from "../tracker";
@@ -95,15 +95,14 @@ export const threshold = (floorRms: number) => Math.max(floorRms, P.floorMinRms.
 
 const SCALE_MIN = -60; // the level bar shows −60 … 0 dBFS, as the notes' gate meter
 const pct = (db: number) => Math.max(0, Math.min(1, (db - SCALE_MIN) / -SCALE_MIN)) * 100;
-const TUNED_CENTS = P.tuningTolCents.value;
 
 /**
- * The input row: signal dot, device, level with the note threshold, and a small tuner. Without a set-up guitar it
+ * The input row: signal dot, device, level with the note threshold and, if `heard`, the heard note. Without a set-up guitar it
  * links to the guitar page. A set-up guitar starts on its own; a click is asked for only when the device was lost
  * (no silent switch to another input) or the browser holds audio back until the first gesture. onReady runs once the
  * input is open (the page then starts its analysis).
  */
-export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) {
+export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void, heard = false) {
   const T = t().measure;
   let raf = 0, gone = false, opening = false, fallback: string | null = null;
   /** fallback: only on a click; the automatic start never switches to another input */
@@ -136,9 +135,9 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
     }
     const thr = threshold(floor()!);
     el.innerHTML = `<span class="signal" data-sig></span><span class="meter-dev">${esc(engine.state.deviceLabel || t().guitar.defaultDevice)}${engine.state.channels > 1 ? ` · ${T.channel(engine.state.channel + 1)}` : ""}</span>
-      <span class="meter-slot"><span class="gmeter"><span class="gmeter-track"><span class="gmeter-fill" data-fill></span><span class="gmeter-gate" style="left:${pct(dbfs(thr))}%"></span></span></span></span>
+      <span class="meter-slot"><span class="gmeter"><div class="gmeter-track"><span class="gmeter-fill" data-fill></span><span class="gmeter-gate" style="left:${pct(dbfs(thr))}%"></span></div></span></span>
       ${fallback ? `<span class="err" data-fallback>${esc(t().guitar.fallback(fallback))}</span>` : ""}
-      <span class="tuner tuner-compact" aria-live="off"><b data-note>–</b><span class="tuner-scale"><span class="tuner-mark" data-mark hidden></span></span><span class="tuner-cents" data-cents></span></span>`;
+      ${heard ? `<b class="heard" data-heard>–</b>` : ""}`;
   };
   render();
   const offChange = engine.onChange(() => !gone && !opening && render()); // device lost, audio resumed or suspended
@@ -158,18 +157,10 @@ export function inputRow(el: HTMLElement, ctx: MeasureCtx, onReady: () => void) 
   };
   raf = requestAnimationFrame(loop);
   return {
-    /** Shows the pitch of the latest frame in the small tuner. */
+    /** Names the note of the latest frame. */
     pitch(f: Frame | null) {
-      const note = el.querySelector("[data-note]"), mark = el.querySelector<HTMLElement>("[data-mark]"), cents = el.querySelector("[data-cents]");
-      if (!note || !mark || !cents) return;
-      const p = pitchOf(f, calibration(ctx).a4, threshold(floor() ?? 1));
-      note.textContent = p ? p.name : "–";
-      mark.hidden = !p;
-      cents.textContent = p ? `${signed(p.cents)} c` : "";
-      if (p) {
-        mark.style.left = `${50 + Math.max(-50, Math.min(50, p.cents))}%`;
-        mark.toggleAttribute("data-tuned", Math.abs(p.cents) <= TUNED_CENTS);
-      }
+      const note = el.querySelector("[data-heard]");
+      if (note) note.textContent = pitchOf(f, calibration(ctx).a4, threshold(floor() ?? 1))?.name ?? "–";
     },
     render,
     destroy: () => {

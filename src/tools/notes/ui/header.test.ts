@@ -150,25 +150,23 @@ describe("meter row", () => {
     expect(Object.values(app.state.cards).flatMap((c) => c.attempts)).toHaveLength(0);
   });
 
-  it("the tuner shows A₂ and is green within ±5 cents, grey outside", async () => {
+  it("shows the heard note, in tune or not: tuning is for the tool bar's tuner", async () => {
     const { root } = mount(guitarOn);
     key(" ");
     await flush();
     await flush();
     signal = tone(110);
     for (let i = 0; i < 6; i++) tick();
-    expect($(root, "[data-tuner-note]").textContent).toBe("A₂");
-    expect($(root, "[data-tuner-mark]").hasAttribute("data-tuned")).toBe(true);
-    expect($(root, "[data-tuner-cents]").textContent).toMatch(/^[+−]?[01] ct$/); // YIN is good to about ±1 cent here
+    expect($(root, "[data-heard]").textContent).toBe("A₂");
     signal = tone(110 * 2 ** (20 / 1200)); // +20 cents
     for (let i = 0; i < 6; i++) tick();
-    expect($(root, "[data-tuner-mark]").hasAttribute("data-tuned")).toBe(false);
-    expect($(root, "[data-tuner-cents]").textContent).toMatch(/^\+(19|20|21) ct$/);
+    expect($(root, "[data-heard]").textContent).toBe("A₂");
+    expect($(root, "[data-meter]").textContent).not.toMatch(/\d c/); // no cents
   });
 });
 
 describe("header review fixes", () => {
-  it("the tuner keeps the note through a re-pluck and smooths the cents", async () => {
+  it("the heard note stays through a re-pluck and goes with the string", async () => {
     const { root } = mount(guitarOn);
     key(" ");
     await flush();
@@ -177,11 +175,10 @@ describe("header review fixes", () => {
     for (let i = 0; i < 6; i++) tick();
     signal = tone(110); // a re-pluck 27 dB louder: the tracker restarts its 3 frames
     tick();
-    expect($(root, "[data-tuner-note]").textContent).toBe("A₂");
-    for (let i = 0; i < 6; i++) tick();
-    signal = tone(110 * 2 ** (20 / 1200));
-    tick(); // one frame at +20 cents
-    expect(Number($(root, "[data-tuner-cents]").textContent!.replace("−", "-").replace(" ct", ""))).toBeLessThan(15);
+    expect($(root, "[data-heard]").textContent).toBe("A₂");
+    signal = tone(110).map(() => 0);
+    tick();
+    expect($(root, "[data-heard]").textContent).toBe("");
   });
 
   it("the settings button style does not leak to other icon buttons", async () => {

@@ -93,7 +93,7 @@ describe("drill: input switch, meter row, microphone", () => {
     expect(r2.querySelector('[data-input-mode] button[data-mode="guitar"]')!.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("with guitar the microphone opens before Space and the tuner shows the played note", async () => {
+  it("with guitar the microphone opens before Space and the row shows the played note", async () => {
     const { root, d } = mount();
     await flush();
     await flush();
@@ -103,7 +103,7 @@ describe("drill: input switch, meter row, microphone", () => {
       nowMs += 16;
       tickFrame();
     }
-    expect(root.querySelector("[data-tuner-note]")!.textContent).toBe("A₂");
+    expect(root.querySelector("[data-heard]")!.textContent).toBe("A₂");
   });
 
   it("without guitar the meter row is there but invisible", () => {

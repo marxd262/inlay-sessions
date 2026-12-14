@@ -26,7 +26,7 @@ function setup() {
 }
 
 describe("shared guitar input", () => {
-  it("opens, shows device, level and tuner; then runs what was asked for", async () => {
+  it("opens, shows device, level and the heard note; then runs what was asked for", async () => {
     const { gi, tick, onState } = setup();
     const then = vi.fn();
     await gi.open(then);
@@ -36,7 +36,7 @@ describe("shared guitar input", () => {
     expect(onState).toHaveBeenCalledWith("opened");
     for (let i = 0; i < 6; i++) tick();
     expect(gi.row.querySelector("[data-guitar-device]")!.textContent).toBe("Line 6 Helix");
-    expect(gi.row.querySelector("[data-tuner-note]")!.textContent).toBe("A₂");
+    expect(gi.row.querySelector("[data-heard]")!.textContent).toBe("A₂");
     expect(gi.row.querySelector("[data-signal]")!.hasAttribute("data-on")).toBe(true);
   });
 

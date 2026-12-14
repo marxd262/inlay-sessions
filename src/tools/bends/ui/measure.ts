@@ -225,7 +225,6 @@ export const measurePage = (root: HTMLElement, app: App): (() => void) => {
   const loop = () => {
     raf = requestAnimationFrame(loop);
     if (!live) return;
-    row.pitch(live.lastFrame);
     const p = pitchOf(live.lastFrame, cal.a4, threshold(cal.floorRms ?? 1));
     $("[data-note]").textContent = p ? p.name : "–";
     $("[data-cents]").textContent = p ? `${signed(p.cents)} c` : "";

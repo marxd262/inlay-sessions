@@ -70,7 +70,7 @@ A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`)
   - No gradients on chrome, glows, emoji or uppercase labels.
   - Icons come from `src/shared/icons.ts` (one stroke family).
 - **Where CSS goes** (`src/shared/styles-scope.test.ts` checks it):
-  - `src/shared/styles.css`: tokens, element styles and every general building block (cards incl. `.tool-lead`/`.tool-quiet`, small tuner `.tuner` with `.tuner-compact`, `.head-spacer`, status mark `.st`, chips, popup, chart, multi-select, segmented switch, settings panel, details, number columns, scrolling tables) and the measuring layer. Look there before writing a component; reuse it instead of a tool's own copy.
+  - `src/shared/styles.css`: tokens, element styles and every general building block (cards incl. `.tool-lead`/`.tool-quiet`, the heard note `.heard` in the input rows (tuning itself: only the bar's tuner and the guitar page), `.head-spacer`, status mark `.st`, chips, popup, chart, multi-select, segmented switch, settings panel, details, number columns, scrolling tables) and the measuring layer. Look there before writing a component; reuse it instead of a tool's own copy.
   - `src/tools/<id>/styles.css`: only what that tool alone renders, every rule scoped to `[data-tool="<id>"]` (the shell sets it on `#app`), because every build bundles every tool's stylesheet. Imported by the tool's `tool.ts`.
   - Area colours are variables `--tool-<area>` in the tool's stylesheet; the shell's practice views read them, so no class per area.
 - **New CSS** is appended near related rules. Global `button` styles are strong (height, background, inset shadow), so reset them explicitly for text-like buttons (see `.queue button`).

@@ -19,7 +19,9 @@ Stimmen, ohne die Seite zu verlassen, auf der man gerade übt. Heute gibt es ein
 - Das Mikrofon bleibt offen, obwohl niemand es braucht.
 - Der Strobe zappelt, obwohl die Saite ruhig klingt.
 
-**Nicht-Ziele:** Stimmungen und Zielsaiten (es erkennt den nächsten Halbton), Referenztöne, Änderungen an den vorhandenen kleinen Anzeigen und an der Gitarren-Seite.
+**Nicht-Ziele:** Stimmungen und Zielsaiten (es erkennt den nächsten Halbton), Referenztöne, Änderungen an der Gitarren-Seite.
+
+**Nachtrag (2026-12-14, vom Nutzer entschieden):** Die kleinen Stimmanzeigen in den Eingangszeilen entfallen. Notes und die Vibrato-Übungen zeigen dort nur noch den erkannten Ton. „Frei spielen“ und der Bend Coach zeigen ihn groß über der Kurve.
 
 ## 2. Das Feld
 
