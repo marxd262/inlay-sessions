@@ -12,6 +12,7 @@
 [data-tool="notes"] .check-run strong { font-weight: 500; color: var(--text); }
 [data-tool="notes"] .say .prompt { font-size: var(--fs-xl); line-height: 36px; font-weight: 500; }
 [data-tool="notes"] .check-idle { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+[data-tool="notes"] .stand-meta { flex-wrap: wrap; row-gap: var(--space-3); } /* a phone: the target time would push the page wider */
 [data-tool="notes"] .stand-tab { display: inline-flex; align-items: baseline; gap: var(--space-3); height: auto; padding: 0 0 var(--space-2); margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--text2); box-shadow: none; }
 [data-tool="notes"] .stand-tab:hover { background: none; color: var(--text); }
 [data-tool="notes"] .stand-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
