@@ -165,3 +165,15 @@ describe("Inlay Metronome's stylesheet", () => {
     expect(sels.filter((s) => !s.startsWith('[data-tool="metronome"]'))).toEqual([]);
   });
 });
+
+describe("Timing Coach styles", () => {
+  it("quiet covers every running time of the bar, the collapsed pill's too", () => {
+    const sels = rules(readFileSync("src/shared/styles.css", "utf8")).filter((r) => r.startsWith(".tool-bar[data-quiet]")).flatMap(selectorsOf).join(" ");
+    for (const part of [".tb-value", ".tb-big", ".tb-pill span"]) expect(sels).toContain(part);
+  });
+
+  it("every rule is scoped to [data-tool=timing]", () => {
+    const sels = rules(readFileSync("src/tools/timing/styles.css", "utf8")).filter((r) => !r.startsWith("@keyframes")).flatMap(selectorsOf);
+    expect(sels.filter((s) => !s.startsWith('[data-tool="timing"]'))).toEqual([]);
+  });
+});

@@ -4,7 +4,7 @@ Guide for AI coding agents working on Inlay Sessions. Read this before changing 
 
 ## What this is
 
-A set of guitar practice tools on one shell. `npm run build` produces self-contained files (via `vite-plugin-singlefile`) that users open from disk over `file://`: `dist/index.html` with every tool and one file per tool (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`, `dist/metronome.html`). There is no server and no backend. The one runtime dependency is `pitchy` (with `fft.js`, both MIT) for the measuring layer and Notes' note detection; its license notice stays at the top of every HTML page (`src/shell/license.test.ts`). Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
+A set of guitar practice tools on one shell. `npm run build` produces self-contained files (via `vite-plugin-singlefile`) that users open from disk over `file://`: `dist/index.html` with every tool and one file per tool (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`, `dist/metronome.html`, `dist/timing.html`). There is no server and no backend. The one runtime dependency is `pitchy` (with `fft.js`, both MIT) for the measuring layer and Notes' note detection; its license notice stays at the top of every HTML page (`src/shell/license.test.ts`). Everything must keep working from `file://`, so do not use ES-module workers, fetch calls to local files, or anything else that needs an origin.
 
 Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template strings. There is no framework, so do not add one.
 
@@ -14,8 +14,8 @@ Stack: TypeScript (strict), Vite, Vitest with happy-dom, plain DOM and template 
 npm install
 npm test                 # vitest run — the whole suite
 npx tsc --noEmit -p .    # type check (tests included)
-npm run build            # dist/index.html, notes.html, vibrato.html, bends.html, metronome.html: one Vite run per file (scripts/build.mjs)
-npm run check:file       # opens the five built files over file:// in headless Edge and fails on errors
+npm run build            # dist/index.html, notes.html, vibrato.html, bends.html, metronome.html, timing.html: one Vite run per file (scripts/build.mjs)
+npm run check:file       # opens the six built files over file:// in headless Edge and fails on errors
 npm run sweep            # parameter sweep of the measuring layer (SWEEP=1 to run it)
 npm run dev              # dev server for the toolkit; npm run dev:notes for Inlay Notes alone
 ```
@@ -34,6 +34,7 @@ npm run dev              # dev server for the toolkit; npm run dev:notes for Inl
 | `src/tools/vibrato/` | Inlay Vibrato Coach: `tool.ts`, `data.ts` (settings as a value, runs as rows in `vibrato.attempts`), `exercises/` (config, grading, trends), `ui/`, `styles.css` (its own page pieces) |
 | `src/tools/bends/` | Inlay Bend Coach: one measuring page (`ui/measure.ts`, `measureBend`); stores only the target, the table lasts for the session |
 | `src/tools/metronome/` | Inlay Metronome: `core/logic.ts` (patterns, ramp and practice maths, ported from the old app with its tests), `core/player.ts` (playback on the click engine: count-in, ramp, practice phases), `data.ts` (settings as one value), `legacy.ts` (reads the old `guitarMetronomeSettings` once), `ui/page.ts` (one page for the areas metronom, ramp, practice; stops when the page is left), `styles.css` |
+| `src/tools/timing/` | Inlay Timing Coach: `core/plan.ts` (the Grundbeat and the pause series P1–P5 as bars, a round as beats in ms), `core/score.ts` (strokes to beats, in pauses following the player's own time; the Grundbeat's reference; re-entries, tempo without click, passing), `core/strokes.ts` (strokes from the guitar's frames with the delay measurement's onset rule, or from the mouse or the keys), `data.ts` (settings as a value, rounds as rows in `timing.runs`), `ui/round.ts` (one round: nothing moves while the click is silent, the bar's times are covered with `quiet`), `ui/draw.ts` (raster and ruler as SVG), `ui/home.ts` |
 | `src/entries/` | `toolkit.ts` and one per tool (`notes.ts`, `vibrato.ts`, `bends.ts`, `metronome.ts`): which tools a build boots |
 | `public/` | Copied next to `index.html` (toolkit build only): `sw.js` (service worker, network first), `manifest.webmanifest`, `icons/*.png`. Registered by `src/shell/pwa.ts` only on https/localhost |
 | `scripts/` | `build.mjs`, `file-check.mjs`, `make-icons.mjs` (renders `public/icons/*.png` from the Inlay mark; run it after changing the mark) |
@@ -49,7 +50,7 @@ A tool is a folder `src/tools/<id>/` with a `Tool` object (`src/shell/types.ts`)
 - `id` (lowercase letters; part of routes `#/<id>/<route>`, storage keys and practice areas `<id>.<area>`), `text()` (name, blurb, area names in the current language), `icon`, `routes` (`""` is the tool's start), `area(route)`.
 - `data`: `defaults`, `normalize` (untrusted input, field by field), `serialize` (compact JSON), optional `growth`, and an `idb` adapter: values as `kv`, rows in its own stores (`stores`, `write` only what changed, `committed`, `forget`, `load`). A new row store needs `DB_VERSION` in `src/shell/db.ts` bumped.
 - Optional: `summary` (one line on the start-page tile), `resume` (the route the tile and its key open, e.g. the metronome's last mode), `setLocale`, `onState`, `legacy` (read the data of the app the tool came from, once; only ever read it), `liftShared` (hand settings the tool stored itself before they became shared to the shell, e.g. Notes' guitar input).
-- Pages get a `ToolCtx`: `shared` (settings incl. the guitar input, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`, `onHold(cb)`, and `practiceView(el)`, which draws the tool's own practice time by area (its progress shows that, editing stays in Allgemein › Log).
+- Pages get a `ToolCtx`: `shared` (settings incl. the guitar input, practice time), the tool's `state`, `save()`, `ping()` for practice time, `pauseTracking()`, `notice()`, `onHold(cb)`, `quiet(on)` (covers the bar's running times while the page measures timing, so no second ticks on screen), and `practiceView(el)`, which draws the tool's own practice time by area (its progress shows that, editing stays in Allgemein › Log).
 - **A page that listens to the guitar or clicks registers `onHold`**: the tuner in the bar and the recorder while it plays call it with `true` when the first of them starts and `false` when the last ends. Meanwhile the page counts nothing (neither the note sounding at that moment nor the string still ringing afterwards, see `whenQuiet`) and stays silent.
 - Language, design, note names, the guitar input and its calibration, practice time and backups belong to the shell (Allgemein); a tool does not store its own copies or pages for them.
 
@@ -97,7 +98,7 @@ Paths in this section are inside `src/tools/notes/`.
   - Only plucks count, not sustained notes. A pluck is a rise over the gate (armed only after the level was ≥ 6 dB below it) or a jump ≥ 12 dB.
   - The input ignores the first 300 ms after opening (`WARMUP_MS`), and an answer window of 150 ms (`WINDOW_MS`) prefers notes that would be accepted, so a ringing previous note or a brushed neighbour string does not count as a wrong answer.
   - The gate is user-configurable and defaults to `GATE_DB` (−50 dB).
-- **Drill timing:** metronome beats are scheduled on the `AudioContext` clock, plucks arrive in `performance.now()` time. Convert with `ctxToPerfMs` (`drill/beat-clock.ts`), which falls back when a fresh context reports `performanceTime === 0`. `BeatJudge` assigns a pluck to the nearest beat (half-open windows; ties go to the later beat) and waits `GRACE_MS` before declaring a beat "none".
+- **Drill timing:** metronome beats are scheduled on the `AudioContext` clock, plucks arrive in `performance.now()` time. Convert with `ctxToPerfMs` (`src/shared/clicks/clock.ts`), which falls back when a fresh context reports `performanceTime === 0`. `BeatJudge` assigns a pluck to the nearest beat (half-open windows; ties go to the later beat) and waits `GRACE_MS` before declaring a beat "none".
 - **Guitar vs keyboard times:** guitar answers are slower by nature. Stats keep the real time, but compare through `effectiveMs()`, which scales by the ratio of the keyboard target to the guitar target (`setGuitarScale`).
 - **Audio devices:** `getUserMedia` is opened with echo cancellation, noise suppression and auto-gain off, and up to 32 channels with one analyser per channel (multi-channel USB interfaces such as the Line 6 Helix expose the guitar on one channel). The saved device is found again by id, then by label. Open the input before the user starts a drill so the level meter and tuner work beforehand.
 

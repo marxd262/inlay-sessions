@@ -151,10 +151,12 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
   const recorder = createRecorder({ shared: () => whole.shared, hold: (on) => holding.set("play", on), changed: () => tracker.render() });
   const mountBar = () => mountTracker(trackerCtx, () => area, [createTuner({ shared: () => whole.shared, hold: (on) => holding.set("tuner", on) }), recorder]);
   let tracker = mountBar();
+  let quiet = false; // the page on screen asked to cover the bar's times
   const onLocale = () => {
     banner.textContent = t().saveError;
     tracker.destroy();
     tracker = mountBar();
+    tracker.quiet(quiet);
   };
 
   const ctxs = new Map<string, ToolCtx<any>>();
@@ -169,6 +171,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
         ping: () => tracker.ping(),
         pauseTracking: () => tracker.pauseAuto(),
         onHold: (cb) => void (hold = cb),
+        quiet: (on) => tracker.quiet((quiet = on)),
         onLocale,
         storage: p.kind,
         practiceView: (el) => renderToolPractice(el, whole, tools, tool.id),
@@ -198,6 +201,7 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
     }
     hold = undefined; // first: route closes the panel, and the page being left must not start again
     holding.clear();
+    tracker.quiet((quiet = false));
     recorder.leave();
     tracker.route(area); // book running clocks to the page being left
     area = r.area;

@@ -1,4 +1,4 @@
-// node scripts/file-check.mjs [file.html …]  (default: the four built files in dist/)
+// node scripts/file-check.mjs [file.html …]  (default: the built files in dist/)
 // Opens each built file over file:// in headless Edge (DevTools protocol through Node's built-in WebSocket, no
 // dependencies), waits for the app to render, and fails on uncaught errors or an empty page.
 import { spawn } from "node:child_process";
@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const PORT = 9333;
-const files = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/index.html", "dist/notes.html", "dist/vibrato.html", "dist/bends.html", "dist/metronome.html"];
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/index.html", "dist/notes.html", "dist/vibrato.html", "dist/bends.html", "dist/metronome.html", "dist/timing.html"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), "inlay-file-check-"));
 const edge = spawn(EDGE, ["--headless", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"]);

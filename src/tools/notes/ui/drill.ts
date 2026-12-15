@@ -12,7 +12,7 @@ import type { GuitarAnswer } from "../audio/guitar-answers";
 import { openShared } from "../../../shared/audio/hub";
 import { listInputs } from "../../../shared/audio/input";
 import { createGuitarInput, noteText } from "./guitar-input";
-import { ctxToPerfMs } from "../drill/beat-clock";
+import { ctxToPerfMs } from "../../../shared/clicks/clock";
 import { type BeatResult, BeatJudge } from "../drill/beat-judge";
 import { summaryText, type Tally, tallyAdd } from "../drill/tally";
 import { FollowSequence } from "../drill/follow";

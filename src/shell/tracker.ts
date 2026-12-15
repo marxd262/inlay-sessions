@@ -181,6 +181,10 @@ export function mountTracker(app: { readonly shared: Shared; save(): boolean }, 
   render();
 
   return {
+    /** Covers the bar's times (or shows them again). */
+    quiet(on: boolean) {
+      bar.el.toggleAttribute("data-quiet", on);
+    },
     /** Activity in the current tool (answer, beat …); counts only with auto tracking on. */
     ping() {
       if (!cfg().auto) return;

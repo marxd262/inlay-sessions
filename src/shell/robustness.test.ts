@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { bendsTool } from "../tools/bends/tool";
 import { metronomeTool } from "../tools/metronome/tool";
+import { timingTool } from "../tools/timing/tool";
 import { notesTool } from "../tools/notes/tool";
 import { homePage as notesHome } from "../tools/notes/ui/home";
 import { vibratoTool } from "../tools/vibrato/tool";
@@ -16,7 +17,7 @@ import { shellCtx } from "./testing/shell-ctx";
 import type { Whole } from "./types";
 import { defaultWhole, normalizeWhole, parseImport, serializeWhole } from "./whole";
 
-const tools = [notesTool, vibratoTool, bendsTool, metronomeTool];
+const tools = [notesTool, vibratoTool, bendsTool, metronomeTool, timingTool];
 const DAY = 86_400_000, NOW = Date.UTC(2026, 11, 2, 12);
 
 /** A realistic backup: practice time in every tool, vibrato runs, Notes attempts, calibration. */
@@ -24,7 +25,7 @@ function sample(): unknown {
   const w = defaultWhole(tools);
   w.shared.settings.calibration = { inputType: "mic", floorRms: 0.003, latencySec: 0.012, bleed: { startSec: 0.01, endSec: 0.06 }, bleedMeasured: true, a4: 442 };
   for (let d = 0; d < 30; d++)
-    for (const tool of ["notes.karten", "notes.drill", "vibrato.frei", "bends.messen", "shell"]) w.shared.practice.log.push({ start: NOW - d * DAY, end: NOW - d * DAY + 600_000, tool });
+    for (const tool of ["notes.karten", "notes.drill", "vibrato.frei", "bends.messen", "timing.pausen", "shell"]) w.shared.practice.log.push({ start: NOW - d * DAY, end: NOW - d * DAY + 600_000, tool });
   const v = w.tools.vibrato as { attempts: unknown[] };
   for (let i = 0; i < 12; i++) v.attempts.push({ ts: NOW - i * DAY, ex: i % 2 ? "wrist_pivot" : "rate_ladder", bpm: 60, pass: i % 3 === 0, issue: null, notes: [{ slot: 0, note: "G3", found: true, values: { rateHz: 5.5, widthCents: 40 }, failed: [] }] });
   const n = w.tools.notes as { cards: Record<string, unknown> };

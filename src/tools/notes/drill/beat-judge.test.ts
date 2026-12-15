@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type AppState, defaultState, normalizeState } from "../core/store";
-import { ctxToPerfMs } from "./beat-clock";
+import { ctxToPerfMs } from "../../../shared/clicks/clock";
 import { BeatJudge } from "./beat-judge";
 import { summaryText, type Tally, tallyAdd } from "./tally";
 

@@ -1,0 +1,30 @@
+/* Inlay Timing Coach: only what this tool alone renders, scoped to its pages. */
+:root { --tool-grundbeat: #7cb6f2; --tool-pausen: #c4ab7e; }
+[data-tool="timing"] .tm-refs { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-1); color: var(--text2); font-size: var(--fs-s); }
+[data-tool="timing"] .tm-refs .mono { color: var(--text); }
+[data-tool="timing"] .tm-refs .tm-none { color: var(--muted); }
+[data-tool="timing"] .tm-step { font: var(--fs-l)/1.2 var(--mono); color: var(--muted); }
+[data-tool="timing"] .tm-ref { color: var(--text2); font-size: var(--fs-s); }
+[data-tool="timing"] .tm-ref b { color: var(--text); font-weight: 500; }
+/* the bar strip: one box per bar, rests dashed; it says where you are only while the click sounds */
+[data-tool="timing"] .tm-bars { display: flex; gap: 4px; margin: var(--space-5) 0 var(--space-2); }
+[data-tool="timing"] .tm-bars > div { flex: 1; min-width: 0; overflow: hidden; height: 36px; display: flex; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--muted); font-size: var(--fs-xs); }
+[data-tool="timing"] .tm-bars > div i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+[data-tool="timing"] .tm-bars > .rest { border-style: dashed; }
+[data-tool="timing"] .tm-bars > .in { border-color: transparent; background: var(--raised); }
+[data-tool="timing"] .tm-bars > .now { border-color: var(--accent); }
+[data-tool="timing"] .tm-bars > .now i.on { background: var(--accent); }
+[data-tool="timing"] .tm-bars > .done i { background: var(--text2); }
+[data-tool="timing"] .tm-raster, [data-tool="timing"] .tm-ruler { width: 100%; height: auto; display: block; margin-top: var(--space-3); }
+[data-tool="timing"] .tm-raster text, [data-tool="timing"] .tm-ruler text { font: 11px var(--mono); fill: var(--muted); }
+[data-tool="timing"] .tm-raster .lbl, [data-tool="timing"] .tm-ruler .lbl { font-family: inherit; }
+[data-tool="timing"] .tm-raster .re { font: 12px var(--mono); fill: var(--text); }
+[data-tool="timing"] .tm-ruler .big { font: 500 18px var(--mono); fill: var(--accent); }
+[data-tool="timing"] .tm-result { margin-top: var(--space-6); }
+[data-tool="timing"] .tm-result .stats-row { margin-top: var(--space-4); }
+[data-tool="timing"] .tm-pauses { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--text2); font-size: var(--fs-s); }
+[data-tool="timing"] .tm-pauses b { font-family: var(--mono); font-weight: 500; }
+[data-tool="timing"] .tm-pauses .ok { color: var(--ok); }
+[data-tool="timing"] .tm-pauses .bad { color: var(--bad); }
+[data-tool="timing"] .tm-result .verdict { text-align: center; color: var(--text2); margin-top: var(--space-4); }
+@media (max-width: 480px) { [data-tool="timing"] .tm-bars > div { font-size: 0; gap: 2px; } [data-tool="timing"] .tm-bars > div i { width: 3px; height: 3px; } }

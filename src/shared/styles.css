@@ -332,6 +332,8 @@ body { padding-bottom: var(--space-20); }
 /* recording is the one place where red means "live" */
 .tool-bar .tb-slot[data-mark="live"] > [data-open] svg { color: var(--bad); }
 .tool-bar .tb-slot[data-mark="live"] > [data-open] svg circle { fill: currentColor; }
+/* a page that measures timing: no second may tick on screen */
+.tool-bar[data-quiet] :is(.tb-value, .tb-big, .tb-pill span) { color: transparent; background: var(--text); border-radius: var(--radius-s); }
 .tool-bar .tb-pill { display: none; height: 36px; padding: 0 var(--space-4); border-color: var(--line-strong); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: var(--shadow-pop); }
 .tool-bar.collapsed:not(.peek) .tb-row { display: none; }
 .tool-bar.collapsed:not(.peek) .tb-pill { display: inline-flex; }
@@ -652,7 +654,7 @@ h1.wordmark { display: inline-flex; align-items: center; gap: var(--space-2); } 
 .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .unv { margin-left: 2px; color: var(--muted); }
-:is([data-tool="vibrato"], [data-tool="bends"]) .stage .big { font-size: var(--fs-xl); line-height: 36px; font-weight: 500; }
+:is([data-tool="vibrato"], [data-tool="bends"], [data-tool="timing"]) .stage .big { font-size: var(--fs-xl); line-height: 36px; font-weight: 500; }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .sub { font-size: var(--fs-l); line-height: 28px; color: var(--text2); }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .note-big { font-size: var(--fs-display); line-height: 1; letter-spacing: -0.02em; font-weight: 400; }
 :is([data-tool="vibrato"], [data-tool="bends"]) .stage .note-cents { font: var(--fs-l) var(--mono); color: var(--text2); }

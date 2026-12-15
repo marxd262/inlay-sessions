@@ -92,6 +92,24 @@ describe("boot", () => {
     expect(held).toEqual([]);
   });
 
+  it("quiet covers the bar's times until the page says otherwise; leaving the page or a new bar keeps it right", async () => {
+    const tool = testTool();
+    location.hash = "#/test";
+    handle = await boot([tool], { standalone: false, pwa: false });
+    const quiet = () => document.querySelector(".tool-bar")!.hasAttribute("data-quiet");
+    expect(quiet()).toBe(false);
+    handle.ctx("test").quiet!(true);
+    expect(quiet()).toBe(true);
+    handle.ctx("test").onLocale(); // a bar built anew (language switch) stays quiet
+    expect(quiet()).toBe(true);
+    handle.ctx("test").quiet!(false);
+    expect(quiet()).toBe(false);
+    handle.ctx("test").quiet!(true);
+    location.hash = "#/test/b"; // leaving the page ends quiet
+    await until(() => app().querySelector("[data-page]")?.getAttribute("data-page") === "b");
+    expect(quiet()).toBe(false);
+  });
+
   it("two reasons hold the page once; a page left hears nothing more", () => {
     let page: ((held: boolean) => void) | undefined;
     const held: boolean[] = [];

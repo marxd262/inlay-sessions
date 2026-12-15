@@ -6,7 +6,7 @@ import type { Interval, RowWriter, Tool, Whole } from "./types";
 export const DB_NAME = "inlay-sessions";
 /** The lowest version this build opens. Each build creates only its own tools' stores, and the standalone files share
  *  the database with the toolkit: a store a build misses is added by an upgrade to the next version, in any order. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 type StateRow = { key: string; value: unknown };
 

@@ -3,13 +3,13 @@ import { P } from "./params";
 import { median } from "./stats";
 import type { Frame } from "./tracker";
 
-/** Onsets: the short RMS crosses the threshold upwards, or jumps by repluckDb while sounding. */
+/** An onset between two frames: the short RMS crosses the threshold upwards, or jumps by repluckDb while sounding. */
+export const isOnset = (a: number, b: number, thr: number) => (a < thr && b >= thr) || (a >= thr && b > 0 && 20 * Math.log10(b / a) >= P.repluckDb.value);
+
+/** Onsets of a recording (see isOnset). */
 export function onsets(frames: Frame[], thr: number): number[] {
   const out: number[] = [];
-  for (let i = 1; i < frames.length; i++) {
-    const a = frames[i - 1].rmsS, b = frames[i].rmsS;
-    if ((a < thr && b >= thr) || (a >= thr && b > 0 && 20 * Math.log10(b / a) >= P.repluckDb.value)) out.push(frames[i].t);
-  }
+  for (let i = 1; i < frames.length; i++) if (isOnset(frames[i - 1].rmsS, frames[i].rmsS, thr)) out.push(frames[i].t);
   return out;
 }
 

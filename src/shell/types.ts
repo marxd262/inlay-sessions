@@ -92,6 +92,8 @@ export type ToolCtx<S> = {
    * or tuning counts as practice. true: stop; false: the tuner is closed. Forgotten when the page is left.
    */
   onHold(cb: (held: boolean) => void): void;
+  /** Cover the bar's running times while the page measures timing: a ticking second is a beat. Ends with the page. */
+  quiet?(on: boolean): void;
   /** Language or note names changed: rebuild shared chrome. */
   onLocale(): void;
   storage: "indexeddb" | "localStorage";

@@ -10,6 +10,7 @@ A set of guitar practice tools in one place, sharing one design, one set of sett
 - **Inlay Vibrato Coach**: measure vibrato against the targets of a vibrato course. Guided exercises with a click and passing rules, free play that measures every held note (rate, width, evenness, centre), and how each value develops.
 - **Inlay Bend Coach**: measure bends. Pick a target (½, 1, 1½ or 2 tones) and see for each bend the step you actually reached, the time to the target, overshoot, the hold, the release and the landing.
 - **Inlay Metronome**: a metronome with a pattern per beat (accent, normal, quiet, muted; presets for straight, swing, triplets and more), count-in, tap tempo, three sounds, a tempo ramp and a practice mode that alternates slow and fast. (Your settings from the old metronome are carried over on the first start.)
+- **Inlay Timing Coach**: stay in time when the click goes quiet. A base beat shows where you sit against the click and how tightly; then bars without the click (one to sixteen) measure your re-entry and your tempo in the silence. Play with the guitar, the mouse or the keys.
 
 **Shared by all tools**: language (English, German), design (system, light, dark), note names (C D E F G A B, German H, solfège) and the practice-time bar with stopwatch and timer. The start page shows today, the last 7 and 30 days, your streak, this week per tool and your year as a calendar. **General** holds the practice time per tool, the log of all entries, the guitar input (device, channel, noise gate, tuner, and the calibration the measuring tools use: connection, noise floor, delay, click bleed, concert pitch) and the data (storage, safety checks, backup and import).
 
@@ -24,7 +25,7 @@ npm install
 npm run build
 ```
 
-Then open `dist/index.html` (all tools) or one tool alone (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`, `dist/metronome.html`) in your browser. Each file is self-contained. In Chromium-based browsers, files opened from disk share their data; the online version keeps its own, so move it with export/import under *Data*.
+Then open `dist/index.html` (all tools) or one tool alone (`dist/notes.html`, `dist/vibrato.html`, `dist/bends.html`, `dist/metronome.html`, `dist/timing.html`) in your browser. Each file is self-contained. In Chromium-based browsers, files opened from disk share their data; the online version keeps its own, so move it with export/import under *Data*.
 
 For guitar input the browser asks for microphone access. Choose your audio interface as the input. All tools share one open input: moving between them does not ask again or reopen the device.
 
@@ -35,7 +36,7 @@ For guitar input the browser asks for microphone access. Choose your audio inter
 | `npm run dev` | Development server for the toolkit; `npm run dev:notes` for Inlay Notes alone |
 | `npm test` | Tests (Vitest) |
 | `npx tsc --noEmit -p .` | Type check |
-| `npm run build` | `dist/index.html` and one file per tool (`notes.html`, `vibrato.html`, `bends.html`, `metronome.html`) |
+| `npm run build` | `dist/index.html` and one file per tool (`notes.html`, `vibrato.html`, `bends.html`, `metronome.html`, `timing.html`) |
 | `npm run check:file` | Opens the built files over `file://` in headless Edge |
 | `npm run sweep` | Parameter sweep of the measuring layer (prints the verification table per candidate value) |
 
