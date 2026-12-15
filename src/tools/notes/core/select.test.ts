@@ -30,6 +30,28 @@ describe("Selector", () => {
     for (let i = 1; i < shown.length; i++)
       for (let k = 1; k <= 4 && i - k >= 0; k++) expect(shown[i]).not.toBe(shown[i - k]);
   });
+  it("never asks the same note twice in a row when another one is there, across card kinds", () => {
+    // a zone "all A in frets 3–6" must not be followed by "where is A on the low E string"
+    const mixed = all.filter((c) => c.dir === "zone" || c.dir === "name2pos" || ids.has(c.id));
+    const find = (id: string) => mixed.find((x) => x.id === id);
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const sel = new Selector(seededRng(seed));
+      let last: Card | undefined;
+      for (let i = 0; i < 300; i++) {
+        const c = sel.next(mixed, () => 1, find);
+        if (last) expect(c.pc).not.toBe(last.pc);
+        sel.report(c, true, gapFor(mixed));
+        last = c;
+      }
+    }
+  });
+  it("asks the same note again when the pool has no other", () => {
+    const onlyA = all.filter((c) => c.pc === 9 && (c.dir === "zone" || c.dir === "name2pos"));
+    const sel = new Selector(seededRng(1));
+    const first = sel.next(onlyA, () => 1, (id) => onlyA.find((x) => x.id === id));
+    sel.report(first, true, gapFor(onlyA));
+    expect(sel.next(onlyA, () => 1, (id) => onlyA.find((x) => x.id === id)).pc).toBe(9);
+  });
   it("repeats a wrong card after exactly gap other cards", () => {
     const s2 = new Selector(seededRng(2));
     const first = s2.next(cards, () => 1, byId);

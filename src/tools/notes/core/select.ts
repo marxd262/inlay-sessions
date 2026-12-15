@@ -21,6 +21,7 @@ export function gapFor(pool: Card[]): number {
 export class Selector {
   private recent: string[] = [];
   private forced: { id: string; wait: number }[] = [];
+  private lastPc: number | undefined;
 
   constructor(private rng: () => number = Math.random) {}
 
@@ -33,16 +34,17 @@ export class Selector {
     const blocked = new Set(gap ? this.recent.slice(-gap) : []);
     const pending = new Set(this.forced.map((f) => f.id));
     const last = this.recent.at(-1);
-    const tiers = [
-      pool.filter((c) => !blocked.has(cardGroup(c)) && !pending.has(c.id)),
-      pool.filter((c) => cardGroup(c) !== last),
-      pool,
-    ];
+    const free = pool.filter((c) => !blocked.has(cardGroup(c)) && !pending.has(c.id));
+    const notLast = pool.filter((c) => cardGroup(c) !== last);
+    // the same note right after itself (a zone of A, then A on the low E string) is avoided wherever another fits
+    const otherNote = (cs: Card[]) => cs.filter((c) => c.pc !== this.lastPc);
+    const tiers = [otherNote(free), free, otherNote(notLast), notLast, otherNote(pool), pool];
     return this.pick(tiers.find((t) => t.length)!, weight);
   }
 
   report(card: Card, correct: boolean, gap: number): void {
     this.recent = [...this.recent, cardGroup(card)].slice(-MAX_GAP);
+    this.lastPc = card.pc;
     for (const f of this.forced) f.wait--;
     if (!correct) this.forced.push({ id: card.id, wait: gap });
   }
