@@ -16,6 +16,7 @@ const median = (xs: number[]) => {
 
 /** Correct answers still needed at the current pace (median of the last 5 correct times); null = not foreseeable. */
 export function neededAnswers(s: CardStats | undefined, targetMs: number): number | null {
+  if (!s?.attempts.length) return MIN_ATTEMPTS_SEATED; // never asked: its three answers, not "unknowable"
   const correct = (s?.attempts ?? []).filter((a) => a.correct).slice(-5).map((a) => a.ms);
   if (!s || !correct.length) return null;
   const p = median(correct);
@@ -28,6 +29,13 @@ export function neededAnswers(s: CardStats | undefined, targetMs: number): numbe
     ema = EMA_ALPHA * p + (1 - EMA_ALPHA) * ema;
   }
   return k;
+}
+
+/** Share of the pool's selection weight that lies on these cards: roughly how often they are drawn. */
+export function drawShare(ids: string[], poolWeights: { id: string; w: number }[]): number {
+  const total = poolWeights.reduce((a, p) => a + p.w, 0);
+  const set = new Set(ids);
+  return total > 0 ? poolWeights.reduce((a, p) => a + (set.has(p.id) ? p.w : 0), 0) / total : 0;
 }
 
 export function outlook(

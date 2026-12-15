@@ -55,8 +55,9 @@ describe("headings", () => {
     cleanup = sessionPage("learn")(root, notesApp(state, { save: vi.fn(() => true) }));
     key(" ");
     key("c");
-    expect(root.querySelector("[data-eval] h3")).toBeNull();
     expect(root.querySelector("[data-eval] h2")).not.toBeNull();
+    // an h3 only below its direction's h2: no level is skipped
+    for (const h3 of root.querySelectorAll("[data-eval] h3")) expect(h3.closest(".stand-dir")?.querySelector("h2")).not.toBeNull();
   });
   it("home has exactly one h1", () => {
     const root = document.createElement("div");

@@ -15,13 +15,13 @@ import type { GuitarDeps } from "../../../shared/audio/deps";
 import { checkPile, learnPile, type PileId, PILES } from "../core/piles";
 import { askedKinds, CARD_MOTION, type CardMotion, getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
-import { outlook } from "../core/outlook";
 import type { Page } from "../app";
 import { kbd, num, secs } from "../../../shared/fmt";
 import { ICON } from "../../../shared/icons";
 import { currentNaming, label, t } from "./i18n";
 import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, type HeatKind, heatMarks, percent, returnText, whenText } from "./heat";
+import { standHtml, standMarks } from "./stand";
 import { createCardTable, type Face } from "./card-table";
 import { createGuitarInput, noteText } from "./guitar-input";
 
@@ -629,6 +629,11 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
               .map((d) => tr.session.allSeatedHint(secs(target(d), 1), DIR_LABEL[d]))
           : [];
       $("[data-hint]").textContent = hints.join(" ");
+      idleStand();
+    }
+    /** Before a round Karten shows where the cards stand, without a pause first. */
+    function idleStand() {
+      if (mode === "learn" && phase === "idle" && kinds().length) renderEval(kinds()[0]);
     }
 
     function zoneClick(s: number, f: number) {
@@ -686,41 +691,24 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       return [...parts, known ? returnText(dueAt(memoryOf(s, targetOf(c))!), Date.now()) : tr.check.repeat].join(" · ");
     }
 
+    /** What the evaluation's board needs again when it is redrawn on its own (switch, hovering a row). */
+    let evalBoard: { board: HeatKind; weights: { id: string; w: number }[]; hidden: string | null } | null = null;
+    let standBoard: Direction | null = null; // the board the switch chose; kept until the session ends
+    let hoverBoard: Direction | null = null; // the direction of the row under the pointer
+    let standHot: string | null = null;
+
     function renderEval(kind: CardKind) {
       evaluated = true;
       // zones live on the name→position board, text → name on the position → name board
       const dir: Direction = kind === "zone" || kind === "allnote" ? "name2pos" : kind === "text2name" ? "pos2name" : kind;
-      const u = getUnlocked(app.state, inst);
       const now = Date.now();
       const p = pool();
       let html = "";
-      let ringAt: Position | null = null;
+      const weights = p.map((c) => ({ id: c.id, w: cardWeight(stats(c.id), targetOf(c), now) }));
+      const hidden = phase === "paused" && card ? card.id : null; // paused while asking: never give the answer away
       if (mode === "learn") {
-        const weights = p.map((c) => ({ id: c.id, w: cardWeight(stats(c.id), targetOf(c), now) }));
-        for (const d of dirs()) {
-          const o = outlook(inst, d, u[d], stats, target(d), weights);
-          if (d === dir) ringAt = o.next;
-          const next = o.next
-            ? tr.session.nextPos(`${tr.stringFret(stringNumber(inst, o.next.string), o.next.fret)} (${label(pitchClass(inst, o.next.string, o.next.fret), "sharp")})`)
-            : tr.session.allUnlocked;
-          const shown = o.missing.slice(0, 8).map((m) => {
-            const c = byId.get(m.cardId)!;
-            return `<li>${posText(c)} · ${tr.confidence} ${confText(c)} · ${m.needed === null ? "–" : `≈ ${m.needed}`}</li>`;
-          });
-          const more = o.missing.length > 8 ? `<li>${tr.session.more(o.missing.length - 8)}</li>` : "";
-          const when = !o.next
-            ? ""
-            : o.answers === null
-              ? tr.session.whenUnknown
-              : o.answers === 0
-                ? tr.session.whenNext
-                : tr.session.whenIn(o.answers);
-          html += `<div class="outlook"><h2>${DIR_LABEL[d]}: ${tr.free(o.unlocked, o.total)}</h2>
-            <div>${next}</div>
-            ${o.missing.length ? `<div>${tr.session.missingHead}</div><ul>${shown.join("")}${more}</ul>` : `<div>${tr.session.allSolid}</div>`}
-            <div>${when}</div></div>`;
-        }
-        if (kinds().includes("zone")) {
+        for (const d of dirs()) html += standHtml({ inst, dir: d, state: app.state, weights, hidden });
+      if (kinds().includes("zone")) {
           const zoneIds = unlockedIds("zone");
           const zones = allCards.filter((c) => c.dir === "zone" && zoneIds.has(c.id));
           const weakest = [...zones].sort((a, b) => conf(a) - conf(b)).slice(0, 5);
@@ -747,17 +735,55 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
         html = `<div class="outlook"><h2>${tr.session.weakest}</h2><ul>${list.join("")}</ul></div>`;
       }
       const board: HeatKind = kind === "text2name" ? "text2name" : dir; // text → name shows its own learning state
-      evalEl.innerHTML = `<div class="outlooks">${html}</div><h2>${tr.session.overview(kindLabel(board))}</h2>`;
-      const marks = heatMarks(inst, board, app.state).map((m) =>
-        ringAt && m.string === ringAt.string && m.fret === ringAt.fret ? { ...m, ring: true } : m,
-      );
-      evalEl.append(
+      const switcher =
+        mode === "learn" && dirs().length
+          ? `<span class="inseg" role="group" aria-label="${tr.stand.board}">${dirs().map((d) => `<button type="button" data-stand-board="${d}">${DIR_LABEL[d]}</button>`).join("")}</span>`
+          : "";
+      evalEl.innerHTML = `<div class="outlooks">${html}</div><div class="stand-board"><h2 data-eval-head></h2>${switcher}</div><div data-eval-board></div>`;
+      evalBoard = { board, weights, hidden };
+      drawEvalBoard();
+    }
+
+    function drawEvalBoard() {
+      if (!evalBoard) return;
+      const { weights, hidden } = evalBoard;
+      const chosen = hoverBoard ?? standBoard;
+      const shown: HeatKind = mode === "learn" && chosen && dirs().includes(chosen) ? chosen : evalBoard.board;
+      const marks =
+        mode === "learn" && shown !== "text2name" && dirs().includes(shown)
+          ? standMarks({ inst, dir: shown, state: app.state, weights, hidden }, standHot)
+          : heatMarks(inst, shown, app.state);
+      $("[data-eval-head]").textContent = tr.session.overview(kindLabel(shown));
+      for (const b of evalEl.querySelectorAll<HTMLButtonElement>("[data-stand-board]")) b.setAttribute("aria-pressed", String(b.dataset.standBoard === shown));
+      for (const li of evalEl.querySelectorAll<HTMLElement>(".stand-rows li[data-card]")) li.classList.toggle("on", li.dataset.card === standHot);
+      popup.hide();
+      $("[data-eval-board]").replaceChildren(
         renderFretboard(inst, {
           marks,
-          onMarkHover: (m, ev) => (m ? popup.show(ev, `${board}:${m.string}:${m.fret}`, () => cardPopupHtml(inst, board, m, app.state)) : popup.hide()),
+          onMarkHover: (m, ev) => (m ? popup.show(ev, `${shown}:${m.string}:${m.fret}`, () => cardPopupHtml(inst, shown, m, app.state)) : popup.hide()),
         }),
       );
     }
+    evalEl.addEventListener("click", (e) => {
+      const d = (e.target as HTMLElement).closest<HTMLElement>("[data-stand-board]")?.dataset.standBoard as Direction | undefined;
+      if (!d) return;
+      standBoard = d;
+      hoverBoard = null;
+      drawEvalBoard();
+    });
+    // the row (or bar field) under the pointer: its place stands out on its direction's board
+    evalEl.addEventListener("pointerover", (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLElement>(".stand-dir [data-card]")?.dataset.card ?? null;
+      if (id === standHot) return;
+      standHot = id;
+      hoverBoard = id ? (byId.get(id)!.dir as Direction) : null;
+      drawEvalBoard();
+    });
+    evalEl.addEventListener("pointerleave", () => {
+      if (!standHot) return;
+      standHot = hoverBoard = null;
+      drawEvalBoard();
+    });
 
     /** The line under the neck: what to do before the start, in a pause, at the end, or what is wrong with the input. */
     function sayHtml(): string {
@@ -775,7 +801,8 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       names.hidden = !(byName(card) && (phase === "asking" || phase === "feedback"));
       nextBtn.hidden = phase !== "feedback";
       pauseHint.hidden = phase !== "asking" && phase !== "feedback";
-      evalEl.hidden = !(phase === "feedback" || (phase === "paused" && evaluated)); // a pause shows the last evaluation
+      // a pause shows the last evaluation; Karten shows its stand before the start as well
+      evalEl.hidden = !(phase === "feedback" || (phase === "paused" && evaluated) || (phase === "idle" && mode === "learn"));
       if (evalEl.hidden) popup.hide();
       if (card && (phase === "asking" || phase === "feedback")) table.face(faceOf(card));
       const html = sayHtml();
@@ -981,6 +1008,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       if (answered) card = undefined; // already answered: resume with a fresh card
       phase = "paused";
       if (!answered) marks = []; // paused while asking: no hint on the board; an answer keeps its marks to read
+      if (!answered && evaluated && card) renderEval(card.dir); // the last evaluation, with the asked card's note hidden
       renderStage();
       renderBoard();
     }
@@ -1047,10 +1075,12 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       }
       silence();
       evaluated = false;
+      evalBoard = standBoard = hoverBoard = standHot = null;
       gi.disarm();
       stopAutoNext();
       app.pauseTracking?.();
       phase = "idle";
+      idleStand();
       card = undefined;
       marks = [];
       renderStage();

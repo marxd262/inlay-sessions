@@ -40,9 +40,10 @@ describe("confirm phase", () => {
     const ev = root.querySelector<HTMLElement>("[data-eval]")!;
     expect(ev.hidden).toBe(false);
     expect(ev.textContent).toContain("frei");
-    expect(ev.textContent).toContain("Nächste:");
-    expect(ev.textContent).toContain("Voraussichtlich");
-    expect(ev.querySelector("svg.fretboard")).not.toBeNull();
+    expect(ev.textContent).toContain("Nächste Karte:");
+    expect(ev.textContent).toMatch(/voraussichtlich in ca\. \d+ Antworten|noch nicht absehbar/); // "c" may be wrong: only wrong answers are not foreseeable
+    expect(ev.querySelector(".stand-dir")).not.toBeNull();
+    expect(ev.querySelector("svg.fretboard text.mark-tag")).not.toBeNull();
     root.querySelector<HTMLButtonElement>("[data-next]")!.click();
     expect(target(root)).not.toBeNull();
     expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(true);
@@ -80,8 +81,54 @@ describe("confirm phase", () => {
     key(" ");
     key("c");
     const ev = root.querySelector<HTMLElement>("[data-eval]")!;
-    expect(ev.textContent).not.toContain("Nächste:");
+    expect(ev.querySelector(".stand-dir")).toBeNull();
+    expect(ev.querySelector("[data-stand-board]")).toBeNull();
     expect(ev.textContent).toContain("Schwächste");
+  });
+  it("Karten shows the stand before the start, hides it while asking and shows it again after Esc", () => {
+    const { root } = mount("learn");
+    const ev = () => root.querySelector<HTMLElement>("[data-eval]")!;
+    expect(ev().hidden).toBe(false);
+    expect(ev().querySelector(".stand-dir")).not.toBeNull();
+    key(" ");
+    expect(ev().hidden).toBe(true);
+    key("Escape");
+    expect(ev().hidden).toBe(false);
+    expect(ev().querySelector(".stand-dir")).not.toBeNull();
+  });
+  it("weak mode shows nothing below the board before the start", () => {
+    const { root } = mount("weak");
+    expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(true);
+  });
+  it("one active direction: one block, one switch button", () => {
+    const { root } = mount("learn");
+    key(" ");
+    key("c");
+    expect(root.querySelectorAll("[data-eval] .stand-dir")).toHaveLength(1);
+    expect(root.querySelectorAll("[data-eval] [data-stand-board]")).toHaveLength(1);
+  });
+  it("paused while asking: the asked card's note is hidden", () => {
+    const { root } = mount("learn");
+    key(" ");
+    key("c");
+    const tags = () => [...root.querySelectorAll("[data-eval] svg.fretboard text.mark-tag")].map((t) => t.textContent);
+    expect(tags()).not.toContain("?"); // answered: nothing to hide
+    key(" "); // the next card is asked
+    key("p");
+    expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(false);
+    // a "?" on the asked card's place alone would point at the answer of a question for a place: hide every note
+    expect(tags().length).toBeGreaterThan(0);
+    expect(tags().every((x) => x === "?")).toBe(true);
+    for (const n of root.querySelectorAll("[data-eval] .stand-note")) expect(n.textContent).toBe("?");
+  });
+  it("hovering a row emphasises its place on the board", () => {
+    const { root } = mount("learn");
+    key(" ");
+    key("c");
+    expect(root.querySelector("[data-eval] svg.fretboard circle.mark.hot")).toBeNull();
+    const li = root.querySelector<HTMLElement>("[data-eval] .stand-rows li[data-card]")!;
+    li.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    expect(root.querySelector("[data-eval] svg.fretboard circle.mark.hot")).not.toBeNull();
   });
   it("keeps running when saving fails", () => {
     const { app } = mount("learn", () => false);

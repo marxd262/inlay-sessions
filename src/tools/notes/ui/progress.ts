@@ -7,8 +7,9 @@ import type { Page } from "../app";
 import { secs } from "../../../shared/fmt";
 import { label, t } from "./i18n";
 import { ICON } from "../../../shared/icons";
-import { renderFretboard } from "../../../shared/fretboard";
+import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, heat, heatMarks, LOCKED, UNSEEN, zonePopupHtml } from "./heat";
+import { poolWeights, standHtml, standMarks } from "./stand";
 
 // practice time, log, guitar and data of every tool are in Allgemein; Notes shows its own share of the time
 const TABS = [["notes", "#/notes/fortschritt"], ["time", "#/notes/fortschritt/zeit"]] as const;
@@ -31,15 +32,19 @@ export const progressPage: Page = (root, app) => {
   root.innerHTML = header("notes");
   const popup = attachPopup(root);
 
+  const weights = poolWeights(inst, app.state);
   for (const kind of ["pos2name", "text2name", "name2pos"] as const) {
-    const h = document.createElement("h2");
-    const timedBy: Direction = kind === "text2name" ? "pos2name" : kind; // text → name runs on the position → name target
-    h.textContent = `${kind === "text2name" ? tr.session.kinds.text2name : tr.dir[kind]} · ${tr.target} ${secs(target(timedBy), 1)}`;
-    const board = renderFretboard(inst, {
-      marks: heatMarks(inst, kind, app.state),
-      onMarkHover: (m, ev) => (m ? popup.show(ev, `${kind}:${m.string}:${m.fret}`, () => cardPopupHtml(inst, kind, m, app.state)) : popup.hide()),
-    });
-    root.append(h, board);
+    const onMarkHover = (m: Mark | null, ev: MouseEvent) => (m ? popup.show(ev, `${kind}:${m.string}:${m.fret}`, () => cardPopupHtml(inst, kind, m, app.state)) : popup.hide());
+    if (kind === "text2name") {
+      const h = document.createElement("h2");
+      h.textContent = `${tr.session.kinds.text2name} · ${tr.target} ${secs(target("pos2name"), 1)}`; // text → name runs on the position → name target
+      root.append(h, renderFretboard(inst, { marks: heatMarks(inst, kind, app.state), onMarkHover }));
+      continue;
+    }
+    // a direction: where it stands (its own heading), then its board with the cards that hold up written on it
+    const x = { inst, dir: kind, state: app.state, weights, hidden: null };
+    root.insertAdjacentHTML("beforeend", standHtml(x));
+    root.append(renderFretboard(inst, { marks: standMarks(x, null), onMarkHover }));
   }
 
   /** A table wider than a phone scrolls in its own frame, not the page. */

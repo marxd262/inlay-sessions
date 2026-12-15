@@ -36,6 +36,13 @@ function question(root: HTMLElement) {
 }
 
 describe("zone questions", () => {
+  it("zones only: the evaluation's board tags no name → position cards, that direction is not practised", () => {
+    const { root } = mount(["zone"]);
+    key(" ");
+    for (const [s, f] of question(root).spots) hit(root, s, f);
+    expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(false);
+    expect(root.querySelector("[data-eval] svg.fretboard text.mark-tag")).toBeNull();
+  });
   it("asks for a note in a zone, shades the zone and finishes once all spots are found", () => {
     const { root, app } = mount();
     key(" ");

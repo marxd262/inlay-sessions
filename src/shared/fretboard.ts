@@ -12,6 +12,8 @@ export type Mark = {
   cardId?: string;
   ring?: boolean; // outline, e.g. the next position to unlock
   locked?: boolean; // drawn as a small unlit dot
+  tag?: string; // written on the mark, for the few places worth reading without hovering
+  hot?: boolean; // emphasised, e.g. the place of the row under the pointer
 };
 
 const NS = "http://www.w3.org/2000/svg";
@@ -119,7 +121,7 @@ export function renderFretboard(
       }
 
   for (const m of opts.marks ?? []) {
-    const c = el("circle", { cx: x(m.fret), cy: y(m.string), r: 11, class: `mark ${m.kind}${m.ring ? " ring" : ""}${m.locked ? " locked" : ""}` }, svg);
+    const c = el("circle", { cx: x(m.fret), cy: y(m.string), r: 11, class: `mark ${m.kind}${m.ring ? " ring" : ""}${m.locked ? " locked" : ""}${m.tag ? " tagged" : ""}${m.hot ? " hot" : ""}` }, svg);
     if (opts.onMarkHover) {
       const hover = opts.onMarkHover;
       c.addEventListener("mouseenter", (ev) => hover(m, ev as MouseEvent));
@@ -131,6 +133,7 @@ export function renderFretboard(
       const title = el("title", {}, c);
       title.textContent = m.label;
     }
+    if (m.tag) el("text", { x: x(m.fret), y: y(m.string) + 4, class: "mark-tag" }, svg).textContent = m.tag;
   }
 
   if (opts.onFretClick) {

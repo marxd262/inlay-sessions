@@ -186,6 +186,9 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
 .fretboard .mark.wrong { fill: var(--bad); }
 .fretboard .mark.locked { r: 4px; stroke: none; }
 .fretboard .mark.ring { stroke: #ededed; stroke-width: 3; stroke-dasharray: 4 3; } /* on the wood in both designs */
+.fretboard .mark.tagged { stroke: #ededed; stroke-width: 2.5; }
+.fretboard .mark.hot { stroke-width: 4.5; }
+.fretboard .mark-tag { fill: #1b1b1b; font: 600 var(--fs-xs) var(--mono); text-anchor: middle; pointer-events: none; } /* the mark under it keeps its popup */
 .fretboard .hit { fill: transparent; cursor: pointer; }
 .fretboard .hit:hover { fill: rgba(124, 182, 242, 0.14); }
 

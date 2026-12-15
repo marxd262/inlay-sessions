@@ -128,12 +128,15 @@ describe("auto-next per input with a timer bar", () => {
     expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(false);
   });
 
-  it("P before any answer pauses without an evaluation", () => {
+  it("P before any answer pauses with the stand, every note hidden", () => {
     const { root } = mount();
     key(" ");
     key("p");
     expect(root.querySelector("[data-say]")!.textContent).toContain("Pausiert");
-    expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(false); // Karten shows its stand from the start on
+    const notes = [...root.querySelectorAll("[data-eval] .stand-note")].map((n) => n.textContent);
+    expect(notes.length).toBeGreaterThan(0);
+    expect(notes.every((n) => n === "?")).toBe(true);
   });
 
   it("the pause key is shown while practising", () => {

@@ -25,6 +25,14 @@ describe("progressPage", () => {
     expect(details.open).toBe(false);
     expect(details.querySelector("summary")!.textContent).toBe("Reihenfolge der Freischaltung");
   });
+  it("shows the stand per direction, with the cards that hold up written on their boards", () => {
+    const root = document.createElement("div");
+    progressPage(root, notesApp());
+    const blocks = [...root.querySelectorAll<HTMLElement>(".stand-dir")];
+    expect(blocks.map((b) => b.dataset.standDir)).toEqual(["pos2name", "name2pos"]);
+    // each block is followed by its own board, and the start cards all hold up: their notes are written on it
+    for (const b of blocks) expect(b.nextElementSibling!.matches("svg.fretboard") && !!b.nextElementSibling!.querySelector("text.mark-tag")).toBe(true);
+  });
   it("shows three heatmaps and the unlock list with statuses", () => {
     const state = defaultState();
     for (let i = 0; i < 3; i++)

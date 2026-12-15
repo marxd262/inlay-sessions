@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildCards, unlockOrder } from "./cards";
 import { historySeries } from "./history";
 import { GUITAR_6_STD } from "../../../shared/instrument";
-import { neededAnswers, outlook } from "./outlook";
+import { drawShare, neededAnswers, outlook } from "./outlook";
 import { type CardStats, recordAttempt } from "./stats";
 import { initialUnlocked, unlockedCardIds } from "./unlock";
 
@@ -11,7 +11,8 @@ const run = (list: { ms: number; correct: boolean; ts: number }[]) =>
   list.reduce<CardStats | undefined>((s, a) => recordAttempt(s, a), undefined);
 
 describe("neededAnswers", () => {
-  it("is null without attempts", () => expect(neededAnswers(undefined, 3000)).toBeNull());
+  it("a card never asked needs its three answers", () => expect(neededAnswers(undefined, 3000)).toBe(3));
+  it("only wrong answers: not foreseeable", () => expect(neededAnswers(run([at(1000, false)]), 3000)).toBeNull());
   it("is 0 when already seated", () => expect(neededAnswers(run([at(1000), at(1000), at(1000)]), 3000)).toBe(0));
   it("counts missing attempts up to 3", () => expect(neededAnswers(run([at(2000)]), 3000)).toBe(2));
   it("is null when the pace is not below target", () => expect(neededAnswers(run([at(5000)]), 3000)).toBeNull());
@@ -23,12 +24,12 @@ describe("outlook", () => {
   const idx = initialUnlocked(inst).pos2name;
   const ids = [...unlockedCardIds(inst, "pos2name", idx)];
   const weights = ids.map((id) => ({ id, w: 1 }));
-  it("start state: nothing foreseeable yet", () => {
+  it("start state: three answers for every card", () => {
     const o = outlook(inst, "pos2name", idx, () => undefined, 3000, weights);
-    expect(o).toMatchObject({ unlocked: 12, total: 78, answers: null });
+    expect(o).toMatchObject({ unlocked: 12, total: 78, answers: 36 }); // 12 × 3 / (12/12)
     expect(o.next).toEqual(unlockOrder(inst)[12]);
     expect(o.missing).toHaveLength(12);
-    expect(o.missing.every((m) => m.needed === null)).toBe(true);
+    expect(o.missing.every((m) => m.needed === 3)).toBe(true);
   });
   it("all seated: nothing missing", () => {
     const seated = run([at(1000), at(1000), at(1000)]);
@@ -48,6 +49,11 @@ describe("outlook", () => {
       buildCards(inst).filter((c) => c.dir === "name2pos").length,
     );
   });
+});
+
+describe("drawShare", () => {
+  it("is the share of the pool weight", () => expect(drawShare(["a"], [{ id: "a", w: 3 }, { id: "b", w: 1 }])).toBe(0.75));
+  it("is 0 for an empty pool", () => expect(drawShare(["a"], [])).toBe(0));
 });
 
 describe("historySeries", () => {
