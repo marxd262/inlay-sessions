@@ -17,6 +17,7 @@ import { resolve, type ShellRoute } from "./router";
 import { scheduleSkeleton } from "./skeleton";
 import { applyTheme } from "./theme";
 import { mountTracker } from "./tracker";
+import { createRecorder } from "./recorder";
 import { createTuner } from "./tuner";
 import type { ShellCtx, ShellPage, Tool, ToolCtx, Whole } from "./types";
 import { loadWhole, serializeWhole, STORAGE_KEY } from "./whole";
@@ -25,6 +26,21 @@ const SAVE_DEBOUNCE_MS = 250;
 const CHANNEL = "inlay-sessions"; // never "notelearner": the old app may run on this origin at the same time
 
 const shellPages: Record<ShellRoute, ShellPage> = { home: homePage, zeit: practicePage, log: logPage, gitarre: guitarPage, daten: dataPage };
+
+/** Why the page must keep quiet (the tuner open, the recorder playing): it hears the first reason and the last. */
+export function holdReasons(page: () => ((held: boolean) => void) | undefined) {
+  const why = new Set<string>();
+  return {
+    set(reason: "tuner" | "play", on: boolean) {
+      const was = why.size > 0;
+      if (on) why.add(reason);
+      else why.delete(reason);
+      if (was !== why.size > 0) page()?.(!was);
+    },
+    /** The page is left: the next one starts unheld. */
+    clear: () => why.clear(),
+  };
+}
 
 export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: boolean }) {
   const root = document.getElementById("app")!;
@@ -129,8 +145,11 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
 
   let area = "shell";
   const trackerCtx = { get shared() { return whole.shared; }, save };
-  let hold: ((held: boolean) => void) | undefined; // what the page on screen does while the tuner is open
-  const mountBar = () => mountTracker(trackerCtx, () => area, [createTuner({ shared: () => whole.shared, hold: (on) => hold?.(on) })]);
+  let hold: ((held: boolean) => void) | undefined; // what the page on screen does while it must keep quiet
+  const holding = holdReasons(() => hold);
+  // built once: a take outlives a new bar
+  const recorder = createRecorder({ shared: () => whole.shared, hold: (on) => holding.set("play", on), changed: () => tracker.render() });
+  const mountBar = () => mountTracker(trackerCtx, () => area, [createTuner({ shared: () => whole.shared, hold: (on) => holding.set("tuner", on) }), recorder]);
   let tracker = mountBar();
   const onLocale = () => {
     banner.textContent = t().saveError;
@@ -178,6 +197,8 @@ export async function boot(tools: Tool[], opts: { standalone: boolean; pwa: bool
       return;
     }
     hold = undefined; // first: route closes the panel, and the page being left must not start again
+    holding.clear();
+    recorder.leave();
     tracker.route(area); // book running clocks to the page being left
     area = r.area;
     cleanup?.();

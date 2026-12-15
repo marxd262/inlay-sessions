@@ -10,6 +10,7 @@ export const ICON = {
   // the needle moves (shared/styles.css), the surface stays; the inner svg ends at the surface and hides what is stuck in
   pin: icon(`<svg x="-4" y="-8" width="24" height="20.5"><path class="pin" d="M9.5 10h5M10.5 10v3.5l-2 3h7l-2-3V10M12 16.5V23"/></svg><path d="M2.5 12.5h11"/>`),
   check: icon(`<path d="M3 8.5l3 3 7-7"/>`, 16),
+  bin: icon(`<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9"/>`),
   cross: icon(`<path d="M4 4l8 8M12 4l-8 8"/>`, 16),
   sliders: icon(`<path d="M2 4h7.5M12.5 4H14M2 8h2.5M7.5 8H14M2 12h8.5M13.5 12H14"/><circle cx="11" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>`, 16),
 };

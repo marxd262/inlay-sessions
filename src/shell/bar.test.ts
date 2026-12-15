@@ -4,7 +4,7 @@ import { type BarTool, createBar } from "./bar";
 
 let bar: ReturnType<typeof createBar>;
 let collapsed = false;
-const state = { a: null as string | null, b: null as string | null, aRuns: false, bRuns: false };
+const state = { a: null as string | null, b: null as string | null, aRuns: false, bRuns: false, mark: null as string | null };
 const run = vi.fn();
 const build = vi.fn();
 const onWindow = vi.fn();
@@ -14,7 +14,8 @@ const tool = (id: "a" | "b", name: string): BarTool => ({
   id, name, icon: `<svg data-icon="${id}"></svg>`,
   value: () => state[id],
   running: () => state[`${id}Runs`],
-  toggle: { label: `${name}: Start / Pause`, run },
+  toggle: { label: `${name}: Start / Pause`, run, ...(id === "b" ? { look: () => ({ label: "Stopp", icon: `<svg data-icon="stop"></svg>` }) } : {}) },
+  ...(id === "b" ? { mark: () => state.mark } : {}),
   panel(el, close) {
     build(id);
     closeSelf = close;
@@ -32,7 +33,7 @@ const mouse = (el: HTMLElement) => {
 
 beforeEach(() => {
   collapsed = false;
-  Object.assign(state, { a: null, b: null, aRuns: false, bRuns: false });
+  Object.assign(state, { a: null, b: null, aRuns: false, bRuns: false, mark: null });
   document.body.replaceChildren();
   const lead: BarTool = { id: "lead", name: "Übungszeit", icon: "", value: () => "12 min", running: () => false, panel: () => ({}) };
   bar = createBar({
@@ -69,6 +70,28 @@ describe("tool bar", () => {
     const svg = $('[data-slot="a"] [data-toggle] svg');
     bar.update(2);
     expect($('[data-slot="a"] [data-toggle] svg')).toBe(svg); // not redrawn under a click
+  });
+  it("a slot may choose its button's look and carry a mark", () => {
+    state.a = state.b = "0:23";
+    state.mark = "live";
+    bar.update(1);
+    const b = $('[data-slot="b"] [data-toggle]');
+    expect(b.querySelector('[data-icon="stop"]')).not.toBeNull();
+    expect(b.getAttribute("aria-label")).toBe("Stopp");
+    expect($('[data-slot="b"]').dataset.mark).toBe("live");
+    expect($('[data-slot="a"] [data-toggle]').getAttribute("aria-label")).toBe("Stoppuhr: Start / Pause"); // without a look: play or pause
+    expect($('[data-slot="a"]').hasAttribute("data-mark")).toBe(false);
+    state.mark = null;
+    bar.update(2);
+    expect($('[data-slot="b"]').hasAttribute("data-mark")).toBe(false);
+  });
+  it("counts the slots that run, beside those that show a value", () => {
+    state.a = "03:20";
+    state.b = "01:00";
+    state.aRuns = true;
+    bar.update(1);
+    expect($(".tool-bar").dataset.values).toBe("2");
+    expect($(".tool-bar").dataset.running).toBe("1");
   });
   it("one panel at a time", () => {
     open("a").click();

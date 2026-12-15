@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { boot } from "./boot";
+import { boot, holdReasons } from "./boot";
 import { ShellDb } from "./db";
 import { emptyPractice } from "./practice";
 import { testTool } from "./testing/test-tool";
@@ -90,6 +90,33 @@ describe("boot", () => {
     held.length = 0;
     tuner().click();
     expect(held).toEqual([]);
+  });
+
+  it("two reasons hold the page once; a page left hears nothing more", () => {
+    let page: ((held: boolean) => void) | undefined;
+    const held: boolean[] = [];
+    const h = holdReasons(() => page);
+    page = (on) => held.push(on);
+    h.set("tuner", true);
+    h.set("play", true);
+    h.set("tuner", false);
+    expect(held).toEqual([true]);
+    h.set("play", false);
+    expect(held).toEqual([true, false]);
+    h.set("play", true);
+    h.clear(); // the page changes while it plays
+    page = (on) => held.push(on);
+    h.set("play", false);
+    expect(held).toEqual([true, false, true]);
+  });
+
+  it("the bar has the recorder after the tuner, and keeps the same one when it is built anew", async () => {
+    location.hash = "#/test";
+    handle = await boot([testTool()], { standalone: false, pwa: false });
+    const slots = () => [...document.querySelectorAll<HTMLElement>(".tb-slot")].map((s) => s.dataset.slot);
+    expect(slots().slice(-2)).toEqual(["tuner", "rec"]);
+    handle.ctx("test").onLocale();
+    expect(slots().slice(-2)).toEqual(["tuner", "rec"]);
   });
 
   it("an unknown route goes to the start page", async () => {

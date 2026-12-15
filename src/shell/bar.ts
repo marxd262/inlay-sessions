@@ -11,8 +11,10 @@ export type BarTool = {
   /** Beside the icon; null: at rest, the icon alone. */
   value(now: number): string | null;
   running(now: number): boolean;
-  /** The button beside the value: pause or go on. */
-  toggle?: { label: string; run(): void };
+  /** The button beside the value: pause or go on; look: another icon and label (the recorder's stop). */
+  toggle?: { label: string; run(): void; look?(now: number): { label: string; icon: string } };
+  /** Set as data-mark on the slot, for its own colour (recording). */
+  mark?(now: number): string | null;
   /** Fills the panel once; returns what updates it and what to do when it closes. */
   panel(el: HTMLElement, close: () => void): { update?(now: number): void; close?(): void };
 };
@@ -67,13 +69,19 @@ export function createBar(o: {
       val.hidden = v === null;
       put(val, v ?? "");
       s.classList.toggle("running", running);
+      const mark = t.mark?.(now) ?? null;
+      if (mark === null) delete s.dataset.mark;
+      else s.dataset.mark = mark;
       opener(t.id).setAttribute("aria-label", v === null ? t.name : `${t.name}, ${v}`);
       if (btn) {
         btn.hidden = v === null;
-        put(btn, running ? PAUSE : PLAY);
+        const look = t.toggle!.look?.(now);
+        put(btn, look?.icon ?? (running ? PAUSE : PLAY));
+        btn.setAttribute("aria-label", look?.label ?? t.toggle!.label);
       }
     }
     el.dataset.values = String(values); // narrow screens make room by it
+    el.dataset.running = String(o.tools.filter((t) => t.running(now)).length);
     const going = all.filter((t) => t.running(now));
     put($("[data-pill]"), `${going.length ? going.map((t) => `${t.icon}<span>${t.value(now)}</span>`).join(" · ") : `<span>${o.lead.rest(now)}</span>`}${ICON.pin}`);
     const c = o.collapsed(), fold = $("[data-collapse]");

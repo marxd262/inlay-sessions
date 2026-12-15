@@ -25,7 +25,7 @@ Außerdem ist sie heute 660 px breit. Auf dem Handy ist sie links und rechts abg
 |---|---|---|
 | **1. Grundgerüst** (dieses Dokument) | Übungszeit, Stoppuhr, Timer | Plätze, Feld, Handy-Ansicht |
 | 2. Stimmgerät | Note, Abweichung, sechs Saiten | Das Feld meldet, wenn es zugeht (Mikrofon aus). Seiten können sich pausieren lassen. |
-| 3. Metronom | Tempo, Tap, Start/Stopp | Der Klick gehört nicht mehr der Metronom-Seite. Ein Werkzeug darf einen Platz in die Leiste stellen, weil der Rahmen kein Werkzeug importiert. Nie zwei Klicks gleichzeitig. |
+| 3. ~~Metronom~~ Aufnahme | Aufnehmen, anhören | Das Metronom wurde am 2026-12-15 verworfen: Übungen, die einen Klick brauchen, haben ihren eigenen. Stattdessen die Aufnahme, siehe `2026-12-15-aufnahme-design.md`. |
 
 Schritt 2 und 3 bekommen eigene Designs (Schritt 2: `2026-12-14-stimmgeraet-design.md`). Schritt 1 verbaut ihnen nichts: Ein weiterer Platz ist ein weiterer Eintrag in einer Liste, und die Leiste kennt keine einzelnen Werkzeuge.
 

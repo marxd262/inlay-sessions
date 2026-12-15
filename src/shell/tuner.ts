@@ -16,6 +16,12 @@ const ICON = icon(`<path d="M5.5 2v4.5a2.5 2.5 0 0 0 5 0V2M8 9v5"/>`);
 const GLIDE_MS = 60;
 const STROBE_PERIOD = 32; // px: the widest stripes; the others fit into it
 
+/** What a failed input says, in the guitar page's words; the tuner and the recorder show it with a link there. */
+export function inputFailure(e: unknown): string {
+  const tg = t().guitar, ie = e instanceof InputError ? e : new InputError("other", String(e));
+  return ie.kind === "other" ? tg.errors.other(ie.message) : tg.errors[ie.kind];
+}
+
 export function createTuner(o: { shared: () => Shared; hold: (on: boolean) => void; deps?: Partial<GuitarDeps> }): BarTool {
   const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...o.deps };
   const tr = t().tracker;
@@ -92,8 +98,7 @@ export function createTuner(o: { shared: () => Shared; hold: (on: boolean) => vo
           };
           frameId = d.raf(frame);
         } catch (e) {
-          const ie = e instanceof InputError ? e : new InputError("other", String(e));
-          if (!gone) fail(ie.kind === "other" ? tg.errors.other(ie.message) : tg.errors[ie.kind]);
+          if (!gone) fail(inputFailure(e));
         }
       }
       // Space belongs to the exercise: it closes the tuner first (capture), then reaches the page, which goes on
