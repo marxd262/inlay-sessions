@@ -16,6 +16,20 @@ describe("cardWeight", () => {
   const three = [0, 1, 2].reduce<CardStats | undefined>((s) => recordAttempt(s, { ts: 0, ms: 3000, correct: true }), undefined);
   it("is 1 for a seated card seen today", () => expect(cardWeight(three, 3000, 0)).toBeCloseTo(1));
   it("triples after two weeks unseen", () => expect(cardWeight(three, 3000, 14 * 86_400_000)).toBeCloseTo(3));
+  it("a seated card weighs less the faster it is", () => {
+    const fast = [0, 1, 2].reduce<CardStats | undefined>((s) => recordAttempt(s, { ts: 0, ms: 1500, correct: true }), undefined);
+    expect(cardWeight(fast, 3000, 0)).toBeCloseTo(0.5);
+  });
+  it("a card not seated yet weighs 5 however fast it is: two quick answers still need their third", () => {
+    const two = [0, 1].reduce<CardStats | undefined>((s) => recordAttempt(s, { ts: 0, ms: 1000, correct: true }), undefined);
+    expect(cardWeight(two, 3000, 0)).toBe(5);
+  });
+  it("a slow card not seated yet weighs 5 too, and its errors still add on top", () => {
+    const slow = recordAttempt(undefined, { ts: 0, ms: 6000, correct: true });
+    expect(cardWeight(slow, 3000, 0)).toBe(5);
+    const wrong = recordAttempt(slow, { ts: 0, ms: 6000, correct: false });
+    expect(cardWeight(wrong, 3000, 0)).toBe(10);
+  });
 });
 
 describe("Selector", () => {

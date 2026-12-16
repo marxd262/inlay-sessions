@@ -1,12 +1,13 @@
 import { type Card, cardGroup } from "./cards";
-import { type CardStats, confidence, daysSinceSeen, recentErrors } from "./stats";
+import { type CardStats, confidence, daysSinceSeen, isSeated, recentErrors } from "./stats";
 
 export type StatsOf = (cardId: string) => CardStats | undefined;
 
 const MAX_GAP = 4;
 
 export function cardWeight(s: CardStats | undefined, targetMs: number, now: number): number {
-  const base = Math.min(5, Math.max(0.2, 1 / Math.max(confidence(s, targetMs), 0.05)));
+  // until a card sits it gets the full weight, so a quick card is not starved of the answers it still needs; once seated, confidence >= 1
+  const base = isSeated(s, targetMs) ? Math.max(0.2, 1 / confidence(s, targetMs)) : 5;
   return base * (1 + recentErrors(s)) * (1 + Math.min(daysSinceSeen(s, now) / 7, 2));
 }
 
