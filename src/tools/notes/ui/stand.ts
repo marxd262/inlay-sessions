@@ -88,7 +88,8 @@ function rowHtml(x: StandIn, c: Card, needed: number | null, target: number): st
   const why = [!n ? ts.never : n < MIN_ATTEMPTS_SEATED ? ts.only(n, MIN_ATTEMPTS_SEATED) : "", ema !== null && ema > target ? ts.slow : "", errors ? ts.errors(errors) : ""]
     .filter(Boolean)
     .join(" · ");
-  const need = needed !== null ? ts.need(needed) : `<span title="${ts.notForeseeableWhy}">${ts.notForeseeable}</span>`;
+  const reason = s?.attempts.some((a) => a.correct) ? ts.notForeseeableWhy : ts.noCorrectYet; // only wrong answers: no pace to read yet
+  const need = needed !== null ? ts.need(needed) : `<span title="${reason}">${ts.notForeseeable}</span>`;
   const fill = ema === null ? 0 : Math.min(100, (ema / (2 * target)) * 100); // the target sits in the middle
   const colour = ema === null ? "transparent" : heat(confidence(s, target));
   return `<li data-card="${c.id}"><span class="stand-pos">${cardPlace(x.inst, c)}</span><span class="stand-note">${noteOf(x, c)}</span>

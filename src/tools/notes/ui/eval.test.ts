@@ -100,12 +100,12 @@ describe("confirm phase", () => {
     const { root } = mount("weak");
     expect(root.querySelector<HTMLElement>("[data-eval]")!.hidden).toBe(true);
   });
-  it("one active direction: one block, one switch button", () => {
+  it("one active direction: one block, and no switch with nothing to switch to", () => {
     const { root } = mount("learn");
     key(" ");
     key("c");
     expect(root.querySelectorAll("[data-eval] .stand-dir")).toHaveLength(1);
-    expect(root.querySelectorAll("[data-eval] [data-stand-board]")).toHaveLength(1);
+    expect(root.querySelectorAll("[data-eval] [data-stand-board]")).toHaveLength(0);
   });
   it("paused while asking: the asked card's note is hidden", () => {
     const { root } = mount("learn");

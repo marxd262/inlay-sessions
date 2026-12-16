@@ -68,6 +68,7 @@ function mountRound(root: HTMLElement, app: App, ex: Exercise): () => void {
     st.settings.bpm = v;
     app.save();
     showRef();
+    forget();
   } });
   tempo.el.dataset.field = "bpm";
   $("[data-fields]").prepend(tempo.el);
@@ -121,6 +122,14 @@ function mountRound(root: HTMLElement, app: App, ex: Exercise): () => void {
     app.quiet?.(false);
     app.pauseTracking?.();
     $("[data-input]").style.visibility = "";
+  }
+  /** A finished round's result belongs to its tempo and input: another one clears it. */
+  function forget() {
+    if (!round?.done) return;
+    round = null;
+    $("[data-result]").innerHTML = "";
+    $("[data-ruler]").innerHTML = "";
+    idle();
   }
   function abort() {
     if (!running()) return;
@@ -272,6 +281,7 @@ function mountRound(root: HTMLElement, app: App, ex: Exercise): () => void {
     st.settings.input = b.dataset.mode as Input;
     app.save();
     showInput();
+    forget();
     idle();
   });
   const rule = root.querySelector<HTMLSelectElement>("[data-rule]");

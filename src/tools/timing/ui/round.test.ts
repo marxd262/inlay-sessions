@@ -177,6 +177,26 @@ describe("a round", () => {
     expect(app.state.runs[0].ref!.mean).toBeCloseTo(0, 0);
   });
 
+  it("switching the input after a finished round clears its result", () => {
+    mount(grundPage);
+    key(" ");
+    playUntil(0, 32, -12);
+    tick(2000);
+    expect(root.querySelector(".tm-ruler")).not.toBeNull();
+    $('[data-input-mode] [data-mode="mouse"]').click();
+    expect($("[data-result]").innerHTML).toBe("");
+    expect(root.querySelector(".tm-ruler")).toBeNull();
+  });
+  it("changing the tempo after a finished round clears its result", () => {
+    mount(grundPage);
+    key(" ");
+    playUntil(0, 32, -12);
+    tick(2000);
+    expect($("[data-result]").innerHTML).not.toBe("");
+    root.querySelector<HTMLButtonElement>('[data-field="bpm"] button:last-of-type')!.click();
+    expect($("[data-result]").innerHTML).toBe("");
+    expect(root.querySelector(".tm-ruler")).toBeNull();
+  });
   it("R repeats a finished round", () => {
     mount(grundPage);
     key(" ");
