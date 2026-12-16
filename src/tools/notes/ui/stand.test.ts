@@ -54,6 +54,13 @@ describe("standHtml", () => {
     expect(unseen).toContain("noch nie gefragt");
     expect(unseen).toContain("noch ca. 3 Antworten");
   });
+  it("not foreseeable: says why, and differently when no answer was right yet", () => {
+    const { x, ids } = stand("pos2name", (i) => (i === 0 ? [bad(1000), bad(1000)] : i === 1 ? [ok(5000)] : SEATED));
+    const html = standHtml(x);
+    const why = (id: string) => rowOf(html, id).querySelector(".stand-need [title]")!.getAttribute("title");
+    expect(why(ids[0])).toBe("Noch keine richtige Antwort.");
+    expect(why(ids[1])).toContain("langsamer als das Ziel");
+  });
   it("shows at most six rows", () => {
     const { x } = stand("pos2name", () => undefined);
     const html = standHtml(x);

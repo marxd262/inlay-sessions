@@ -124,6 +124,7 @@ const de = {
     need: (n: number) => (n === 1 ? "noch ca. 1 Antwort" : `noch ca. ${n} Antworten`),
     notForeseeable: "nicht absehbar",
     notForeseeableWhy: "Deine letzten richtigen Antworten sind im Schnitt langsamer als das Ziel: erst schneller werden.",
+    noCorrectYet: "Noch keine richtige Antwort.",
     board: "Richtung",
   },
   check: {
@@ -362,6 +363,7 @@ const en: Dict = {
     need: (n) => (n === 1 ? "about 1 more answer" : `about ${n} more answers`),
     notForeseeable: "not foreseeable",
     notForeseeableWhy: "Your recent correct answers are slower than the target on average: get faster first.",
+    noCorrectYet: "No correct answer yet.",
     board: "Direction",
   },
   check: {

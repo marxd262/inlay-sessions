@@ -12,7 +12,7 @@ const PORT = 9333;
 const files = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/index.html", "dist/notes.html", "dist/vibrato.html", "dist/bends.html", "dist/metronome.html", "dist/timing.html"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), "inlay-file-check-"));
-const edge = spawn(EDGE, ["--headless", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"]);
+const edge = spawn(EDGE, ["--headless", "--disable-gpu", "--mute-audio", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"]);
 
 async function target() {
   for (let i = 0; i < 50; i++) {

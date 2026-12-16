@@ -92,6 +92,17 @@ describe("practice bar", () => {
     expect(pill()).toContain("heute");
     expect(value("auto").textContent).toBe("0 min");
   });
+  it("quiet only covers the times: under the cover they keep counting", () => {
+    tracker.quiet(true);
+    tracker.ping();
+    vi.advanceTimersByTime(10_000);
+    tracker.ping();
+    vi.advanceTimersByTime(5000);
+    expect(bar().hasAttribute("data-quiet")).toBe(true);
+    expect(value("auto").textContent).toBe("00:15");
+    tracker.quiet(false);
+    expect(value("auto").textContent).toBe("00:15");
+  });
   it("pausing or changing the tool stops auto tracking at once", () => {
     tracker.ping();
     vi.advanceTimersByTime(5000);

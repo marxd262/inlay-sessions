@@ -708,7 +708,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       const hidden = phase === "paused" && card ? card.id : null; // paused while asking: never give the answer away
       if (mode === "learn") {
         for (const d of dirs()) html += standHtml({ inst, dir: d, state: app.state, weights, hidden });
-      if (kinds().includes("zone")) {
+        if (kinds().includes("zone")) {
           const zoneIds = unlockedIds("zone");
           const zones = allCards.filter((c) => c.dir === "zone" && zoneIds.has(c.id));
           const weakest = [...zones].sort((a, b) => conf(a) - conf(b)).slice(0, 5);
@@ -736,7 +736,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       }
       const board: HeatKind = kind === "text2name" ? "text2name" : dir; // text → name shows its own learning state
       const switcher =
-        mode === "learn" && dirs().length
+        mode === "learn" && dirs().length > 1 // one direction: nothing to switch to
           ? `<span class="inseg" role="group" aria-label="${tr.stand.board}">${dirs().map((d) => `<button type="button" data-stand-board="${d}">${DIR_LABEL[d]}</button>`).join("")}</span>`
           : "";
       evalEl.innerHTML = `<div class="outlooks">${html}</div><div class="stand-board"><h2 data-eval-head></h2>${switcher}</div><div data-eval-board></div>`;
