@@ -16,6 +16,7 @@ describe("piles", () => {
       check: { left: ["open", "again"], right: ["today", "week", "later"] },
       learn: { left: ["stock", "loose"], right: ["solid"] },
       weak: { left: ["loose"], right: ["solid"] },
+      free: { left: ["loose"], right: ["solid"] },
     });
     expect([learnPile(true), learnPile(false)]).toEqual(["solid", "loose"]);
   });

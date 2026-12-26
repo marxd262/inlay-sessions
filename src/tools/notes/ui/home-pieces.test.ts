@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { defaultState } from "../core/store";
+import { type AppState, defaultState } from "../core/store";
 import { homePage } from "./home";
 import { notesApp } from "../core/testutil";
 
@@ -13,7 +13,7 @@ describe("mode cards show a piece of the product", () => {
     document.body.replaceChildren(root);
     homePage(root, notesApp(st, { save: vi.fn(() => true) }));
     const pieces = root.querySelectorAll(".tool .tool-piece");
-    expect(pieces).toHaveLength(5);
+    expect(pieces).toHaveLength(6);
     const strip = root.querySelector(".mode-karten .piece-strip")!;
     expect(strip.querySelectorAll("span")).toHaveLength(78);
     expect(strip.getAttribute("aria-label")).toContain("frei");
@@ -26,6 +26,21 @@ describe("mode cards show a piece of the product", () => {
     expect(chips[0]).toBe("A · 5"); // the only card with a (slow, wrong) attempt
     expect(root.querySelector(".mode-fortschritt .tool-piece")!.textContent).toContain("geübt");
     expect(root.querySelector(".tool-meta")).toBeNull();
+  });
+  it("the free practice's tile counts the chosen cards, locked ones too", () => {
+    const piece = (patch: (s: AppState) => void = () => {}) => {
+      const st = defaultState();
+      patch(st);
+      const root = document.createElement("div");
+      homePage(root, notesApp(st));
+      return root.querySelector(".mode-auswahl .tool-piece")!.textContent;
+    };
+    expect(piece()).toBe("150 Karten gewählt");
+    expect(piece((s) => {
+      s.settings.cardTypes = ["pos2name"];
+      s.settings.filter = { pcs: [5], strings: [0] };
+    })).toBe("1 Karte gewählt");
+    expect(piece((s) => (s.settings.answerInput = "guitar"))).toBe("72 Karten gewählt");
   });
   it("the check tile says how many cards are due", () => {
     const root = document.createElement("div");

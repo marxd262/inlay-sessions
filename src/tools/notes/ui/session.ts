@@ -12,6 +12,7 @@ import { openShared } from "../../../shared/audio/hub";
 import { listInputs } from "../../../shared/audio/input";
 import { positionsFor } from "../../../shared/audio/pitch";
 import type { GuitarDeps } from "../../../shared/audio/deps";
+import { fittingIds } from "../core/filter";
 import { checkPile, learnPile, type PileId, PILES } from "../core/piles";
 import { askedKinds, CARD_MOTION, type CardMotion, getUnlocked } from "../core/store";
 import { applyTargetChange, tryUnlock, unlockedIdsFor } from "../core/unlock";
@@ -23,6 +24,7 @@ import { type Mark, renderFretboard } from "../../../shared/fretboard";
 import { attachPopup, cardPopupHtml, type HeatKind, heatMarks, percent, returnText, whenText } from "./heat";
 import { standHtml, standMarks } from "./stand";
 import { createCardTable, type Face } from "./card-table";
+import { createFilterBox } from "./filter-box";
 import { createGuitarInput, noteText } from "./guitar-input";
 
 const SPACE_BOUNCE_MS = 400;
@@ -37,7 +39,7 @@ const RIGHT_TONE_DELAY_MS = 400;
 /** Pointer movement on the board (px since the answer) that counts as "I want to look": holds auto-next. */
 const HOLD_MOVE_PX = 15;
 
-export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
+export function sessionPage(mode: "learn" | "weak" | "check" | "free", deps: Partial<GuitarDeps> & { voice?: Voice } = {}): Page {
   const d: GuitarDeps = { openInput: openShared, listInputs, raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id), ...deps };
   return (root, app) => {
     const voice = deps.voice ?? createVoice(undefined, () => app.shared.settings.calibration.a4);
@@ -103,7 +105,8 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
     const noteHtml = noteText;
     const dirs = (): Direction[] => kinds().filter((k): k is Direction => k === "pos2name" || k === "name2pos");
     const kindLabel = (k: CardKind) => (k === "zone" || k === "text2name" || k === "allnote" ? tr.session.kinds[k] : DIR_LABEL[k]);
-    const unlockedIds = (k: CardKind) => unlockedIdsFor(inst, k, getUnlocked(app.state, inst));
+    /** The cards of a kind this page may ask: what is unlocked, in the free practice whatever fits the filter. */
+    const askableIds = (k: CardKind) => (mode === "free" ? fittingIds(inst, k, settings.filter) : unlockedIdsFor(inst, k, getUnlocked(app.state, inst)));
     const conf = (c: Card) => confidence(stats(c.id), targetOf(c));
     /** A card never answered has no confidence yet: show "–", not 0,00. */
     const confText = (c: Card) => (stats(c.id)?.attempts.length ? num(conf(c), 2) : "–");
@@ -118,14 +121,14 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
 
     function pool(): Card[] {
       if (mode === "check") return stillOpen().map((r) => r.card);
-      const ids = new Set(kinds().flatMap((k) => [...unlockedIds(k)]));
+      const ids = new Set(kinds().flatMap((k) => [...askableIds(k)]));
       const unlocked = allCards.filter((c) => ids.has(c.id));
       return mode === "weak" ? weakPool(unlocked, settings.weakN, conf) : unlocked;
     }
 
     root.innerHTML = `
       <a class="back" href="#/notes">${ICON.arrowLeft} ${tr.back.replace("← ", "")}</a>
-      <div class="ct-head"><h1>${{ learn: tr.session.titleLearn, weak: tr.session.titleWeak, check: tr.check.title }[mode]}</h1>${mode === "check" ? `<span class="check-run" data-run hidden></span>` : ""}</div>
+      <div class="ct-head"><h1>${{ learn: tr.session.titleLearn, weak: tr.session.titleWeak, check: tr.check.title, free: tr.session.titleFree }[mode]}</h1>${mode === "check" ? `<span class="check-run" data-run hidden></span>` : ""}</div>
       <div class="head" data-head>
         <div class="head-row">
           <span class="multi" data-types>
@@ -182,6 +185,19 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       },
     });
     $("[data-head]").append(gi.row);
+    const filterBox = mode === "free" ? createFilterBox(inst, settings, onFilter) : null;
+    if (filterBox) $("[data-head]").after(filterBox.el);
+    /** Other cards are asked now: a question on the table is dropped without an attempt. */
+    function onFilter() {
+      app.save();
+      renderStatus();
+      if (phase === "paused") {
+        card = undefined;
+        table.clear();
+      }
+      if (phase === "asking" || phase === "feedback") nextQuestion();
+      else renderStage();
+    }
     const withMic = (then: () => void) => (guitar() ? gi.open(then) : then());
     const stage = $<HTMLElement>("[data-stage]");
     const say = $<HTMLElement>("[data-say]");
@@ -566,7 +582,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       // before a check the due cards lie ready; Karten shows what is unlocked, Weak Spots the weakest there are now
       const cards = mode === "check" && !run.length ? dueCards(checkList(), Date.now()).map((c) => c.card) : mode === "check" ? run.map((r) => r.card) : pool();
       const on = cards.map((c) => ({ id: c.id, pile: pileOf(c) ?? "open" }));
-      const locked = mode === "learn" ? kinds().reduce((n, k) => n + totals[k] - unlockedIds(k).size, 0) : 0;
+      const locked = mode === "learn" ? kinds().reduce((n, k) => n + totals[k] - askableIds(k).size, 0) : 0;
       const side = (ids: PileId[]) =>
         ids.map((id) => ({ id, name: tr.piles[id], cards: on.filter((c) => c.pile === id).map((c) => c.id), extra: id === "stock" ? locked : 0 }));
       table.piles(side(PILES[mode].left), side(PILES[mode].right));
@@ -614,18 +630,19 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
 
     function renderStatus() {
       const u = getUnlocked(app.state, inst);
-      // how far each type is unlocked, right where the types are chosen: "Bild → Name (14/78)"
+      // how far each type is unlocked (free practice: how many cards fit), right where the types are chosen: "Bild → Name (14/78)"
       for (const el of root.querySelectorAll<HTMLElement>("[data-kind-count]")) {
         const k = el.dataset.kindCount as CardKind;
-        el.textContent = ` (${unlockedIds(k).size}/${totals[k]})`;
+        el.textContent = ` (${askableIds(k).size}/${totals[k]})`;
       }
+      filterBox?.count(pool().length);
       renderChips();
       $("[data-stats]").innerHTML = lastLine; // built from our own strings and numbers only
       const order = unlockOrder(inst);
       const hints =
         mode === "learn"
           ? (["pos2name", "name2pos"] as Direction[])
-              .filter((d) => u[d].length === order.length && [...unlockedIds(d)].every((id) => isSeated(stats(id), target(d))))
+              .filter((d) => u[d].length === order.length && [...askableIds(d)].every((id) => isSeated(stats(id), target(d))))
               .map((d) => tr.session.allSeatedHint(secs(target(d), 1), DIR_LABEL[d]))
           : [];
       $("[data-hint]").textContent = hints.join(" ");
@@ -709,14 +726,14 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       if (mode === "learn") {
         for (const d of dirs()) html += standHtml({ inst, dir: d, state: app.state, weights, hidden });
         if (kinds().includes("zone")) {
-          const zoneIds = unlockedIds("zone");
+          const zoneIds = askableIds("zone");
           const zones = allCards.filter((c) => c.dir === "zone" && zoneIds.has(c.id));
           const weakest = [...zones].sort((a, b) => conf(a) - conf(b)).slice(0, 5);
           html += `<div class="outlook"><h2>${tr.session.zonesFree(zones.length, totals.zone)}</h2>
             ${weakest.length ? `<div>${tr.session.weakestZones}</div><ul>${weakest.map((c) => `<li>${posText(c)} · ${tr.confidence} ${confText(c)}</li>`).join("")}</ul>` : ""}</div>`;
         }
         if (kinds().includes("allnote")) {
-          const ids = unlockedIds("allnote");
+          const ids = askableIds("allnote");
           const free = allCards.filter((c) => c.dir === "allnote" && ids.has(c.id));
           const weakest = [...free].sort((a, b) => conf(a) - conf(b)).slice(0, 5);
           html += `<div class="outlook"><h2>${tr.session.kinds.allnote}: ${tr.free(free.length, totals.allnote)}</h2>
@@ -731,8 +748,10 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
           .map(({ card: c }) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${passed(c, true) ? returnText(dueAt(memoryOf(stats(c.id), targetOf(c))!), now) : tr.check.repeat}</li>`);
         html = list.length ? `<div class="outlook"><h2>${tr.check.runHead}</h2><ul>${list.join("")}</ul></div>` : "";
       } else {
-        const list = p.map((c) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${tr.confidence} ${confText(c)}</li>`);
-        html = `<div class="outlook"><h2>${tr.session.weakest}</h2><ul>${list.join("")}</ul></div>`;
+        // the whole neck may be chosen: only the weakest that were answered, and never the one asked while paused
+        const rows = mode === "free" ? weakPool(p.filter((c) => stats(c.id)?.attempts.length && c.id !== hidden), 8, conf) : p;
+        const list = rows.map((c) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${tr.confidence} ${confText(c)}</li>`);
+        html = list.length ? `<div class="outlook"><h2>${tr.session.weakest}</h2><ul>${list.join("")}</ul></div>` : "";
       }
       const board: HeatKind = kind === "text2name" ? "text2name" : dir; // text → name shows its own learning state
       const switcher =
@@ -752,7 +771,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       const marks =
         mode === "learn" && shown !== "text2name" && dirs().includes(shown)
           ? standMarks({ inst, dir: shown, state: app.state, weights, hidden }, standHot)
-          : heatMarks(inst, shown, app.state);
+          : heatMarks(inst, shown, app.state, mode !== "free");
       $("[data-eval-head]").textContent = tr.session.overview(kindLabel(shown));
       for (const b of evalEl.querySelectorAll<HTMLButtonElement>("[data-stand-board]")) b.setAttribute("aria-pressed", String(b.dataset.standBoard === shown));
       for (const li of evalEl.querySelectorAll<HTMLElement>(".stand-rows li[data-card]")) li.classList.toggle("on", li.dataset.card === standHot);
@@ -792,7 +811,7 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       if (micError) return `<div class="sub">${micError} · <a href="#/gitarre">${tr.session.guitarSetup}</a></div>`;
       if (phase === "paused") return `<div class="sub">${tr.session.paused} · ${kbd("Space")} ${tr.session.toResume}</div>`;
       if (mode === "check") return checkIdle();
-      return `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : tr.session.nothingFree}</div>`;
+      return `<div class="sub">${pool().length ? `${kbd("Space")} ${tr.session.toStart}` : mode === "free" ? tr.session.nothingMatches : tr.session.nothingFree}</div>`;
     }
     let said = "";
     function renderStage() {
@@ -857,8 +876,8 @@ export function sessionPage(mode: "learn" | "weak" | "check", deps: Partial<Guit
       }
       const p = pool();
       if (!p.length) return end(mode === "check"); // the check is done, or nothing is free for the chosen kinds: the page says so
-      // a forced repeat must still be unlocked and in an active direction, in the check still open
-      const allowed = new Set(mode === "check" ? p.map((c) => c.id) : kinds().flatMap((k) => [...unlockedIds(k)]));
+      // a forced repeat must still be unlocked (or fit the filter) and in an active direction, in the check still open
+      const allowed = new Set(mode === "check" ? p.map((c) => c.id) : kinds().flatMap((k) => [...askableIds(k)]));
       const now = Date.now();
       const weight = (c: Card) =>
         mode === "check" ? Math.max(0.01, 1 - recallAt(memoryOf(stats(c.id), targetOf(c))!, now)) : cardWeight(stats(c.id), targetOf(c), now);

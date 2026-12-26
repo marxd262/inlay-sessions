@@ -1,5 +1,6 @@
 import { CARD_KINDS, type CardKind, type Direction, KEYBOARD_ONLY, unlockOrder } from "./cards";
 import { GUITAR_6_STD, type Instrument, INSTRUMENTS } from "../../../shared/instrument";
+import { ALL_PCS, type CardFilter } from "./filter";
 import type { Attempt, CardStats } from "./stats";
 import { initialUnlocked, type Unlocked } from "./unlock";
 
@@ -32,6 +33,8 @@ export type Settings = {
   sound: boolean;
   /** Speed of the cards in Karten, Weak Spots and the daily check. */
   cardMotion: CardMotion;
+  /** What the free practice asks. */
+  filter: CardFilter;
   drill: DrillSettings;
 };
 /** Inlay Notes' own part of the stored state; language, design, practice time and backups belong to the shell. */
@@ -57,6 +60,7 @@ export function defaultState(): AppState {
       autoNextBy: { keyboard: { on: false, okMs: 800, badMs: 1500 }, guitar: { on: true, okMs: 1500, badMs: 4000 } },
       sound: true,
       cardMotion: "calm",
+      filter: { pcs: [...ALL_PCS], strings: GUITAR_6_STD.strings.map((_, i) => i) },
       drill: { step: 1, bpm: 40, stringOrder: "original", auto: false, autoCycles: 3, autoSeconds: 30, step1Metronome: false },
     },
     unlocked: { [GUITAR_6_STD.id]: initialUnlocked(GUITAR_6_STD) },
@@ -79,6 +83,12 @@ const num = (v: unknown, def: number, min: number, max: number) =>
 const oneOf = <T>(v: unknown, opts: readonly T[], def: T): T => (opts.includes(v as T) ? (v as T) : def);
 const intArray = (v: unknown) => Array.isArray(v) && v.every((x) => Number.isInteger(x));
 
+/** The entries of `all` that the raw list names, in order; all of them when it names none. */
+function subsetOf(v: unknown, all: number[]): number[] {
+  const kept = Array.isArray(v) ? all.filter((x) => v.includes(x)) : [];
+  return kept.length ? kept : [...all];
+}
+
 /** cardTypes, or the older single "directions" setting it replaced. */
 function cardTypesOf(s: Record<string, any>, def: CardKind[]): CardKind[] {
   const raw: unknown[] = Array.isArray(s.cardTypes)
@@ -97,6 +107,7 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
   const s = raw.settings;
   const t = isObj(s.targetMs) ? s.targetMs : {};
   const dr = isObj(s.drill) ? s.drill : {};
+  const f = isObj(s.filter) ? s.filter : {};
   const settings: Settings = {
     targetMs: {
       pos2name: num(t.pos2name, d.targetMs.pos2name, 100, 30_000),
@@ -113,6 +124,7 @@ export function normalizeState(raw: unknown): AppState | { error: string } {
     },
     sound: typeof s.sound === "boolean" ? s.sound : d.sound,
     cardMotion: oneOf(s.cardMotion, Object.keys(CARD_MOTION) as CardMotion[], d.cardMotion),
+    filter: { pcs: subsetOf(f.pcs, d.filter.pcs), strings: subsetOf(f.strings, d.filter.strings) },
     drill: {
       step: oneOf(dr.step, [1, 2, 3, 4, 5, 6] as const, d.drill.step),
       bpm: Math.round(num(dr.bpm, d.drill.bpm, 30, 200)),

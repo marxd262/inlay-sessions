@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 /** Card A on the low E string only (index of string 0 / fret 5), guitar on. */
-function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => {}, mode: "learn" | "weak" | "check" = "learn") {
+function mount(d: ReturnType<typeof deps>, patch: (s: AppState) => void = () => {}, mode: "learn" | "weak" | "check" | "free" = "learn") {
   const state = defaultState();
   state.settings.answerInput = "guitar";
   state.settings.cardTypes = ["name2pos"];
@@ -359,6 +359,20 @@ describe("correcting a misheard answer", () => {
     const before = [...app.state.unlocked[GUITAR_6_STD.id].name2pos];
     hit(root, 0, 7);
     expect(app.state.unlocked[GUITAR_6_STD.id].name2pos).toEqual(expect.arrayContaining(before));
+  });
+
+  it("free practice: a correction counts but unlocks nothing", async () => {
+    const d = deps();
+    const { root, app } = mount(d, (s) => {
+      s.settings.filter = { pcs: [10], strings: [0] }; // A♯ on the low E string, fret 6: locked
+      // the only free card sits: in Karten a right answer would unlock the next one
+      s.cards["gtr6-std:name2pos:0:9"] = { attempts: [1, 2, 3].map((ts) => ({ ts, ms: 500, correct: true })), total: 3, wrong: 0, firstSeen: 1 };
+    }, "free");
+    await start();
+    pluck(45);
+    hit(root, 0, 6);
+    expect(app.state.cards["gtr6-std:name2pos:0:10"].attempts[0]).toMatchObject({ correct: true, corrected: true });
+    expect(app.state.unlocked[GUITAR_6_STD.id].name2pos).toEqual([idx(0, 5)]);
   });
 
   it("no correction hint and no effect for keyboard attempts", () => {

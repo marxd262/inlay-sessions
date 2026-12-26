@@ -115,3 +115,23 @@ describe("card speed", () => {
     expect(CARD_MOTION[defaultState().settings.cardMotion]).toBe(420);
   });
 });
+
+describe("the filter of the free practice", () => {
+  const back = (filter: unknown) => {
+    const raw = JSON.parse(serialize(defaultState()));
+    raw.settings.filter = filter;
+    return (normalizeState(raw) as AppState).settings.filter;
+  };
+  const all = { pcs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], strings: [0, 1, 2, 3, 4, 5] };
+  it("starts with everything, also for a save from before it existed", () => {
+    expect(defaultState().settings.filter).toEqual(all);
+    expect(back(undefined)).toEqual(all);
+  });
+  it("keeps a valid choice, sorted and without doubles or values that do not exist", () => {
+    expect(back({ pcs: [7, 0, 7, 12, "3", -1], strings: [5, 0, 6] })).toEqual({ pcs: [0, 7], strings: [0, 5] });
+  });
+  it("falls back per field when nothing valid is left", () => {
+    expect(back({ pcs: [], strings: [2] })).toEqual({ pcs: all.pcs, strings: [2] });
+    expect(back({ pcs: "x", strings: [99] })).toEqual(all);
+  });
+});
