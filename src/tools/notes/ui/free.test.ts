@@ -94,6 +94,22 @@ describe("free practice", () => {
   });
 });
 
+describe("a pause while a card is asked", () => {
+  it("no row names the asked note, not even its card in the other direction", () => {
+    const { root } = mount([5], (s) => {
+      s.settings.cardTypes = ["pos2name", "name2pos"];
+      [F, "gtr6-std:name2pos:0:5"].forEach((id) => seat(s, id));
+    });
+    key(" ");
+    if (root.querySelector("[data-board] .mark.target")) key("f");
+    else root.querySelectorAll("[data-board] rect.hit")[1].dispatchEvent(new Event("mousedown"));
+    expect(root.querySelectorAll("[data-eval] .outlook li")).toHaveLength(2);
+    key(" ");
+    key("p");
+    expect(root.querySelector("[data-eval]")!.textContent).not.toContain("F (Saite 6");
+  });
+});
+
 describe("the filter box", () => {
   const pressed = (root: HTMLElement, sel: string) => [...root.querySelectorAll(`${sel}[aria-pressed="true"]`)].map((b) => b.textContent);
   it("shows the choice and how many cards fit; only this mode has it", () => {
@@ -157,6 +173,19 @@ describe("the filter box", () => {
     key(" ");
     key("g");
     expect([count(F), count(G)]).toEqual([0, 1]);
+  });
+  it("a change during a pause ends the round: no list of the old choice, and it says when nothing fits", () => {
+    const { root, $, click } = mount([5, 7], (s) => {
+      s.settings.cardTypes = ["pos2name", "allnote"];
+      s.settings.filter.strings = EVERY;
+    });
+    root.querySelector<HTMLInputElement>('[data-types] input[value="pos2name"]')!.click(); // only Alle Stellen is left
+    key(" ");
+    key("p");
+    expect($("[data-say]").textContent).toContain("Pausiert");
+    click('[data-string="5"]');
+    expect($("[data-say]").textContent).toContain("Zu dieser Auswahl gibt es keine Karte");
+    expect($("[data-eval]").hidden).toBe(true);
   });
   it("Space on a filter button just clicked starts the question instead of clicking it again", () => {
     const { app, $, click, count } = mount([5]);

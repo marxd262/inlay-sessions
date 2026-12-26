@@ -187,15 +187,12 @@ export function sessionPage(mode: "learn" | "weak" | "check" | "free", deps: Par
     $("[data-head]").append(gi.row);
     const filterBox = mode === "free" ? createFilterBox(inst, settings, onFilter) : null;
     if (filterBox) $("[data-head]").after(filterBox.el);
-    /** Other cards are asked now: a question on the table is dropped without an attempt. */
+    /** Other cards are asked now: a question on the table is dropped without an attempt; a paused round ends, its list was the old choice's. */
     function onFilter() {
       app.save();
       renderStatus();
-      if (phase === "paused") {
-        card = undefined;
-        table.clear();
-      }
-      if (phase === "asking" || phase === "feedback") nextQuestion();
+      if (phase === "paused") end();
+      else if (phase === "asking" || phase === "feedback") nextQuestion();
       else renderStage();
     }
     const withMic = (then: () => void) => (guitar() ? gi.open(then) : then());
@@ -748,8 +745,8 @@ export function sessionPage(mode: "learn" | "weak" | "check" | "free", deps: Par
           .map(({ card: c }) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${passed(c, true) ? returnText(dueAt(memoryOf(stats(c.id), targetOf(c))!), now) : tr.check.repeat}</li>`);
         html = list.length ? `<div class="outlook"><h2>${tr.check.runHead}</h2><ul>${list.join("")}</ul></div>` : "";
       } else {
-        // the whole neck may be chosen: only the weakest that were answered, and never the one asked while paused
-        const rows = mode === "free" ? weakPool(p.filter((c) => stats(c.id)?.attempts.length && c.id !== hidden), 8, conf) : p;
+        // the whole neck may be chosen: only the weakest that were answered, and while one is asked in a pause no row with its note
+        const rows = mode === "free" ? weakPool(p.filter((c) => stats(c.id)?.attempts.length && !(hidden && c.pc === card?.pc)), 8, conf) : p;
         const list = rows.map((c) => `<li>${posText(c)} · ${kindLabel(c.dir)} · ${tr.confidence} ${confText(c)}</li>`);
         html = list.length ? `<div class="outlook"><h2>${tr.session.weakest}</h2><ul>${list.join("")}</ul></div>` : "";
       }
