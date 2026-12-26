@@ -21,17 +21,19 @@ export type HeatKind = Direction | "text2name";
 const idOf = (inst: Instrument, kind: HeatKind, p: Position) => (kind === "text2name" ? textCardId(inst, p) : cardIdFor(inst, kind, p));
 const targetOf = (kind: HeatKind, state: AppState) => state.settings.targetMs[kind === "text2name" ? "pos2name" : kind];
 
-export function heatMarks(inst: Instrument, kind: HeatKind, state: AppState): Mark[] {
+/** locks false: the free practice asks locked cards too, so they show their real colour. */
+export function heatMarks(inst: Instrument, kind: HeatKind, state: AppState, locks = true): Mark[] {
   const ids = unlockedIdsFor(inst, kind, getUnlocked(state, inst));
   const target = targetOf(kind, state);
   return unlockOrder(inst).map((p) => {
     const cardId = idOf(inst, kind, p);
+    const locked = locks && !ids.has(cardId);
     return {
       ...p,
       cardId,
       kind: "heat",
-      locked: !ids.has(cardId),
-      color: !ids.has(cardId) ? LOCKED : state.cards[cardId]?.attempts.length ? heat(confidence(state.cards[cardId], target)) : UNSEEN,
+      locked,
+      color: locked ? LOCKED : state.cards[cardId]?.attempts.length ? heat(confidence(state.cards[cardId], target)) : UNSEEN,
     };
   });
 }

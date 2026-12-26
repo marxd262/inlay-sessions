@@ -7,10 +7,11 @@ import type { AppState } from "./store";
 export type PileId = "open" | "again" | "today" | "week" | "later" | "stock" | "loose" | "solid";
 
 /** Left: still to do. Right: done. */
-export const PILES: Record<"check" | "learn" | "weak", { left: PileId[]; right: PileId[] }> = {
+export const PILES: Record<"check" | "learn" | "weak" | "free", { left: PileId[]; right: PileId[] }> = {
   check: { left: ["open", "again"], right: ["today", "week", "later"] },
   learn: { left: ["stock", "loose"], right: ["solid"] },
   weak: { left: ["loose"], right: ["solid"] },
+  free: { left: ["loose"], right: ["solid"] },
 };
 
 const HOUR_MS = 3_600_000;

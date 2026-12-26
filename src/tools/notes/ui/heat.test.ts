@@ -2,13 +2,24 @@
 import { describe, expect, it, vi } from "vitest";
 import { GUITAR_6_STD } from "../../../shared/instrument";
 import { defaultState } from "../core/store";
-import { cardPopupHtml, heat } from "./heat";
+import { cardPopupHtml, heat, heatMarks, LOCKED, UNSEEN } from "./heat";
 import { progressPage } from "./progress";
 import { notesApp } from "../core/testutil";
 
 describe("heat", () => {
   it("keeps its meaning, red (unsure) to green (sure), in calm colours: never neon on the wood", () => {
     expect([heat(0), heat(0.5), heat(1), heat(2)]).toEqual(["hsl(0 42% 50%)", "hsl(65 42% 50%)", "hsl(130 42% 50%)", "hsl(130 42% 50%)"]);
+  });
+});
+
+describe("heatMarks", () => {
+  it("without locks a locked card shows its real colour, as the free practice needs it", () => {
+    const st = defaultState();
+    st.cards["gtr6-std:pos2name:0:3"] = { attempts: [{ ts: 0, ms: 500, correct: true }], total: 1, wrong: 0, firstSeen: 0 };
+    const at = (fret: number, locks?: boolean) => heatMarks(GUITAR_6_STD, "pos2name", st, locks).find((m) => m.string === 0 && m.fret === fret);
+    expect(at(3)).toMatchObject({ locked: true, color: LOCKED });
+    expect(at(3, false)).toMatchObject({ locked: false, color: heat(1) });
+    expect(at(1, false)).toMatchObject({ locked: false, color: UNSEEN });
   });
 });
 

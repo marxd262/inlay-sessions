@@ -4,7 +4,8 @@ import { checkCards, dueCards, nextDue } from "../core/check";
 import { confidence } from "../core/stats";
 import { dayStart, type Interval, totalsByTool } from "../../../shell/practice";
 import { TOOLS } from "../core/tools";
-import { getUnlocked } from "../core/store";
+import { fittingIds } from "../core/filter";
+import { askedKinds, getUnlocked } from "../core/store";
 import { unlockedCardIds, unlockedIdsFor } from "../core/unlock";
 import type { App, Page } from "../app";
 import { durationText, kbd, secs } from "../../../shared/fmt";
@@ -16,7 +17,7 @@ import { ICON } from "../../../shared/icons";
 import { logoMark } from "./logo";
 
 // the core learning mode first; progress is information, so it sits last and quieter
-const TOOL_ROUTES = ["karten", "drill", "weak", "check", "fortschritt"];
+const TOOL_ROUTES = ["karten", "drill", "weak", "check", "auswahl", "fortschritt"];
 const icon = (d: string) =>
   `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TOOL_ICONS: Record<string, string> = {
@@ -24,6 +25,7 @@ const TOOL_ICONS: Record<string, string> = {
   drill: icon(`<path d="M7 17.5h6l-2.5-14h-1z"/><path d="M5.5 17.5h9M10 12l4-6"/>`),
   weak: icon(`<circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="3"/><circle cx="10" cy="10" r="0.5"/>`),
   check: icon(`<rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M3.5 8.5h13M7 3v3M13 3v3M7.5 12.5l2 2 3.5-3.5"/>`),
+  auswahl: icon(`<path d="M3.5 4.5h13l-5 6v5l-3 1.5v-6.5z"/>`),
   fortschritt: icon(`<path d="M3.5 16.5h13M6 13.5v-3M10 13.5v-7M14 13.5v-5"/>`),
 };
 const DIRS: Direction[] = ["pos2name", "name2pos"];
@@ -77,6 +79,10 @@ export const homePage: Page = (root, app) => {
     }
     if (r === "weak") return `<span class="tool-piece piece-chips" aria-label="${th.meta.weak(settings.weakN)}">${weakChips()}</span>`;
     if (r === "check") return duePiece();
+    if (r === "auswahl") {
+      const n = askedKinds(settings).reduce((sum, k) => sum + fittingIds(inst, k, settings.filter).size, 0);
+      return `<span class="tool-piece piece-text">${th.meta.auswahl(n)}</span>`;
+    }
     const today = sumMs(totalsByTool(notesLog(app), dayStart(Date.now()), Date.now() + 1));
     return `<span class="tool-piece piece-text">${th.meta.fortschritt(durationText(today))}</span>`;
   };
@@ -105,7 +111,7 @@ export const homePage: Page = (root, app) => {
       <h1 class="wordmark">${logoMark(24)}${tr.toolName}</h1>
     </header>
     <div class="lede-row"><p class="lede">${th.tagline}</p></div>
-    <nav class="tools five" aria-label="${th.modes}">
+    <nav class="tools list" aria-label="${th.modes}">
       ${TOOL_ROUTES.map((r, i) => `<a class="tool mode-${r}${r === "karten" ? " tool-lead" : r === "fortschritt" ? " tool-quiet" : ""}" href="#/notes/${r}" aria-keyshortcuts="${i + 1}">
         <span class="tool-head">${TOOL_ICONS[r]}<h2>${th.tools[r][0]}</h2><span class="tool-go">${ICON.arrowRight}</span><span class="tool-key">${kbd(String(i + 1))}</span></span>
         <p>${th.tools[r][1]}</p>
@@ -157,7 +163,7 @@ export const homePage: Page = (root, app) => {
   showDir(standDir);
   renderPractice(root.querySelector<HTMLElement>("[data-practice]")!, notesLog(app));
 
-  // keys 1–5 jump into the modes; one listener only, even when the page re-renders itself
+  // keys 1–6 jump into the modes; one listener only, even when the page re-renders itself
   homeKeys?.();
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (e.target as HTMLElement)?.closest?.("input, select")) return;
